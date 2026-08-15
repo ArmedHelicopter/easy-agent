@@ -17,7 +17,7 @@
  *
  * Optional live fetch: run with `LIVE=1` to additionally fetch a real page.
  *
- * Usage:  cd easy-agent && npx tsx src/scripts/test-stage31.ts
+ * Usage:  cd easy-agent && npx tsx tests/integration/stage31.test.ts
  * Exits non-zero on any assertion failure.
  */
 

@@ -12,8 +12,8 @@
  * test passes. Commands that hit the model (/compact, plain prompts) are
  * deliberately excluded — they're non-deterministic and out of scope here.
  *
- * Run:    npx tsx src/scripts/test-queryengine-characterization.ts
- * Update: npx tsx src/scripts/test-queryengine-characterization.ts --update
+ * Run:    npx tsx tests/integration/queryengine-characterization.test.ts
+ * Update: npx tsx tests/integration/queryengine-characterization.test.ts --update
  *         (regenerate the golden — only after an intentional behavior change)
  */
 

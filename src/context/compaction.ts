@@ -105,7 +105,9 @@ function collectToolResultIdsFromMessage(message: MessageParam): string[] {
 
 function microCompactToolResultContent(content: unknown): string | null {
   if (Array.isArray(content)) {
-    const hasOnlyBinary = content.every((b: any) => b.type === "image" || b.type === "document");
+    const hasOnlyBinary = (content as ContentBlockParam[]).every(
+      (block) => block.type === "image" || block.type === "document",
+    );
     if (hasOnlyBinary) return "[image]";
   }
   return null;

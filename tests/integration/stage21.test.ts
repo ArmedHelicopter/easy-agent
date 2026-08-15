@@ -25,8 +25,8 @@
  *
  * Usage:
  *   cd easy-agent
- *   npx tsx src/scripts/test-stage21.ts        # baseline run
- *   EASY_AGENT_TEAMS=1 npx tsx src/scripts/test-stage21.ts  # with feature flag set
+ *   npx tsx tests/integration/stage21.test.ts        # baseline run
+ *   EASY_AGENT_TEAMS=1 npx tsx tests/integration/stage21.test.ts  # with feature flag set
  *
  * The tests that need the feature flag flip `process.env.EASY_AGENT_TEAMS`
  * in-process (and restore it) so the script self-contains the gate

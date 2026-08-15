@@ -13,7 +13,7 @@
  *   [5] Compaction — historical user images collapse to `[image]`
  *   [6] UI flatten — an image-attachment user turn renders (isn't dropped)
  *
- * Run: npm run test:stage32   (or: npx tsx src/scripts/test-stage32.ts)
+ * Run: npm run test:stage32   (or: npx tsx tests/integration/stage32.test.ts)
  */
 
 import { test } from "node:test";

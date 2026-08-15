@@ -13,6 +13,7 @@
 
 import type Anthropic from "@anthropic-ai/sdk";
 import type { ContentBlock } from "../types/message.js";
+import type { SessionScientificState } from "../services/skills/types/scientificTypes.js";
 
 // ─── Interactive questions (AskUserQuestion) ───────────────────────
 
@@ -83,6 +84,14 @@ export interface ToolContext {
    * other than AskUserQuestion ignore it.
    */
   requestUserQuestion?: (request: UserQuestionRequest) => Promise<UserQuestionResponse | null>;
+
+  /**
+   * Stage 35 — scientific precondition state for type-gated skills. Populated
+   * by the QueryEngine for scientific workflows; SkillTool and sub-agent
+   * dispatch read it to gate skill visibility. Optional (absent for
+   * non-scientific sessions); tools other than Skill ignore it.
+   */
+  sessionScientificState?: SessionScientificState;
 
   // ─── Sub-agent spawning support (stage 19) ────────────────────────
   //

@@ -8,7 +8,7 @@
  *
  * Usage:
  *   cd easy-agent
- *   npx tsx src/scripts/test-skills.ts
+ *   npx tsx tests/integration/skills.test.ts
  *
  * Exits non-zero if any assertion fails — convenient for CI / manual checks.
  */

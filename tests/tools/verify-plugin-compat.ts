@@ -12,7 +12,7 @@
  * HOME is redirected to a throwaway dir first, so nothing here touches the
  * user's real ~/.easy-agent state.
  *
- * Run: npx tsx src/scripts/verify-plugin-compat.ts <git-url|local-path>
+ * Run: npx tsx tests/tools/verify-plugin-compat.ts <git-url|local-path>
  */
 
 import * as os from "node:os";
@@ -21,7 +21,7 @@ import * as fs from "node:fs/promises";
 
 const target = process.argv[2];
 if (!target) {
-  process.stderr.write("usage: npx tsx src/scripts/verify-plugin-compat.ts <git-url|local-path>\n");
+  process.stderr.write("usage: npx tsx tests/tools/verify-plugin-compat.ts <git-url|local-path>\n");
   process.exit(2);
 }
 

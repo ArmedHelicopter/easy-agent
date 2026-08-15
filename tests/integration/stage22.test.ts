@@ -24,7 +24,7 @@
  *
  * Usage:
  *   cd easy-agent
- *   npx tsx src/scripts/test-stage22.ts
+ *   npx tsx tests/integration/stage22.test.ts
  *
  * Tests stub HOME to a temp dir so written `~/.easy-agent/settings.json`
  * never escapes the sandbox. Exits non-zero on any assertion failure.

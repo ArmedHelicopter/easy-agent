@@ -20,7 +20,7 @@
  *
  * Usage:
  *   cd easy-agent
- *   npx tsx src/scripts/test-stage20.ts
+ *   npx tsx tests/integration/stage20.test.ts
  *
  * Exits non-zero on any assertion failure.
  */

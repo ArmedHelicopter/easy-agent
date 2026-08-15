@@ -12,7 +12,7 @@
  *
  * Usage:
  *   cd easy-agent
- *   npx tsx src/scripts/test-agents.ts
+ *   npx tsx tests/integration/agents.test.ts
  *
  * Exits non-zero on any assertion failure.
  */

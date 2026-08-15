@@ -17,8 +17,8 @@
  * a committed golden. As long as the split preserves behavior, the recording
  * stays byte-identical and this test passes. No network / API key needed.
  *
- * Run:    npx tsx src/scripts/test-providerstream-characterization.ts
- * Update: npx tsx src/scripts/test-providerstream-characterization.ts --update
+ * Run:    npx tsx tests/unit/providerstream-characterization.test.ts
+ * Update: npx tsx tests/unit/providerstream-characterization.test.ts --update
  */
 
 import * as path from "node:path";

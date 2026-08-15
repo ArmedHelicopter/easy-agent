@@ -40,7 +40,6 @@ import type { ContentBlock, Usage } from "../types/message.js";
 import { drainUnreadMessages, formatMailboxAttachment } from "../utils/teammateMailbox.js";
 import { formatSkillsSystemReminder } from "../services/skills/budget.js";
 import { getGatedSkills } from "../services/skills/registry.js";
-import type { SessionScientificState } from "../services/skills/types/scientificTypes.js";
 
 export const DEFAULT_AGENT_MAX_TURNS = 30;
 
@@ -241,8 +240,7 @@ export async function runChildAgent(params: RunChildAgentParams): Promise<AgentR
 
   let effectiveSystemPrompt = def.getSystemPrompt();
   if (def.skillGroups !== undefined) {
-    const sessionState = (subToolContext as any)?.sessionScientificState as
-      SessionScientificState | undefined;
+    const sessionState = subToolContext.sessionScientificState;
     const { skills: scopedSkills } = getGatedSkills(def.skillGroups, sessionState);
     const scopedReminder = formatSkillsSystemReminder(scopedSkills);
     if (scopedReminder) {

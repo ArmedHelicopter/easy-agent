@@ -16,7 +16,7 @@
  *
  * Usage:
  *   cd easy-agent
- *   npx tsx src/scripts/test-stage23.ts
+ *   npx tsx tests/integration/stage23.test.ts
  *
  * Stubs HOME to a temp dir so anything written under ~/.easy-agent never
  * escapes the sandbox. Exits non-zero on any assertion failure.

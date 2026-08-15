@@ -21,7 +21,6 @@
 
 import { findSkill, getSkillsByGroups } from "../services/skills/registry.js";
 import { evaluateSkillPreconditions } from "../services/skills/typeChecker.js";
-import type { SessionScientificState } from "../services/skills/types/scientificTypes.js";
 import type { Skill } from "../types/types.js";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 
@@ -121,8 +120,7 @@ export const skillTool: Tool = {
     }
 
     // Precondition Type Checking
-    const sessionState = (context as any)?.sessionScientificState as
-      SessionScientificState | undefined;
+    const sessionState = context.sessionScientificState;
     if (sessionState) {
       const checkRes = evaluateSkillPreconditions(skill, sessionState);
       if (!checkRes.isValid) {
@@ -221,8 +219,7 @@ export function createScopedSkillTool(groups: string[]): Tool {
       }
 
       // Precondition Type Checking
-      const sessionState = (context as any)?.sessionScientificState as
-        SessionScientificState | undefined;
+      const sessionState = context.sessionScientificState;
       if (sessionState) {
         const checkRes = evaluateSkillPreconditions(skill, sessionState);
         if (!checkRes.isValid) {

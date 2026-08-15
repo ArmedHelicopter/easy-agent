@@ -13,7 +13,11 @@
 
 import { parse as parseYaml } from "yaml";
 import type { SkillFrontmatter } from "../../types/types.js";
-import type { ScientificPreconditions, PreconditionStatus } from "./types/scientificTypes.js";
+import type {
+  ScientificPreconditions,
+  PreconditionStatus,
+  ScaleBound,
+} from "./types/scientificTypes.js";
 
 export interface FrontmatterSplit {
   /** Raw frontmatter object (any YAML scalar / map / list). Empty object when absent. */
@@ -150,7 +154,7 @@ function normalizePreconditions(rawPre: unknown): {
 
   // scale
   if (obj["scale"] && typeof obj["scale"] === "object" && !Array.isArray(obj["scale"])) {
-    pre.scale = obj["scale"] as Record<string, any>;
+    pre.scale = obj["scale"] as Record<string, number | ScaleBound>;
   }
 
   // requires_tag
@@ -159,7 +163,7 @@ function normalizePreconditions(rawPre: unknown): {
     typeof obj["requires_tag"] === "object" &&
     !Array.isArray(obj["requires_tag"])
   ) {
-    pre.requires_tag = obj["requires_tag"] as Record<string, Record<string, any>>;
+    pre.requires_tag = obj["requires_tag"] as Record<string, Record<string, string[] | string>>;
   }
 
   // requires_state

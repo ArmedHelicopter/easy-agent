@@ -6,7 +6,7 @@ loadEnv();
  * Phase 1 verification script — Test LLM API streaming communication.
  *
  * Usage:
- *   ANTHROPIC_AUTH_TOKEN=sk-ant-... npx tsx src/scripts/test-streaming.ts
+ *   ANTHROPIC_AUTH_TOKEN=sk-ant-... npx tsx tests/integration/streaming.test.ts
  *
  * Verifies:
  *   1. API connection works

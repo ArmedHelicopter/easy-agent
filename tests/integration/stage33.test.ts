@@ -2,7 +2,7 @@
  * Stage 33 smoke test — drives the new built-in commands through a real
  * QueryEngine (no UI) and prints their command-panel output.
  *
- * Run: npx tsx src/scripts/test-stage33.ts
+ * Run: npx tsx tests/integration/stage33.test.ts
  */
 
 import { test } from "node:test";

@@ -1,4 +1,4 @@
-import type { MessageParam } from "@anthropic-ai/sdk/resources/messages.js";
+import type { ContentBlockParam, MessageParam } from "@anthropic-ai/sdk/resources/messages.js";
 import { streamMessage } from "../services/api/streaming.js";
 import { ESCALATED_MAX_TOKENS, MAX_OUTPUT_TOKENS_RECOVERY_LIMIT } from "../services/api/client.js";
 import { compactMessages } from "../context/compaction.js";
@@ -253,7 +253,7 @@ export async function* query(
       if (maxOutputTokensRecoveryCount < MAX_OUTPUT_TOKENS_RECOVERY_LIMIT) {
         const truncatedAssistant: MessageParam = {
           role: "assistant",
-          content: assistantContent as any,
+          content: assistantContent as unknown as ContentBlockParam[],
         };
         state = {
           messages: [...state.messages, truncatedAssistant],
@@ -293,7 +293,7 @@ export async function* query(
 
     const assistantMessage: MessageParam = {
       role: "assistant",
-      content: assistantContent as any,
+      content: assistantContent as unknown as ContentBlockParam[],
     };
     const messagesWithAssistant = [...state.messages, assistantMessage];
     state = {

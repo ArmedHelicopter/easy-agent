@@ -427,7 +427,10 @@ async function testHttpTransport(): Promise<void> {
   const result = await bootstrapMcp(tmpCwd);
   const ok = result.connections.find((c) => c.name === "remote-ok");
   if (ok?.type === "connected") pass("HTTP server connected with bearer token");
-  else fail(`HTTP server should be connected, got ${ok?.type}: ${(ok as any)?.error ?? ""}`);
+  else {
+    const errText = ok && "error" in ok ? ok.error : "";
+    fail(`HTTP server should be connected, got ${ok?.type}: ${errText}`);
+  }
 
   if (seenAuthHeaders.includes(REQUIRED_TOKEN))
     pass("server received Authorization header from client");

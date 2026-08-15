@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import type { MessageParam } from "@anthropic-ai/sdk/resources/messages.js";
+import type { ContentBlockParam, MessageParam } from "@anthropic-ai/sdk/resources/messages.js";
 import {
   checkPermission,
   type PermissionDecision,
@@ -411,7 +411,7 @@ export async function runTools(
   }));
 
   return {
-    toolResultsMessage: { role: "user", content: toolResults as any },
+    toolResultsMessage: { role: "user", content: toolResults as unknown as ContentBlockParam[] },
     executions,
     permissionRequests,
   };

@@ -18,7 +18,7 @@
  *   [9] MCP diff purity + cleanup on teardown
  *   [10] uninstall + delete-safety (managed cache only)
  *
- * Run: npx tsx src/scripts/test-stage35.ts
+ * Run: npx tsx tests/integration/stage35.test.ts
  */
 
 import { test } from "node:test";

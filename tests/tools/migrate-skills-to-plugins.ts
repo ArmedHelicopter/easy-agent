@@ -299,7 +299,15 @@ export async function runMigration(): Promise<void> {
 
   // ─── Step 3: Scaffold Plugins and Write Manifests & Skills ──────────────
   console.log("\n[2] Scaffolding Modular Domain Plugins in plugins/...");
-  const marketplaceEntries: any[] = [];
+  const marketplaceEntries: {
+    name: string;
+    version: string;
+    description: string;
+    source: string;
+    category: string;
+    expertGroups: string[];
+    skillCount: number;
+  }[] = [];
 
   for (const [pkgId, bucket] of packageBuckets.entries()) {
     const { spec, skills } = bucket;

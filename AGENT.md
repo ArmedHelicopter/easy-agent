@@ -21,23 +21,32 @@ The code is organized into five broad layers:
 
 The numbered roadmap is currently **Stage 36 in progress / Stage 35 implemented**.
 
-## Commands (the non-obvious ones)
+## Commands
 
-There is **no** `npm test`, **no lint/format script**, and **no CI workflow**. Tests are `tsx`-run smoke/characterization scripts wired directly in `package.json`.
-
+- **Test:** `npm test` runs the deterministic unit suite under `tests/unit/` (node:test via `tsx --test`). `npm run test:integration` runs `tests/integration/`; `npm run test:all` runs both.
+- **Typecheck:** `npm run typecheck` → `tsc --noEmit`
+- **Lint / format:** `npm run lint` (ESLint), `npm run format` / `npm run format:check` (Prettier)
 - **Build:** `npm run build` → `tsc` (outputs `dist/`)
 - **Dev (no rebuild needed):** `npm run dev` → `tsx src/entrypoint/cli.ts`
 - **Start built binary:** `npm start` → `node dist/entrypoint/cli.js`
-- **Stage smokes:** `npm run test:stage20` … `test:stage33`
+- **Stage smokes:** `npm run test:stage20` … `test:stage35`
 - **Domain smokes:** `test:queryengine`, `test:providerstream`, `test:notices`, `test:streaming`, `test:tasks`, `test:mcp`, `test:skills`, `test:sandbox`, `test:agents`, `test:filehistory`, `test:resilience`
-- **Stage 24 sub-suites:** `test:stage24-md`, `…-clear`, `…-ui`, `…-ask`, `…-transcript`, `…-perm`, `…-stream`, `…-input`, `…-group`, `…-statusline`, `…-command`
+- **Stage 24 UI sub-suites:** `test:stage24-md`, `…-clear`, `…-ui`, `…-ask`, `…-transcript`, `…-perm`, `…-stream`, `…-input`, `…-group`, `…-statusline`, `…-command` (Ink/React smokes — run via `tsx`, not CI-asserted)
 - **Smoke aliases:** `npm run smoke:sandbox`, `npm run smoke:bash-sandbox`
 
 For a smoke script not exposed as an npm script, run it directly with `npx tsx path/to/script.ts`.
 
-### Script path inconsistency
+CI (`.github/workflows/ci.yml`) runs `npm ci` → `typecheck` → `lint` → `build` → `test` on push to `main` and on PRs.
 
-Most `test:*` commands run files under `src/scripts/`, but **`test:stage30` is the exception**: it runs top-level `scripts/verify-multi-protocol.ts`. The top-level `scripts/` directory also contains `verify-*.ts` files that are not all wired to npm scripts; invoke them directly with `npx tsx scripts/verify-<name>.ts`.
+### Test layout
+
+Tests live under `tests/` (never under `src/`, so they don't leak into the `dist/` build):
+
+- `tests/unit/` — deterministic unit tests (node:test)
+- `tests/integration/` — integration tests using real git/bash/MCP/fixtures (node:test)
+- `tests/ui-smoke/` — Ink/React rendering smokes, run directly with `tsx` (manual eyeball, not CI-asserted)
+- `tests/fixtures/` — shared PDB/SDF/SMILES files and `__golden__/*.golden.txt`
+- `tests/tools/` — non-test helper scripts (`migrate-skills-to-plugins.ts`, `verify-plugin-compat.ts`, `verify-multi-protocol.ts`)
 
 ## Gotchas
 
