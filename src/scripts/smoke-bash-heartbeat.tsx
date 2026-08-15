@@ -46,7 +46,11 @@ async function main(): Promise<void> {
   await sleep(2500);
   const silentEmits = counts.get(SILENT) ?? 0;
   // 1 start emit + ~2 heartbeats over 2.5s.
-  check("silent command keeps ticking (≥3 emits incl. start)", silentEmits >= 3, `${silentEmits} emits`);
+  check(
+    "silent command keeps ticking (≥3 emits incl. start)",
+    silentEmits >= 3,
+    `${silentEmits} emits`,
+  );
 
   // 2. Complete → heartbeat must stop.
   completeBashProgress(SILENT);

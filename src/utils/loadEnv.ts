@@ -21,11 +21,7 @@
 
 import * as fs from "node:fs";
 import dotenv from "dotenv";
-import {
-  getUserSettingsPath,
-  getProjectSettingsPath,
-  getLocalSettingsPath,
-} from "./paths.js";
+import { getUserSettingsPath, getProjectSettingsPath, getLocalSettingsPath } from "./paths.js";
 
 function readJsonEnv(filePath: string): Record<string, string> {
   try {

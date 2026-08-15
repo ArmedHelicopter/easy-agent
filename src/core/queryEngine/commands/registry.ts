@@ -44,7 +44,11 @@ export async function* handleSkillsCommand(
     if (summary.errors > 0) {
       lines.push(`${summary.errors} issue(s) detected; run /doctor for details.`);
     }
-    yield { type: "command", kind: summary.errors > 0 ? "error" : "info", message: lines.join("\n") };
+    yield {
+      type: "command",
+      kind: summary.errors > 0 ? "error" : "info",
+      message: lines.join("\n"),
+    };
     return { handled: true };
   }
 
@@ -81,7 +85,10 @@ export async function* handleSkillsCommand(
     lines.push(`  /${skill.name} — ${skill.description}`);
     lines.push(`    ${meta.join(" · ")}`);
   }
-  lines.push("", "Invoke a skill with /<name> [args], or let the model call it via the Skill tool.");
+  lines.push(
+    "",
+    "Invoke a skill with /<name> [args], or let the model call it via the Skill tool.",
+  );
   yield { type: "command", kind: "info", message: lines.join("\n") };
   return { handled: true };
 }
@@ -97,7 +104,10 @@ export async function* handleSkillsCommand(
  * this command is the human-side answer to "what sub-agent types are
  * available right now?"
  */
-export async function* handleAgentsCommand(): AsyncGenerator<QueryEngineEvent, { handled: boolean }> {
+export async function* handleAgentsCommand(): AsyncGenerator<
+  QueryEngineEvent,
+  { handled: boolean }
+> {
   const all = getAllAgents();
   if (all.length === 0) {
     yield {
@@ -138,9 +148,8 @@ export async function* handleAgentsCommand(): AsyncGenerator<QueryEngineEvent, {
     if (agent.maxTurns !== undefined) tags.push(`maxTurns: ${agent.maxTurns}`);
     if (agent.permissionMode) tags.push(`mode: ${agent.permissionMode}`);
 
-    const desc = agent.whenToUse.length > 200
-      ? `${agent.whenToUse.slice(0, 197)}…`
-      : agent.whenToUse;
+    const desc =
+      agent.whenToUse.length > 200 ? `${agent.whenToUse.slice(0, 197)}…` : agent.whenToUse;
     lines.push(`  ${agent.agentType} — ${desc}`);
     lines.push(`    ${tags.join(" · ")}`);
     if (agent.filePath) {
@@ -190,9 +199,7 @@ export async function* handleHooksCommand(
 
   const totalHookCount = (scope: HooksSettings): number =>
     HOOK_EVENTS.reduce(
-      (sum, ev) =>
-        sum +
-        (scope[ev] ?? []).reduce((s, g) => s + g.hooks.length, 0),
+      (sum, ev) => sum + (scope[ev] ?? []).reduce((s, g) => s + g.hooks.length, 0),
       0,
     );
   const userTotal = totalHookCount(report.userHooks);
@@ -217,12 +224,16 @@ export async function* handleHooksCommand(
     lines.push("  - stdin = JSON event payload");
     lines.push("  - exit 0 + stdout text   → injected as additionalContext (for some events)");
     lines.push("  - exit 2 + stderr text   → block the action; stderr fed back to the model");
-    lines.push("  - JSON stdout            → richer control (decision / permissionDecision / additionalContext)");
+    lines.push(
+      "  - JSON stdout            → richer control (decision / permissionDecision / additionalContext)",
+    );
     yield { type: "command", kind: "info", message: lines.join("\n") };
     return { handled: true };
   }
 
-  lines.push(`Loaded ${userTotal + projectTotal} hook command(s) — ${userTotal} user, ${projectTotal} project.`);
+  lines.push(
+    `Loaded ${userTotal + projectTotal} hook command(s) — ${userTotal} user, ${projectTotal} project.`,
+  );
   lines.push("");
 
   const renderScope = (scopeLabel: string, scope: HooksSettings): void => {
@@ -238,9 +249,8 @@ export async function* handleHooksCommand(
         const matcher = group.matcher && group.matcher !== "*" ? group.matcher : "*";
         lines.push(`  ${event}  matcher=${matcher}`);
         for (const hook of group.hooks) {
-          const cmdPreview = hook.command.length > 80
-            ? `${hook.command.slice(0, 77)}...`
-            : hook.command;
+          const cmdPreview =
+            hook.command.length > 80 ? `${hook.command.slice(0, 77)}...` : hook.command;
           lines.push(`    - $ ${cmdPreview}    (timeout: ${hook.timeout ?? 60}s)`);
         }
       }
@@ -294,7 +304,7 @@ export async function* handleMcpCommand(
         kind: "info",
         message:
           "MCP Servers (0 configured)\n\n" +
-          "No MCP servers configured. Add them under \"mcpServers\" in:\n" +
+          'No MCP servers configured. Add them under "mcpServers" in:\n' +
           "  ~/.easy-agent/settings.json   (user-wide)\n" +
           "  .easy-agent/settings.json      (project-only)",
       };
@@ -304,7 +314,9 @@ export async function* handleMcpCommand(
     for (const { connection, tools } of entries) {
       const transport = describeTransport(connection.config);
       if (connection.type === "connected") {
-        lines.push(`  ✓ ${connection.name}    connected   ${tools.length} tool(s)   (${transport})`);
+        lines.push(
+          `  ✓ ${connection.name}    connected   ${tools.length} tool(s)   (${transport})`,
+        );
       } else if (connection.type === "failed") {
         lines.push(`  ✗ ${connection.name}    failed      ${connection.error}`);
       } else if (connection.type === "pending") {
@@ -327,7 +339,11 @@ export async function* handleMcpCommand(
     }
     const entry = getMcpRegistryEntry(target);
     if (!entry) {
-      yield { type: "command", kind: "error", message: `MCP server '${target}' is not configured.` };
+      yield {
+        type: "command",
+        kind: "error",
+        message: `MCP server '${target}' is not configured.`,
+      };
       return { handled: true };
     }
     if (entry.connection.type !== "connected") {
@@ -366,13 +382,21 @@ export async function* handleMcpCommand(
     }
     const entry = getMcpRegistryEntry(target);
     if (!entry) {
-      yield { type: "command", kind: "error", message: `MCP server '${target}' is not configured.` };
+      yield {
+        type: "command",
+        kind: "error",
+        message: `MCP server '${target}' is not configured.`,
+      };
       return { handled: true };
     }
     try {
       const next = await reconnectMcpServer(target);
       if (!next) {
-        yield { type: "command", kind: "error", message: `MCP server '${target}' was removed before reconnect completed.` };
+        yield {
+          type: "command",
+          kind: "error",
+          message: `MCP server '${target}' was removed before reconnect completed.`,
+        };
         return { handled: true };
       }
       if (next.type === "connected") {

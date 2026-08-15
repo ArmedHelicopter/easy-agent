@@ -76,8 +76,21 @@ export interface FileHistorySnapshotRecord {
 
 export type TranscriptEntry =
   | { type: "session_meta"; sessionId: string; cwd: string; startedAt: string; model: string }
-  | { type: "message"; timestamp: string; role: "user" | "assistant"; message: MessageParam; messageId?: string }
-  | { type: "tool_event"; timestamp: string; name: string; phase: "start" | "done"; resultLength?: number; isError?: boolean }
+  | {
+      type: "message";
+      timestamp: string;
+      role: "user" | "assistant";
+      message: MessageParam;
+      messageId?: string;
+    }
+  | {
+      type: "tool_event";
+      timestamp: string;
+      name: string;
+      phase: "start" | "done";
+      resultLength?: number;
+      isError?: boolean;
+    }
   | { type: "usage"; timestamp: string; turn: Usage; total: Usage }
   | { type: "system"; timestamp: string; level: "info" | "error"; message: string }
   | { type: "compaction"; timestamp: string; trigger: "auto" | "manual" }
@@ -240,7 +253,9 @@ function parseJsonLine(line: string): TranscriptEntry | null {
 function getLastUpdatedAt(entries: TranscriptEntry[], fallback: string): string {
   const latest = [...entries]
     .reverse()
-    .find((entry): entry is Extract<TranscriptEntry, { timestamp: string }> => "timestamp" in entry);
+    .find(
+      (entry): entry is Extract<TranscriptEntry, { timestamp: string }> => "timestamp" in entry,
+    );
 
   return latest?.timestamp ?? fallback;
 }
@@ -332,7 +347,11 @@ export async function recordFileHistorySnapshot(
   });
 }
 
-export async function appendTranscriptEntry(cwd: string, sessionId: string, entry: TranscriptEntry): Promise<void> {
+export async function appendTranscriptEntry(
+  cwd: string,
+  sessionId: string,
+  entry: TranscriptEntry,
+): Promise<void> {
   if (!persistenceEnabled) return;
   const paths = await getSessionPaths(cwd, sessionId);
   await ensureSessionDir(paths);
@@ -374,7 +393,10 @@ export async function restoreSession(cwd: string, sessionId?: string): Promise<R
     throw new Error(`Session ${resolvedSessionId} is empty or unreadable.`);
   }
 
-  const meta = entries.find((entry): entry is Extract<TranscriptEntry, { type: "session_meta" }> => entry.type === "session_meta");
+  const meta = entries.find(
+    (entry): entry is Extract<TranscriptEntry, { type: "session_meta" }> =>
+      entry.type === "session_meta",
+  );
   if (!meta) {
     throw new Error(`Session ${resolvedSessionId} is missing session metadata.`);
   }
@@ -389,7 +411,9 @@ export async function restoreSession(cwd: string, sessionId?: string): Promise<R
   }
   const messages = entries
     .slice(startIndex)
-    .filter((entry): entry is Extract<TranscriptEntry, { type: "message" }> => entry.type === "message")
+    .filter(
+      (entry): entry is Extract<TranscriptEntry, { type: "message" }> => entry.type === "message",
+    )
     .map((entry) => entry.message);
 
   const latestUsage = [...entries]
@@ -436,12 +460,14 @@ export async function appendCompactionSnapshot(
   const lines: string[] = [];
   lines.push(JSON.stringify({ type: "compaction", timestamp: new Date().toISOString(), trigger }));
   for (const msg of messages) {
-    lines.push(JSON.stringify({
-      type: "message",
-      timestamp: new Date().toISOString(),
-      role: msg.role,
-      message: msg,
-    }));
+    lines.push(
+      JSON.stringify({
+        type: "message",
+        timestamp: new Date().toISOString(),
+        role: msg.role,
+        message: msg,
+      }),
+    );
   }
   await fs.appendFile(paths.transcriptPath, lines.join("\n") + "\n", "utf-8");
 }
@@ -458,7 +484,9 @@ export async function appendCompactionSnapshot(
  *
  * Best-effort: a read/delete failure never blocks startup.
  */
-export async function applySessionRetentionPolicy(cwd: string): Promise<{ periodDays: number; enabled: boolean }> {
+export async function applySessionRetentionPolicy(
+  cwd: string,
+): Promise<{ periodDays: number; enabled: boolean }> {
   let periodDays = DEFAULT_CLEANUP_PERIOD_DAYS;
   try {
     const { readMergedNumberSetting } = await import("../utils/settings.js");
@@ -514,7 +542,10 @@ export async function applySessionRetentionPolicy(cwd: string): Promise<{ period
   return { periodDays, enabled };
 }
 
-export async function listProjectSessions(cwd: string, limit = MAX_SESSIONS): Promise<SessionSummary[]> {
+export async function listProjectSessions(
+  cwd: string,
+  limit = MAX_SESSIONS,
+): Promise<SessionSummary[]> {
   const projectDir = (await getSessionPaths(cwd, "placeholder")).projectDir;
   let entries: Dirent[];
 
@@ -533,13 +564,18 @@ export async function listProjectSessions(cwd: string, limit = MAX_SESSIONS): Pr
   const sessions = await Promise.all(
     sessionFiles.map(async (filePath) => {
       const transcriptEntries = await readTranscriptEntries(filePath);
-      const meta = transcriptEntries.find((entry): entry is Extract<TranscriptEntry, { type: "session_meta" }> => entry.type === "session_meta");
+      const meta = transcriptEntries.find(
+        (entry): entry is Extract<TranscriptEntry, { type: "session_meta" }> =>
+          entry.type === "session_meta",
+      );
       if (!meta) return null;
 
       const messages = transcriptEntries.filter((entry) => entry.type === "message");
       const latestUsage = [...transcriptEntries]
         .reverse()
-        .find((entry): entry is Extract<TranscriptEntry, { type: "usage" }> => entry.type === "usage");
+        .find(
+          (entry): entry is Extract<TranscriptEntry, { type: "usage" }> => entry.type === "usage",
+        );
 
       return {
         sessionId: meta.sessionId,

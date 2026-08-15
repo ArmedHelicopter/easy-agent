@@ -94,17 +94,22 @@ async function main(): Promise<void> {
       requires_state: ["pocket_defined"],
       excludes: { binding_mode: ["covalent"] },
     }),
-    createSkill("covalent_dock", "Dedicated covalent linkage docking to reactive residues", "docking", {
-      contract_version: "1.0",
-      category: "docking",
-      accepts: {
-        ligand: ["sdf_3d", "pdbqt"],
-        receptor: ["pdb_experimental"],
+    createSkill(
+      "covalent_dock",
+      "Dedicated covalent linkage docking to reactive residues",
+      "docking",
+      {
+        contract_version: "1.0",
+        category: "docking",
+        accepts: {
+          ligand: ["sdf_3d", "pdbqt"],
+          receptor: ["pdb_experimental"],
+        },
+        search_scope: ["pocket_targeted"],
+        requires_state: ["pocket_defined", "reactive_residue_specified"],
+        excludes: { binding_mode: ["noncovalent"] },
       },
-      search_scope: ["pocket_targeted"],
-      requires_state: ["pocket_defined", "reactive_residue_specified"],
-      excludes: { binding_mode: ["noncovalent"] },
-    }),
+    ),
     createSkill("fpocket", "Voronoi tessellation pocket detection", "pocket_finding", {
       contract_version: "1.0",
       category: "pocket_finding",
@@ -131,10 +136,7 @@ async function main(): Promise<void> {
   console.log("[Step 1] Initial Turn: User provides 2D SMILES and Experimental PDB");
   const stateTurn1: SessionScientificState = {
     artifacts: new Map([
-      [
-        "ligand_01",
-        { id: "ligand_01", kind: "ligand", format: "smiles_2d", rotatableBonds: 5 },
-      ],
+      ["ligand_01", { id: "ligand_01", kind: "ligand", format: "smiles_2d", rotatableBonds: 5 }],
       [
         "receptor_01",
         {
@@ -165,7 +167,10 @@ async function main(): Promise<void> {
 
   assert(activeNames1.includes("diffdock"), "DiffDock is valid for 2D SMILES blind docking");
   assert(activeNames1.includes("fpocket"), "Fpocket is valid for pocket detection");
-  assert(!activeNames1.includes("autodock_vina"), "Vina is blocked (lacks PDBQT format + pocket definition)");
+  assert(
+    !activeNames1.includes("autodock_vina"),
+    "Vina is blocked (lacks PDBQT format + pocket definition)",
+  );
   assert(!activeNames1.includes("gnina"), "GNINA is blocked (lacks 3D SDF + pocket definition)");
   assert(!activeNames1.includes("covalent_dock"), "CovalentDock is blocked (task is non-covalent)");
 
@@ -183,7 +188,10 @@ async function main(): Promise<void> {
   const activeNames2 = gatedTurn2.skills.map((s) => s.name);
   console.log(`  ➔ Valid Tools Injected: [${activeNames2.join(", ")}]`);
 
-  assert(activeNames2.includes("gnina"), "GNINA is now dynamically activated (3D SDF + pocket defined)");
+  assert(
+    activeNames2.includes("gnina"),
+    "GNINA is now dynamically activated (3D SDF + pocket defined)",
+  );
   assert(activeNames2.includes("diffdock"), "DiffDock remains valid for targeted docking");
   assert(!activeNames2.includes("covalent_dock"), "CovalentDock still blocked (noncovalent mode)");
   assert(!activeNames2.includes("autodock_vina"), "Vina still blocked (needs PDBQT format)");
@@ -195,17 +203,21 @@ async function main(): Promise<void> {
     sessionId: "pipeline-session-test",
   };
 
-  const searchRes = await skillSearchTool.call(
-    { query: "covalent", showGated: true },
-    mockContext,
-  );
+  const searchRes = await skillSearchTool.call({ query: "covalent", showGated: true }, mockContext);
   const searchOutput = toolResultText(searchRes.content);
-  console.log("  SkillSearch Output:\n" + searchOutput.split("\n").map(l => "    " + l).join("\n"));
+  console.log(
+    "  SkillSearch Output:\n" +
+      searchOutput
+        .split("\n")
+        .map((l) => "    " + l)
+        .join("\n"),
+  );
 
   assert(searchOutput.includes("covalent_dock"), "SkillSearch discovers covalent_dock");
   assert(searchOutput.includes("Audit Channel"), "Audit Channel output is included");
   assert(
-    searchOutput.includes("Binding mode violation") || searchOutput.includes("Pipeline prerequisite missing"),
+    searchOutput.includes("Binding mode violation") ||
+      searchOutput.includes("Pipeline prerequisite missing"),
     "Audit Channel explicitly displays causal rejection reasons",
   );
 

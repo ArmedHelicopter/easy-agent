@@ -15,14 +15,22 @@ const PLUGIN_ACTIONS: PaletteEntry[] = [
   { token: "disable", description: "Disable an installed plugin", completionOnly: true },
   { token: "update", description: "Update an installed plugin", completionOnly: true },
   { token: "uninstall", description: "Uninstall a plugin", completionOnly: true },
-  { token: "validate", description: "Validate a plugin or marketplace directory", completionOnly: true },
+  {
+    token: "validate",
+    description: "Validate a plugin or marketplace directory",
+    completionOnly: true,
+  },
   { token: "reload", description: "Reload plugins and extension registries" },
 ];
 
 const MARKETPLACE_ACTIONS: PaletteEntry[] = [
   { token: "add", description: "Add a local directory or Git marketplace", completionOnly: true },
   { token: "list", description: "List registered marketplaces" },
-  { token: "update", description: "Update one marketplace, or all when omitted", completionOnly: true },
+  {
+    token: "update",
+    description: "Update one marketplace, or all when omitted",
+    completionOnly: true,
+  },
   { token: "remove", description: "Remove a registered marketplace", completionOnly: true },
 ];
 

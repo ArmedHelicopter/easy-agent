@@ -92,10 +92,7 @@ export function getInboxPath(agentName: string, teamName: string): string {
  * Idempotent: the file is opened with `wx` so an existing inbox is
  * left untouched (preserves unread messages across teammate restarts).
  */
-async function ensureInboxFile(
-  agentName: string,
-  teamName: string,
-): Promise<string> {
+async function ensureInboxFile(agentName: string, teamName: string): Promise<string> {
   const inboxPath = getInboxPath(agentName, teamName);
   await mkdir(join(getTeamDir(teamName), "inboxes"), { recursive: true });
   try {
@@ -113,10 +110,7 @@ async function ensureInboxFile(
  * Never throws — corrupt JSON is treated as "no messages" so a bad
  * write somewhere upstream can't bring down the recipient's loop.
  */
-export async function readMailbox(
-  agentName: string,
-  teamName: string,
-): Promise<TeammateMessage[]> {
+export async function readMailbox(agentName: string, teamName: string): Promise<TeammateMessage[]> {
   try {
     const content = await readFile(getInboxPath(agentName, teamName), "utf-8");
     const parsed = JSON.parse(content);
@@ -164,10 +158,7 @@ export async function writeToMailbox(
  *
  * No-op if the inbox doesn't exist or has nothing unread.
  */
-export async function markMessagesAsRead(
-  agentName: string,
-  teamName: string,
-): Promise<void> {
+export async function markMessagesAsRead(agentName: string, teamName: string): Promise<void> {
   const inboxPath = getInboxPath(agentName, teamName);
   let release: (() => Promise<void>) | undefined;
   try {
@@ -257,9 +248,7 @@ export async function drainUnreadMessages(
  * keeps the conversation history compact when 5+ messages arrive between
  * turns — the model still sees each `from` / `timestamp` distinctly.
  */
-export function formatMailboxAttachment(
-  messages: TeammateMessage[],
-): string {
+export function formatMailboxAttachment(messages: TeammateMessage[]): string {
   if (messages.length === 0) return "";
   const blocks = messages.map((m) => {
     const attrs: string[] = [`from="${m.from}"`, `at="${m.timestamp}"`];

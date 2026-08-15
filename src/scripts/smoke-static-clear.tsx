@@ -100,7 +100,10 @@ async function main(): Promise<void> {
 
   const afterClearOutput = captured.slice(beforeClearLen);
   assert(afterClearOutput.includes("USER_AFTER_CLEAR"), "user message AFTER /clear printed");
-  assert(afterClearOutput.includes("ASSISTANT_AFTER_CLEAR"), "assistant reply AFTER /clear printed");
+  assert(
+    afterClearOutput.includes("ASSISTANT_AFTER_CLEAR"),
+    "assistant reply AFTER /clear printed",
+  );
 
   instance.unmount();
   instance.cleanup();

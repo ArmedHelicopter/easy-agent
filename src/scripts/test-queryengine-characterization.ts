@@ -27,11 +27,7 @@ import {
   type QueryEngineEvent,
   type QueryEngineOptions,
 } from "../core/queryEngine.js";
-import {
-  initSessionStorage,
-  appendTranscriptEntry,
-  getSessionPaths,
-} from "../session/storage.js";
+import { initSessionStorage, appendTranscriptEntry, getSessionPaths } from "../session/storage.js";
 import { getTaskMode, setTaskMode } from "../state/taskModeStore.js";
 
 const GOLDEN_PATH = path.join(
@@ -89,7 +85,10 @@ function normalize(text: string): string {
   out = out.replace(/[✓✗] (API auth token present|No API auth token)[^\n]*/g, "<AUTH_TOKEN>");
   // Empty command-output rows are formatted as `"  | "` for readability in
   // memory, but the golden should not carry invisible trailing whitespace.
-  return out.split("\n").map((line) => line.trimEnd()).join("\n");
+  return out
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n");
 }
 
 // ─── Event formatting ───────────────────────────────────────────────────────
@@ -337,10 +336,7 @@ async function buildRecording(): Promise<string> {
       message: { role: "assistant", content: [{ type: "text", text: "Reply from OLD." }] },
     });
     const e = makeEngine(isolatedCwd, { initialMessages: SEED_MESSAGES });
-    const out = [
-      await record(e, "/resume"),
-      await record(e, `/resume ${targetId}`),
-    ];
+    const out = [await record(e, "/resume"), await record(e, `/resume ${targetId}`)];
     const { transcriptPath } = await getSessionPaths(isolatedCwd, targetId);
     await rm(transcriptPath, { force: true });
     return out;
@@ -349,11 +345,7 @@ async function buildRecording(): Promise<string> {
   // diff (non-git dir → isRepo false) -----------------------------------------
   await section("diff", async () => {
     const e = makeEngine(isolatedCwd);
-    return [
-      await record(e, "/diff"),
-      await record(e, "/diff 2"),
-      await record(e, "/diff xyz"),
-    ];
+    return [await record(e, "/diff"), await record(e, "/diff 2"), await record(e, "/diff xyz")];
   });
 
   // permissions ---------------------------------------------------------------

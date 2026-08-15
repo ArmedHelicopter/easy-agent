@@ -22,10 +22,7 @@ import type {
   ListToolsResult,
   Tool as McpTool,
 } from "@modelcontextprotocol/sdk/types.js";
-import {
-  CallToolResultSchema,
-  ListToolsResultSchema,
-} from "@modelcontextprotocol/sdk/types.js";
+import { CallToolResultSchema, ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { ConnectedMcpServer } from "../../types/mcp.js";
 import type { Tool, ToolContext, ToolResult } from "../../tools/Tool.js";
 import { debugLog, logWarn } from "../../utils/log.js";
@@ -131,9 +128,7 @@ function buildToolAdapter(connection: ConnectedMcpServer, mcpTool: McpTool): Too
  * our local Tool interface. Returns `[]` if the server doesn't declare the
  * `tools` capability or if the request fails (logged).
  */
-export async function fetchToolsForConnection(
-  connection: ConnectedMcpServer,
-): Promise<Tool[]> {
+export async function fetchToolsForConnection(connection: ConnectedMcpServer): Promise<Tool[]> {
   if (!connection.capabilities?.tools) {
     debugLog("mcp", `[${connection.name}] no 'tools' capability declared, skipping tools/list`);
     return [];

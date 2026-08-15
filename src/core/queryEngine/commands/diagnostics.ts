@@ -26,10 +26,7 @@ import {
   loadSandboxSettings,
 } from "../../../sandbox/index.js";
 import { loadSettingsDiagnostics } from "../../../utils/settings.js";
-import {
-  getActivePluginErrors,
-  getActivePlugins,
-} from "../../../plugins/runtime.js";
+import { getActivePluginErrors, getActivePlugins } from "../../../plugins/runtime.js";
 import { loadPluginStateDiagnostics } from "../../../plugins/state.js";
 import type { QueryEngineEvent } from "../types.js";
 import type { CommandContext } from "./context.js";
@@ -197,9 +194,12 @@ export async function* handleDoctorCommand(
     lines.push(`${ICON.ok} MCP: none configured`);
   } else {
     for (const { connection } of mcp) {
-      if (connection.type === "connected") lines.push(`${ICON.ok} MCP ${connection.name}: connected`);
-      else if (connection.type === "failed") lines.push(`${ICON.fail} MCP ${connection.name}: ${connection.error}`);
-      else if (connection.type === "pending") lines.push(`${ICON.warn} MCP ${connection.name}: connecting…`);
+      if (connection.type === "connected")
+        lines.push(`${ICON.ok} MCP ${connection.name}: connected`);
+      else if (connection.type === "failed")
+        lines.push(`${ICON.fail} MCP ${connection.name}: ${connection.error}`);
+      else if (connection.type === "pending")
+        lines.push(`${ICON.warn} MCP ${connection.name}: connecting…`);
       else lines.push(`${ICON.warn} MCP ${connection.name}: disabled`);
     }
   }

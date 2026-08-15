@@ -30,11 +30,13 @@ const DOMAIN_PACKAGES: DomainPackageSpec[] = [
     id: "bioclaw-docking",
     name: "bioclaw-docking",
     version: "1.0.0",
-    description: "Structure-based drug design and molecular docking suite with deterministic type-gating",
+    description:
+      "Structure-based drug design and molecular docking suite with deterministic type-gating",
     domainCategory: "molecular_docking",
     expertGroups: ["docking", "structure_prep", "pocket_finding"],
     agentName: "docking-expert",
-    agentDescription: "Structure-based drug discovery specialist in molecular docking, grid calculations, and scoring.",
+    agentDescription:
+      "Structure-based drug discovery specialist in molecular docking, grid calculations, and scoring.",
     matchPredicate: (skill, relPath) => {
       const p = relPath.toLowerCase();
       const n = skill.name.toLowerCase();
@@ -52,7 +54,8 @@ const DOMAIN_PACKAGES: DomainPackageSpec[] = [
     id: "bioclaw-cheminformatics",
     name: "bioclaw-cheminformatics",
     version: "1.0.0",
-    description: "Cheminformatics toolkit: RDKit conformer generation, Morgan fingerprints, and MedChem filters",
+    description:
+      "Cheminformatics toolkit: RDKit conformer generation, Morgan fingerprints, and MedChem filters",
     domainCategory: "cheminformatics",
     expertGroups: ["drugclaw", "medgeclaw", "cheminformatics"],
     agentName: "cheminformatics-expert",
@@ -99,11 +102,13 @@ const DOMAIN_PACKAGES: DomainPackageSpec[] = [
     id: "bioclaw-single-cell",
     name: "bioclaw-single-cell",
     version: "1.0.0",
-    description: "Single-cell RNA-seq and spatial transcriptomics analysis toolkit (Scanpy, AnnData, scVI)",
+    description:
+      "Single-cell RNA-seq and spatial transcriptomics analysis toolkit (Scanpy, AnnData, scVI)",
     domainCategory: "single_cell_transcriptomics",
     expertGroups: ["single_cell", "spatial_transcriptomics"],
     agentName: "single-cell-expert",
-    agentDescription: "Single-cell RNA sequencing, clustering, and cell-cell communication specialist.",
+    agentDescription:
+      "Single-cell RNA sequencing, clustering, and cell-cell communication specialist.",
     matchPredicate: (skill, relPath) => {
       const n = skill.name.toLowerCase();
       return (
@@ -120,11 +125,13 @@ const DOMAIN_PACKAGES: DomainPackageSpec[] = [
     id: "bioclaw-structural-biology",
     name: "bioclaw-structural-biology",
     version: "1.0.0",
-    description: "Macromolecular structural biology, AlphaFold models, PDB processing, and Cryo-EM analysis",
+    description:
+      "Macromolecular structural biology, AlphaFold models, PDB processing, and Cryo-EM analysis",
     domainCategory: "structural_biology",
     expertGroups: ["bioskills", "openclaw", "clawbio", "bioclaw", "adaptyv", "structural_biology"],
     agentName: "structural-bio-expert",
-    agentDescription: "Macromolecular protein structure, AlphaFold prediction, and PDB curation specialist.",
+    agentDescription:
+      "Macromolecular protein structure, AlphaFold prediction, and PDB curation specialist.",
     matchPredicate: (skill, relPath) => {
       const p = relPath.toLowerCase();
       const n = skill.name.toLowerCase();
@@ -149,22 +156,30 @@ const DOMAIN_PACKAGES: DomainPackageSpec[] = [
     domainCategory: "neuroscience",
     expertGroups: ["neuroclaw", "neuroscience"],
     agentName: "neuroscience-expert",
-    agentDescription: "Neuroscience, electrophysiological recording, and neural data analysis specialist.",
+    agentDescription:
+      "Neuroscience, electrophysiological recording, and neural data analysis specialist.",
     matchPredicate: (skill, relPath) => {
       const p = relPath.toLowerCase();
       const n = skill.name.toLowerCase();
-      return p.startsWith("neuroclaw") || n.includes("neuro") || n.includes("spike") || n.includes("brain");
+      return (
+        p.startsWith("neuroclaw") ||
+        n.includes("neuro") ||
+        n.includes("spike") ||
+        n.includes("brain")
+      );
     },
   },
   {
     id: "bioclaw-academic-research",
     name: "bioclaw-academic-research",
     version: "1.0.0",
-    description: "Academic literature search, hypothesis synthesis, and scientific paper drafting suite",
+    description:
+      "Academic literature search, hypothesis synthesis, and scientific paper drafting suite",
     domainCategory: "academic_research",
     expertGroups: ["scientific", "sciagent", "kdense", "sragent", "pantheon", "nobel"],
     agentName: "academic-search-expert",
-    agentDescription: "Academic literature exploration, citation indexing, and research synthesis specialist.",
+    agentDescription:
+      "Academic literature exploration, citation indexing, and research synthesis specialist.",
     matchPredicate: (skill, relPath) => {
       const p = relPath.toLowerCase();
       const n = skill.name.toLowerCase();
@@ -186,26 +201,35 @@ const DOMAIN_PACKAGES: DomainPackageSpec[] = [
     id: "bioclaw-lab-automation",
     name: "bioclaw-lab-automation",
     version: "1.0.0",
-    description: "Wet-lab automation, Opentrons liquid handling protocols, and CAD hardware drivers",
+    description:
+      "Wet-lab automation, Opentrons liquid handling protocols, and CAD hardware drivers",
     domainCategory: "lab_automation",
     expertGroups: ["labclaw", "automation"],
     agentName: "lab-automation-expert",
-    agentDescription: "Wet-lab protocol design, liquid handling automation, and hardware scripting specialist.",
+    agentDescription:
+      "Wet-lab protocol design, liquid handling automation, and hardware scripting specialist.",
     matchPredicate: (skill, relPath) => {
       const p = relPath.toLowerCase();
       const n = skill.name.toLowerCase();
-      return p.startsWith("labclaw") || n.includes("opentrons") || n.includes("protocol") || n.includes("cad");
+      return (
+        p.startsWith("labclaw") ||
+        n.includes("opentrons") ||
+        n.includes("protocol") ||
+        n.includes("cad")
+      );
     },
   },
   {
     id: "bioclaw-data-science",
     name: "bioclaw-data-science",
     version: "1.0.0",
-    description: "Scientific data analysis, statistical modeling, machine learning, and visualization toolkit",
+    description:
+      "Scientific data analysis, statistical modeling, machine learning, and visualization toolkit",
     domainCategory: "data_science",
     expertGroups: ["data_science", "statistics", "machine_learning"],
     agentName: "data-science-expert",
-    agentDescription: "Statistical modeling, ML regression, and publication-ready plotting specialist.",
+    agentDescription:
+      "Statistical modeling, ML regression, and publication-ready plotting specialist.",
     matchPredicate: () => true, // Fallback catch-all for remaining scientific utilities
   },
 ];
@@ -359,9 +383,10 @@ You operate with verified scientific preconditions and physical contract inspect
       skillCount: skills.length,
     });
 
-    console.log(`  ✓ Packaged ${spec.name.padEnd(30)} [${skills.length.toString().padStart(4)} skills] ➔ ${spec.domainCategory}`);
+    console.log(
+      `  ✓ Packaged ${spec.name.padEnd(30)} [${skills.length.toString().padStart(4)} skills] ➔ ${spec.domainCategory}`,
+    );
   }
-
 
   // ─── Step 4: Write Marketplace Manifest ─────────────────────────────────
   console.log("\n[3] Building AI4S Marketplace Catalog (marketplaces/ai4s)...");
@@ -384,7 +409,9 @@ You operate with verified scientific preconditions and physical contract inspect
     "utf-8",
   );
 
-  console.log(`  ✓ Generated marketplace catalog: ${path.join(marketplaceManifestDir, "marketplace.json")}`);
+  console.log(
+    `  ✓ Generated marketplace catalog: ${path.join(marketplaceManifestDir, "marketplace.json")}`,
+  );
   console.log(`  ✓ Total registered marketplace plugins: ${marketplaceEntries.length}`);
 
   console.log("\n==========================================================================");
@@ -392,7 +419,11 @@ You operate with verified scientific preconditions and physical contract inspect
   console.log("==========================================================================\n");
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([a-zA-Z]:)/, "$1"))) {
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) ===
+    path.resolve(new URL(import.meta.url).pathname.replace(/^\/([a-zA-Z]:)/, "$1"))
+) {
   runMigration().catch((err) => {
     console.error("Migration failed:", err);
     process.exit(1);

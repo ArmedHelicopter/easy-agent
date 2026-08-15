@@ -21,7 +21,8 @@ export async function detectRisks(cwd: string): Promise<string[]> {
     if (src.source !== "project" && src.source !== "local") continue;
     const raw = src.raw;
     if (!raw) continue;
-    if (raw["hooks"] && typeof raw["hooks"] === "object") risks.add("lifecycle hooks (run shell commands)");
+    if (raw["hooks"] && typeof raw["hooks"] === "object")
+      risks.add("lifecycle hooks (run shell commands)");
     if (raw["statusLine"]) risks.add("a custom status line command");
     if (raw["mcpServers"] && typeof raw["mcpServers"] === "object") risks.add("MCP servers");
     if (

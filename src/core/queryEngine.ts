@@ -1,9 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { MessageParam } from "@anthropic-ai/sdk/resources/messages.js";
-import {
-  query,
-  type LoopTerminationReason,
-} from "./agenticLoop.js";
+import { query, type LoopTerminationReason } from "./agenticLoop.js";
 import {
   loadPermissionSettings,
   type PermissionDecision,
@@ -28,10 +25,7 @@ import { getPlanModeAttachment, getPlanModeExitAttachment } from "../context/pla
 import { getTaskMode, setTaskMode } from "../state/taskModeStore.js";
 import { getTaskListId, resetTaskList } from "../state/taskStore.js";
 import { findSkill } from "../services/skills/registry.js";
-import {
-  drainPendingNotifications,
-  pendingNotificationCount,
-} from "../state/notificationStore.js";
+import { drainPendingNotifications, pendingNotificationCount } from "../state/notificationStore.js";
 import type { Skill } from "../types/types.js";
 import { findUserCommand } from "../commands/userCommands/registry.js";
 import { substituteArguments } from "../commands/userCommands/argumentSubstitution.js";
@@ -39,10 +33,7 @@ import { isBuiltinCommandName } from "../commands/builtinCommandNames.js";
 import { tryExpandBuiltinPromptCommand } from "../commands/builtinPromptCommands.js";
 import { type SettingSource } from "../config/sources.js";
 import type { UserCommand } from "../commands/userCommands/types.js";
-import {
-  runSessionStartHooks,
-  runUserPromptSubmitHooks,
-} from "../hooks/index.js";
+import { runSessionStartHooks, runUserPromptSubmitHooks } from "../hooks/index.js";
 import {
   type ThinkingConfig,
   type EffortLevel,
@@ -118,10 +109,7 @@ import {
   mutatePermissionRule as mutatePermissionRuleImpl,
 } from "./queryEngine/commands/permissions.js";
 import { handleMemoryCommand } from "./queryEngine/commands/memory.js";
-import {
-  handleConfigCommand,
-  handleOutputStyleCommand,
-} from "./queryEngine/commands/config.js";
+import { handleConfigCommand, handleOutputStyleCommand } from "./queryEngine/commands/config.js";
 import {
   handleSkillsCommand,
   handleAgentsCommand,
@@ -156,7 +144,9 @@ export class QueryEngine {
   // reloadPermissionSettings() to apply them live (no restart needed).
   private permissionSettings?: PermissionSettings;
   private readonly sessionPermissionRules: PermissionRuleSet;
-  private readonly onPermissionRequest?: (request: PermissionRequest) => Promise<PermissionDecision>;
+  private readonly onPermissionRequest?: (
+    request: PermissionRequest,
+  ) => Promise<PermissionDecision>;
   private abortController: AbortController | null = null;
   private usageAnchorIndex: number = -1;
   private lastCallUsage: Usage = { input_tokens: 0, output_tokens: 0 };
@@ -512,7 +502,6 @@ export class QueryEngine {
   private async *submitInternal(
     trimmed: string,
   ): AsyncGenerator<QueryEngineEvent, { handled: boolean; reason?: LoopTerminationReason }> {
-
     // ─── Stage 26: open the file-history snapshot for this turn ─────
     // Fire at turn start (before any edit) so the snapshot bound to this
     // turn's id captures the filesystem state *before* the model's edits;
@@ -762,9 +751,11 @@ export class QueryEngine {
             input_tokens: this.totalUsage.input_tokens + value.usage.input_tokens,
             output_tokens: this.totalUsage.output_tokens + value.usage.output_tokens,
             cache_creation_input_tokens:
-              (this.totalUsage.cache_creation_input_tokens ?? 0) + (value.usage.cache_creation_input_tokens ?? 0),
+              (this.totalUsage.cache_creation_input_tokens ?? 0) +
+              (value.usage.cache_creation_input_tokens ?? 0),
             cache_read_input_tokens:
-              (this.totalUsage.cache_read_input_tokens ?? 0) + (value.usage.cache_read_input_tokens ?? 0),
+              (this.totalUsage.cache_read_input_tokens ?? 0) +
+              (value.usage.cache_read_input_tokens ?? 0),
           };
           this.lastCallUsage = { ...value.lastCallUsage };
           this.usageAnchorIndex = this.messages.length > 0 ? this.messages.length - 1 : -1;
@@ -842,7 +833,9 @@ export class QueryEngine {
     };
   }
 
-  private async *handleCommand(command: string): AsyncGenerator<QueryEngineEvent, { handled: boolean }> {
+  private async *handleCommand(
+    command: string,
+  ): AsyncGenerator<QueryEngineEvent, { handled: boolean }> {
     const [name, ...args] = command.slice(1).split(/\s+/).filter(Boolean);
 
     switch (name) {
@@ -850,7 +843,8 @@ export class QueryEngine {
         yield {
           type: "command",
           kind: "info",
-          message: "Commands: /help /clear /config [list|get|set] /cost /model [name|list|default] /mode [default|plan|auto] /think [on|off|<budget>] /effort [low|medium|high|max] /tasks [task|todo|reset] /mcp [tools <name>|reconnect <name>] /plugin [install|enable|disable|marketplace|reload ...] /reload-plugins /skills [reload] /agents /hooks /output-style [name] /history /compact /rewind [n] /status /context /doctor /copy [n] /export [file] /resume [n|id] /diff [n] /init /permissions [allow|deny|remove <rule>] /memory [edit <n>] /<skill-or-command> [args] /exit /quit /bye",
+          message:
+            "Commands: /help /clear /config [list|get|set] /cost /model [name|list|default] /mode [default|plan|auto] /think [on|off|<budget>] /effort [low|medium|high|max] /tasks [task|todo|reset] /mcp [tools <name>|reconnect <name>] /plugin [install|enable|disable|marketplace|reload ...] /reload-plugins /skills [reload] /agents /hooks /output-style [name] /history /compact /rewind [n] /status /context /doctor /copy [n] /export [file] /resume [n|id] /diff [n] /init /permissions [allow|deny|remove <rule>] /memory [edit <n>] /<skill-or-command> [args] /exit /quit /bye",
         };
         return { handled: true };
       case "config":
@@ -881,13 +875,18 @@ export class QueryEngine {
           yield {
             type: "command",
             kind: "info",
-            message: `Current mode: ${this.currentPermissionMode}` +
+            message:
+              `Current mode: ${this.currentPermissionMode}` +
               (this.prePlanMode ? ` (will restore to ${this.prePlanMode} on plan exit)` : ""),
           };
           return { handled: true };
         }
         if (nextMode !== "default" && nextMode !== "plan" && nextMode !== "auto") {
-          yield { type: "command", kind: "error", message: `Invalid mode: ${nextMode}. Must be default, plan, or auto.` };
+          yield {
+            type: "command",
+            kind: "error",
+            message: `Invalid mode: ${nextMode}. Must be default, plan, or auto.`,
+          };
           return { handled: true };
         }
         const previous = this.currentPermissionMode;
@@ -921,7 +920,11 @@ export class QueryEngine {
           const taskListId = getTaskListId(this.toolContext.sessionId ?? "default");
           try {
             await resetTaskList(taskListId);
-            yield { type: "command", kind: "info", message: `Task list '${taskListId}' has been reset.` };
+            yield {
+              type: "command",
+              kind: "info",
+              message: `Task list '${taskListId}' has been reset.`,
+            };
           } catch (error) {
             const msg = error instanceof Error ? error.message : String(error);
             yield { type: "command", kind: "error", message: `Failed to reset task list: ${msg}` };
@@ -973,7 +976,9 @@ export class QueryEngine {
         const emptyProfiles: Record<string, ModelProfile> = {};
 
         if (!nextModel) {
-          const { profiles } = await loadProfiles(this.toolContext.cwd).catch(() => ({ profiles: emptyProfiles }));
+          const { profiles } = await loadProfiles(this.toolContext.cwd).catch(() => ({
+            profiles: emptyProfiles,
+          }));
           const ids = Object.keys(profiles);
           yield {
             type: "command",
@@ -983,8 +988,12 @@ export class QueryEngine {
               `- Active model: ${this.getActiveModel()}`,
               `- Source: ${this.getModelSource()}`,
               `- Default model: ${this.defaultModel}`,
-              this.sessionModelOverride ? `- Session override: ${this.sessionModelOverride}` : "- Session override: none",
-              ids.length ? `- Declared profiles: ${ids.join(", ")}` : "- Declared profiles: none (set them in settings.json `models`)",
+              this.sessionModelOverride
+                ? `- Session override: ${this.sessionModelOverride}`
+                : "- Session override: none",
+              ids.length
+                ? `- Declared profiles: ${ids.join(", ")}`
+                : "- Declared profiles: none (set them in settings.json `models`)",
               "- Usage: /model <name|profile> to override for this session",
               "- Usage: /model list to see profiles, /model default to clear the override",
             ].join("\n"),
@@ -993,9 +1002,13 @@ export class QueryEngine {
         }
 
         if (nextModel === "list") {
-          const { profiles, defaultModel, warnings } = await loadProfiles(this.toolContext.cwd).catch(
-            () => ({ profiles: emptyProfiles, defaultModel: undefined as string | undefined, warnings: [] as string[] }),
-          );
+          const { profiles, defaultModel, warnings } = await loadProfiles(
+            this.toolContext.cwd,
+          ).catch(() => ({
+            profiles: emptyProfiles,
+            defaultModel: undefined as string | undefined,
+            warnings: [] as string[],
+          }));
           const ids = Object.keys(profiles);
           const lines: string[] = ["Model profiles"];
           if (ids.length === 0) {
@@ -1003,8 +1016,15 @@ export class QueryEngine {
           } else {
             for (const id of ids) {
               const p = profiles[id]!;
-              const marker = id === this.getActiveModel() ? " (active)" : defaultModel === id ? " (default)" : "";
-              lines.push(`  ${id}${marker} · ${p.protocol} · ${p.model}${p.baseURL ? ` · ${p.baseURL}` : ""}`);
+              const marker =
+                id === this.getActiveModel()
+                  ? " (active)"
+                  : defaultModel === id
+                    ? " (default)"
+                    : "";
+              lines.push(
+                `  ${id}${marker} · ${p.protocol} · ${p.model}${p.baseURL ? ` · ${p.baseURL}` : ""}`,
+              );
             }
           }
           for (const w of warnings) lines.push(`  ⚠ ${w}`);
@@ -1032,7 +1052,9 @@ export class QueryEngine {
 
         // Annotate the switch with the resolved protocol when it matches a
         // declared profile (helps the user confirm they hit the right one).
-        const { profiles } = await loadProfiles(this.toolContext.cwd).catch(() => ({ profiles: emptyProfiles }));
+        const { profiles } = await loadProfiles(this.toolContext.cwd).catch(() => ({
+          profiles: emptyProfiles,
+        }));
         const matched = profiles[nextModel];
         this.sessionModelOverride = nextModel;
         yield { type: "model_changed", model: nextModel, source: "session" };
@@ -1042,7 +1064,9 @@ export class QueryEngine {
           message: [
             "Model updated",
             `- Active model: ${nextModel}`,
-            matched ? `- Protocol: ${matched.protocol} · upstream model: ${matched.model}` : "- Protocol: anthropic (raw model name)",
+            matched
+              ? `- Protocol: ${matched.protocol} · upstream model: ${matched.model}`
+              : "- Protocol: anthropic (raw model name)",
             "- Source: session",
             `- Default model remains: ${this.defaultModel}`,
           ].join("\n"),
@@ -1060,14 +1084,24 @@ export class QueryEngine {
         const focus = args.join(" ").trim();
         const manualSystemParts = await buildSystemPrompt({ cwd: this.toolContext.cwd });
         const manualSystemPrompt = renderSystemPrompt(manualSystemParts);
-        const result = await compactMessages(this.messages, focus || undefined, { usage: this.lastCallUsage, usageAnchorIndex: this.usageAnchorIndex, systemPrompt: manualSystemPrompt, model: this.getActiveModel(), force: true });
+        const result = await compactMessages(this.messages, focus || undefined, {
+          usage: this.lastCallUsage,
+          usageAnchorIndex: this.usageAnchorIndex,
+          systemPrompt: manualSystemPrompt,
+          model: this.getActiveModel(),
+          force: true,
+        });
         this.messages = [...result.messages];
         if (result.didCompact || result.didMicroCompact) {
           this.invalidateUsageAnchor();
         }
         yield { type: "messages_updated", messages: [...this.messages] };
         if (result.didCompact || result.didMicroCompact) {
-          yield { type: "compacted", summary: result.summary, trigger: focus ? "manual" : result.didCompact ? "manual" : "micro" };
+          yield {
+            type: "compacted",
+            summary: result.summary,
+            trigger: focus ? "manual" : result.didCompact ? "manual" : "micro",
+          };
         } else {
           yield { type: "command", kind: "info", message: "Conversation did not need compaction." };
         }
@@ -1143,10 +1177,7 @@ export class QueryEngine {
           next = { type: "enabled", budgetTokens: budget };
         }
         setSessionThinkingConfig(next);
-        const label =
-          next.type === "enabled"
-            ? `enabled (budget ${next.budgetTokens})`
-            : next.type;
+        const label = next.type === "enabled" ? `enabled (budget ${next.budgetTokens})` : next.type;
         yield { type: "command", kind: "info", message: `Extended thinking: ${label}` };
         return { handled: true };
       }
@@ -1169,7 +1200,11 @@ export class QueryEngine {
         }
         if (arg === "auto" || arg === "default" || arg === "clear" || arg === "off") {
           setSessionEffortLevel(undefined);
-          yield { type: "command", kind: "info", message: "Reasoning effort cleared (model default)." };
+          yield {
+            type: "command",
+            kind: "info",
+            message: "Reasoning effort cleared (model default).",
+          };
           return { handled: true };
         }
         if (arg !== "low" && arg !== "medium" && arg !== "high" && arg !== "max") {
@@ -1233,5 +1268,4 @@ export class QueryEngine {
   async refreshPluginView(): Promise<PluginViewData> {
     return buildPluginView(this.commandContext().cwd);
   }
-
 }

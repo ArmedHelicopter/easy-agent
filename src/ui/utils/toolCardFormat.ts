@@ -278,13 +278,25 @@ export function summarizeTool(
       return { label: "Write", target, stat };
     }
     case "Read":
-      return { label: "Read", target: displayPath(asString(inp.file_path)), stat: result ? readStat(result) : undefined };
+      return {
+        label: "Read",
+        target: displayPath(asString(inp.file_path)),
+        stat: result ? readStat(result) : undefined,
+      };
     case "Grep": {
       const pat = asString(inp.pattern);
-      return { label: "Grep", target: pat ? `"${pat}"` : undefined, stat: result ? grepStat(result) : undefined };
+      return {
+        label: "Grep",
+        target: pat ? `"${pat}"` : undefined,
+        stat: result ? grepStat(result) : undefined,
+      };
     }
     case "Glob":
-      return { label: "Glob", target: asString(inp.pattern), stat: result ? globStat(result) : undefined };
+      return {
+        label: "Glob",
+        target: asString(inp.pattern),
+        stat: result ? globStat(result) : undefined,
+      };
     case "Bash": {
       const cmd = asString(inp.command);
       // Classify the command into a semantic label (Build/Test/Git/Search/
@@ -309,13 +321,25 @@ export function summarizeTool(
       return { label: "MultiEdit", target, stat };
     }
     case "WebFetch":
-      return { label: "WebFetch", target: urlHost(asString(inp.url)), stat: result ? webFetchStat(result) : undefined };
+      return {
+        label: "WebFetch",
+        target: urlHost(asString(inp.url)),
+        stat: result ? webFetchStat(result) : undefined,
+      };
     case "WebSearch": {
       const q = asString(inp.query);
-      return { label: "WebSearch", target: q ? `"${q}"` : undefined, stat: result ? webSearchStat(result) : undefined };
+      return {
+        label: "WebSearch",
+        target: q ? `"${q}"` : undefined,
+        stat: result ? webSearchStat(result) : undefined,
+      };
     }
     case "ListMcpResources":
-      return { label: "ListMcpResources", target: asString(inp.server) ?? "all servers", stat: result ? mcpListStat(result) : undefined };
+      return {
+        label: "ListMcpResources",
+        target: asString(inp.server) ?? "all servers",
+        stat: result ? mcpListStat(result) : undefined,
+      };
     case "ReadMcpResource":
       return { label: "ReadMcpResource", target: asString(inp.uri), stat: asString(inp.server) };
     default:
@@ -382,7 +406,8 @@ export function computeCollapsedCounts(members: CollapseInput[]): {
         listCount += 1;
         break;
       case "read": {
-        const filePath = typeof m.input?.file_path === "string" ? (m.input.file_path as string) : undefined;
+        const filePath =
+          typeof m.input?.file_path === "string" ? (m.input.file_path as string) : undefined;
         if (filePath) readFilePaths.add(filePath);
         else readOps += 1; // bash cat/head/… — no path to dedupe by
         break;

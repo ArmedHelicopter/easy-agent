@@ -28,15 +28,8 @@
 
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { isAgentTeamsEnabled } from "../utils/agentTeamsEnabled.js";
-import {
-  cleanupTeamDirectory,
-  readTeamFileAsync,
-  TEAM_LEAD_NAME,
-} from "../utils/teamHelpers.js";
-import {
-  clearActiveTeam,
-  getActiveTeam,
-} from "../state/teamContext.js";
+import { cleanupTeamDirectory, readTeamFileAsync, TEAM_LEAD_NAME } from "../utils/teamHelpers.js";
+import { clearActiveTeam, getActiveTeam } from "../state/teamContext.js";
 import { removeAgentWorktree } from "../utils/worktree.js";
 
 export const teamDeleteTool: Tool = {
@@ -52,10 +45,7 @@ export const teamDeleteTool: Tool = {
     additionalProperties: false,
   },
 
-  async call(
-    _input: Record<string, unknown>,
-    _context: ToolContext,
-  ): Promise<ToolResult> {
+  async call(_input: Record<string, unknown>, _context: ToolContext): Promise<ToolResult> {
     const active = getActiveTeam();
     if (!active) {
       return {
@@ -70,17 +60,14 @@ export const teamDeleteTool: Tool = {
       // state anyway — a stale teamContext is worse than a missing file.
       clearActiveTeam();
       return {
-        content:
-          `Team "${active.teamName}" was already missing on disk. Cleared the in-process team context.`,
+        content: `Team "${active.teamName}" was already missing on disk. Cleared the in-process team context.`,
       };
     }
 
     // Source-aligned safety: refuse cleanup while real work is running.
     // The lead's own entry is always `isActive: true` while the session
     // is alive — exclude it from the check.
-    const activeTeammates = file.members.filter(
-      (m) => m.name !== TEAM_LEAD_NAME && m.isActive,
-    );
+    const activeTeammates = file.members.filter((m) => m.name !== TEAM_LEAD_NAME && m.isActive);
     if (activeTeammates.length > 0) {
       const names = activeTeammates.map((m) => m.name).join(", ");
       return {
@@ -114,9 +101,7 @@ export const teamDeleteTool: Tool = {
         if (!result.ok) {
           // Most likely dirty — log + preserve. The user can review the
           // worktree dir and pick out anything worth keeping.
-          preservedWorktrees.push(
-            `  - ${member.name}: ${member.worktreePath} (${result.error})`,
-          );
+          preservedWorktrees.push(`  - ${member.name}: ${member.worktreePath} (${result.error})`);
         }
       } catch (error: unknown) {
         const msg = error instanceof Error ? error.message : String(error);

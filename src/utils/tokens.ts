@@ -78,8 +78,13 @@ function estimateContentBlockTokens(content: MessageParam["content"]): number {
           estimateUnknownObjectTokens(block.input)
         );
       case "tool_result": {
-        const serialized = typeof block.content === "string" ? block.content : JSON.stringify(block.content);
-        return total + TOOL_BLOCK_OVERHEAD_TOKENS + roughTokenCountEstimation(serialized, JSON_CHARS_PER_TOKEN);
+        const serialized =
+          typeof block.content === "string" ? block.content : JSON.stringify(block.content);
+        return (
+          total +
+          TOOL_BLOCK_OVERHEAD_TOKENS +
+          roughTokenCountEstimation(serialized, JSON_CHARS_PER_TOKEN)
+        );
       }
       case "image":
       case "document":
@@ -116,11 +121,17 @@ export function tokenCountWithEstimation(
   messages: readonly MessageParam[],
   options?: { usage?: Usage; usageAnchorIndex?: number; systemPrompt?: string },
 ): number {
-  const systemPromptTokens = options?.systemPrompt ? estimateSystemPromptTokens(options.systemPrompt) : 0;
+  const systemPromptTokens = options?.systemPrompt
+    ? estimateSystemPromptTokens(options.systemPrompt)
+    : 0;
 
   if (options?.usage && options.usageAnchorIndex !== undefined && options.usageAnchorIndex >= 0) {
     const suffix = messages.slice(options.usageAnchorIndex + 1);
-    return getTokenCountFromUsage(options.usage) + roughTokenCountEstimationForMessages(suffix) + systemPromptTokens;
+    return (
+      getTokenCountFromUsage(options.usage) +
+      roughTokenCountEstimationForMessages(suffix) +
+      systemPromptTokens
+    );
   }
 
   return roughTokenCountEstimationForMessages(messages) + systemPromptTokens;
@@ -152,7 +163,13 @@ export function buildTokenBudgetSnapshot(
     estimatedConversationTokens,
     contextWindow,
     effectiveContextWindow,
-    autoCompactThreshold: Math.max(0, effectiveContextWindow - scaleBuffer(AUTOCOMPACT_BUFFER_TOKENS, effectiveContextWindow)),
-    manualCompactThreshold: Math.max(0, effectiveContextWindow - scaleBuffer(MANUAL_COMPACT_BUFFER_TOKENS, effectiveContextWindow)),
+    autoCompactThreshold: Math.max(
+      0,
+      effectiveContextWindow - scaleBuffer(AUTOCOMPACT_BUFFER_TOKENS, effectiveContextWindow),
+    ),
+    manualCompactThreshold: Math.max(
+      0,
+      effectiveContextWindow - scaleBuffer(MANUAL_COMPACT_BUFFER_TOKENS, effectiveContextWindow),
+    ),
   };
 }

@@ -16,10 +16,7 @@
  */
 
 import type Anthropic from "@anthropic-ai/sdk";
-import type {
-  MessageParam,
-  ContentBlockParam,
-} from "@anthropic-ai/sdk/resources/messages.js";
+import type { MessageParam, ContentBlockParam } from "@anthropic-ai/sdk/resources/messages.js";
 import { createMessage } from "../services/api/streaming.js";
 import { debugLog } from "../utils/log.js";
 import {
@@ -65,8 +62,7 @@ export interface AutoClassifierResult {
 /** Structured tool the classifier is forced to call. */
 const CLASSIFY_RESULT_TOOL: Anthropic.Tool = {
   name: "classify_result",
-  description:
-    "Report your security classification of the agent's proposed action.",
+  description: "Report your security classification of the agent's proposed action.",
   input_schema: {
     type: "object",
     properties: {
@@ -82,8 +78,7 @@ const CLASSIFY_RESULT_TOOL: Anthropic.Tool = {
       },
       reason: {
         type: "string",
-        description:
-          "A one-sentence explanation of the verdict, suitable for showing the user.",
+        description: "A one-sentence explanation of the verdict, suitable for showing the user.",
       },
     },
     required: ["thinking", "shouldBlock", "reason"],
@@ -106,10 +101,7 @@ function truncate(text: string, max: number): string {
 
 function extractText(content: ContentBlockParam[]): string {
   return content
-    .filter(
-      (block): block is Extract<ContentBlockParam, { type: "text" }> =>
-        block.type === "text",
-    )
+    .filter((block): block is Extract<ContentBlockParam, { type: "text" }> => block.type === "text")
     .map((block) => block.text)
     .join("\n")
     .trim();

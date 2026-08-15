@@ -2,8 +2,20 @@ import * as os from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { loadAgentMdContext } from "./claudeMd.js";
-import { buildMemoryPromptInstructions, ensureMemoryDirExists, formatMemorySystemLocation, readMemoryEntrypoint, shouldIgnoreMemory } from "./memory/memdir.js";
-import { buildMemoryAccessGuidance, buildMemoryExclusionGuidance, buildMemoryPersistenceBoundaryGuidance, buildMemoryTypeGuidance, buildMemoryValidationGuidance } from "./memory/memoryTypes.js";
+import {
+  buildMemoryPromptInstructions,
+  ensureMemoryDirExists,
+  formatMemorySystemLocation,
+  readMemoryEntrypoint,
+  shouldIgnoreMemory,
+} from "./memory/memdir.js";
+import {
+  buildMemoryAccessGuidance,
+  buildMemoryExclusionGuidance,
+  buildMemoryPersistenceBoundaryGuidance,
+  buildMemoryTypeGuidance,
+  buildMemoryValidationGuidance,
+} from "./memory/memoryTypes.js";
 import { formatSkillsSystemReminder } from "../services/skills/budget.js";
 import { getGlobalSkills } from "../services/skills/registry.js";
 import { formatAgentsSystemReminder } from "../agents/promptInjection.js";
@@ -59,7 +71,9 @@ function getStaticPromptSections(keepCodingInstructions: boolean): string[] {
     : [...IDENTITY_SECTIONS];
 }
 
-async function getGitContext(cwd: string): Promise<Pick<RuntimeEnvironmentContext, "gitBranch" | "gitStatus" | "gitRecentCommit">> {
+async function getGitContext(
+  cwd: string,
+): Promise<Pick<RuntimeEnvironmentContext, "gitBranch" | "gitStatus" | "gitRecentCommit">> {
   try {
     const [branchResult, statusResult, logResult] = await Promise.all([
       execFileAsync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd, maxBuffer: 32 * 1024 }),
@@ -78,12 +92,14 @@ async function getGitContext(cwd: string): Promise<Pick<RuntimeEnvironmentContex
   }
 }
 
-export async function getRuntimeEnvironmentContext(cwd: string): Promise<RuntimeEnvironmentContext> {
+export async function getRuntimeEnvironmentContext(
+  cwd: string,
+): Promise<RuntimeEnvironmentContext> {
   const git = await getGitContext(cwd);
   return {
     cwd,
     date: new Date().toISOString(),
-    os:       os.platform() + " " + os.release() + " (" + os.arch() + ")",
+    os: os.platform() + " " + os.release() + " (" + os.arch() + ")",
     ...git,
   };
 }
@@ -147,7 +163,6 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions): Prom
   // injected into the main agent context. Grouped skills are lazily loaded by expert sub-agents.
   const skillsReminder = formatSkillsSystemReminder(getGlobalSkills());
 
-
   // Agents discovery listing — same pattern as skills. Tells the model
   // which `subagent_type` values it can pass to the Agent tool. The
   // registry is populated at startup by bootstrapAgents() in cli.ts.
@@ -184,7 +199,9 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions): Prom
     formatEnvironmentContext(environmentContext),
     agentMdContext ? "Project memory (AGENT.md):\n" + agentMdContext : "",
     memorySections.length > 0 ? memorySections.join("\n\n") : "",
-    options.additionalInstructions ? "Session instructions:\n" + options.additionalInstructions : "",
+    options.additionalInstructions
+      ? "Session instructions:\n" + options.additionalInstructions
+      : "",
     skillsReminder,
     agentsReminder,
     teamReminder,

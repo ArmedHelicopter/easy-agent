@@ -30,7 +30,10 @@ interface MarkdownProps {
   color?: string;
 }
 
-export const Markdown = React.memo(function Markdown({ content, color }: MarkdownProps): React.ReactNode {
+export const Markdown = React.memo(function Markdown({
+  content,
+  color,
+}: MarkdownProps): React.ReactNode {
   const rendered = React.useMemo(() => markdownToAnsi(content), [content]);
   return <Text color={color}>{rendered}</Text>;
 });

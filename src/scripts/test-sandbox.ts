@@ -49,7 +49,9 @@ function assertEqual<T>(actual: T, expected: T, label: string): void {
   if (ok) {
     console.log(`  ✓ ${label}`);
   } else {
-    console.log(`  ✗ ${label}\n      expected: ${JSON.stringify(expected)}\n      actual:   ${JSON.stringify(actual)}`);
+    console.log(
+      `  ✗ ${label}\n      expected: ${JSON.stringify(expected)}\n      actual:   ${JSON.stringify(actual)}`,
+    );
     failures.push(label);
   }
 }
@@ -112,10 +114,7 @@ async function main(): Promise<void> {
     "filesystem.allowWrite concatenates",
   );
 
-  const projectOverrides = resolveSandboxSettings(
-    { enabled: true },
-    { enabled: false },
-  );
+  const projectOverrides = resolveSandboxSettings({ enabled: true }, { enabled: false });
   assertEqual(projectOverrides.enabled, false, "project enabled overrides user enabled");
 
   section("[3] excludedCommands matcher");
@@ -123,7 +122,10 @@ async function main(): Promise<void> {
   assert(matchesExcludedPattern("docker", "docker:*"), "docker:* matches bare `docker`");
   assert(!matchesExcludedPattern("dockerfile", "docker:*"), "docker:* does NOT match `dockerfile`");
   assert(matchesExcludedPattern("npm install", "npm install"), "exact pattern matches");
-  assert(matchesExcludedPattern("npm install foo", "npm install"), "exact pattern matches with trailing args");
+  assert(
+    matchesExcludedPattern("npm install foo", "npm install"),
+    "exact pattern matches with trailing args",
+  );
   assert(!matchesExcludedPattern("foo bar", "docker:*"), "non-matching command rejects");
 
   assert(
@@ -166,10 +168,7 @@ async function main(): Promise<void> {
       "model escape but policy denies → sandbox anyway",
     );
     assert(
-      !shouldUseSandbox(
-        { command: "docker ps" },
-        makeSettings({ excludedCommands: ["docker:*"] }),
-      ),
+      !shouldUseSandbox({ command: "docker ps" }, makeSettings({ excludedCommands: ["docker:*"] })),
       "excluded command → no sandbox",
     );
   }
@@ -188,10 +187,7 @@ async function main(): Promise<void> {
       network: { allowedDomains: ["explicit.example"], deniedDomains: [] },
     }),
     permissions: {
-      allow: [
-        "WebFetch(domain:github.com)",
-        "Edit(/repo/src/**)",
-      ],
+      allow: ["WebFetch(domain:github.com)", "Edit(/repo/src/**)"],
       deny: ["WebFetch(domain:evil.com)", "Edit(/system/critical)"],
     },
   });
@@ -226,14 +222,19 @@ async function main(): Promise<void> {
     "system path /etc always denied (canonicalized form ok)",
   );
   const canonicalCwd = (() => {
-    try { return fs.realpathSync(path.resolve(cwd)); } catch { return path.resolve(cwd); }
+    try {
+      return fs.realpathSync(path.resolve(cwd));
+    } catch {
+      return path.resolve(cwd);
+    }
   })();
-  assert(
-    profile.filesystem.allowWrite.includes(canonicalCwd),
-    "cwd is always writable",
-  );
+  assert(profile.filesystem.allowWrite.includes(canonicalCwd), "cwd is always writable");
   const canonicalTmp = (() => {
-    try { return fs.realpathSync(os.tmpdir()); } catch { return os.tmpdir(); }
+    try {
+      return fs.realpathSync(os.tmpdir());
+    } catch {
+      return os.tmpdir();
+    }
   })();
   assert(
     profile.filesystem.allowWrite.includes(canonicalTmp),
@@ -251,22 +252,15 @@ async function main(): Promise<void> {
   assert(sbpl.includes("(deny default)"), "default-deny stance");
   assert(sbpl.includes("(allow process*)"), "process spawn allowed");
   assert(sbpl.includes("(allow file-read*)"), "reads allowed (tutorial-grade)");
-  assert(
-    sbpl.includes("(allow file-write*"),
-    "file-write allow rule emitted",
-  );
-  assert(
-    sbpl.includes("(deny file-write*"),
-    "file-write deny rule emitted",
-  );
+  assert(sbpl.includes("(allow file-write*"), "file-write allow rule emitted");
+  assert(sbpl.includes("(deny file-write*"), "file-write deny rule emitted");
   assert(
     sbpl.includes(escapeForCheck("/etc")) || sbpl.includes(escapeForCheck("/private/etc")),
     "deny includes /etc (canonicalized form ok)",
   );
   assert(sbpl.includes(escapeForCheck(canonicalCwd)), "allow includes cwd");
   assert(
-    !sbpl.includes('"\\') ||
-      sbpl.indexOf('\\"') === sbpl.indexOf('"\\'),
+    !sbpl.includes('"\\') || sbpl.indexOf('\\"') === sbpl.indexOf('"\\'),
     "string escapes look sane (no double-escape bugs)",
   );
 
@@ -276,14 +270,8 @@ async function main(): Promise<void> {
     wrap.wrappedCommand.startsWith("/usr/bin/sandbox-exec -p '"),
     "starts with sandbox-exec -p '...'",
   );
-  assert(
-    wrap.wrappedCommand.includes("/bin/bash -lc '"),
-    "ends with /bin/bash -lc '<cmd>'",
-  );
-  assert(
-    wrap.wrappedCommand.includes("'echo hello'"),
-    "preserves the original command verbatim",
-  );
+  assert(wrap.wrappedCommand.includes("/bin/bash -lc '"), "ends with /bin/bash -lc '<cmd>'");
+  assert(wrap.wrappedCommand.includes("'echo hello'"), "preserves the original command verbatim");
 
   // Single-quote escape: the user command contains a single quote.
   const tricky = wrapWithSandbox("echo 'hi'", profile);

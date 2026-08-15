@@ -75,7 +75,10 @@ assert(outputB.includes("Read"), "tool card rendered");
 console.log("\n[3] empty + command-bubble cases");
 assert(flattenConversation([]).length === 0, "empty messages → no items");
 const cmd: MessageParam[] = [
-  { role: "user", content: "<command-name>/review</command-name>\n<command-args>foo.ts</command-args>" },
+  {
+    role: "user",
+    content: "<command-name>/review</command-name>\n<command-args>foo.ts</command-args>",
+  },
 ];
 const cmdItems = flattenConversation(cmd);
 assert(cmdItems.length === 1, "command marker → one bubble item");

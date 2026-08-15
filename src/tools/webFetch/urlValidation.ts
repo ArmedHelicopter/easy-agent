@@ -79,7 +79,10 @@ export function validateFetchUrl(url: string): UrlValidationResult {
   }
 
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    return { ok: false, reason: `Unsupported protocol "${parsed.protocol}" (only http/https allowed)` };
+    return {
+      ok: false,
+      reason: `Unsupported protocol "${parsed.protocol}" (only http/https allowed)`,
+    };
   }
 
   if (parsed.username || parsed.password) {

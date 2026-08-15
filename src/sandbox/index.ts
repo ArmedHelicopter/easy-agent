@@ -27,10 +27,7 @@ export {
 
 export { splitCommand } from "./splitCommand.js";
 
-export {
-  buildSandboxProfile,
-  type PermissionRules,
-} from "./buildProfile.js";
+export { buildSandboxProfile, type PermissionRules } from "./buildProfile.js";
 
 export { compileMacosProfile } from "./macosProfile.js";
 

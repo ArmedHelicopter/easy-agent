@@ -67,9 +67,8 @@ export function TrustDialog({ cwd, risks, onDecision }: TrustDialogProps): React
       </Box>
       <Box marginTop={1}>
         <Text>
-          This folder may contain project settings (hooks, status line, MCP
-          servers, Bash rules) that can run commands on your machine. Only
-          continue if you trust its source.
+          This folder may contain project settings (hooks, status line, MCP servers, Bash rules)
+          that can run commands on your machine. Only continue if you trust its source.
         </Text>
       </Box>
       {risks.length > 0 ? (

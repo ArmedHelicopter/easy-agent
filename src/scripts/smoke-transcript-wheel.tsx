@@ -32,7 +32,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 let failures = 0;
 function check(label: string, ok: boolean): void {
-  process.stdout.write(`${ok ? "\u001b[32m[pass]\u001b[0m" : "\u001b[31m[FAIL]\u001b[0m"} ${label}\n`);
+  process.stdout.write(
+    `${ok ? "\u001b[32m[pass]\u001b[0m" : "\u001b[31m[FAIL]\u001b[0m"} ${label}\n`,
+  );
   if (!ok) failures++;
 }
 

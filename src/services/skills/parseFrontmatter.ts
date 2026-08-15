@@ -15,7 +15,6 @@ import { parse as parseYaml } from "yaml";
 import type { SkillFrontmatter } from "../../types/types.js";
 import type { ScientificPreconditions, PreconditionStatus } from "./types/scientificTypes.js";
 
-
 export interface FrontmatterSplit {
   /** Raw frontmatter object (any YAML scalar / map / list). Empty object when absent. */
   raw: Record<string, unknown>;
@@ -121,7 +120,6 @@ function normalizePreconditions(rawPre: unknown): {
   preconditions?: ScientificPreconditions;
   status: PreconditionStatus;
 } {
-
   if (rawPre === undefined || rawPre === null) {
     return { preconditions: undefined, status: "unverified" };
   }
@@ -156,7 +154,11 @@ function normalizePreconditions(rawPre: unknown): {
   }
 
   // requires_tag
-  if (obj["requires_tag"] && typeof obj["requires_tag"] === "object" && !Array.isArray(obj["requires_tag"])) {
+  if (
+    obj["requires_tag"] &&
+    typeof obj["requires_tag"] === "object" &&
+    !Array.isArray(obj["requires_tag"])
+  ) {
     pre.requires_tag = obj["requires_tag"] as Record<string, Record<string, any>>;
   }
 
@@ -190,10 +192,7 @@ function normalizePreconditions(rawPre: unknown): {
  * preserved untouched in `frontmatter.raw` so future stages can read them
  * without re-parsing the file.
  */
-export function normalizeFrontmatter(
-  raw: Record<string, unknown>,
-  body: string,
-): SkillFrontmatter {
+export function normalizeFrontmatter(raw: Record<string, unknown>, body: string): SkillFrontmatter {
   const allowedTools = asStringArray(raw["allowed-tools"] ?? raw["allowedTools"]);
   const paths = asStringArray(raw["paths"]);
   const groups = asStringArray(raw["groups"] ?? raw["group"]);
@@ -204,7 +203,9 @@ export function normalizeFrontmatter(
       ? effortRaw
       : undefined;
 
-  const { preconditions, status: preconditionStatus } = normalizePreconditions(raw["preconditions"]);
+  const { preconditions, status: preconditionStatus } = normalizePreconditions(
+    raw["preconditions"],
+  );
 
   return {
     name: asString(raw["name"]),
@@ -225,5 +226,3 @@ export function normalizeFrontmatter(
     raw,
   };
 }
-
-

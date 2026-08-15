@@ -52,7 +52,6 @@ function buildLine(skill: Skill, descMax: number): string {
   return `- ${skill.name}: ${desc}`;
 }
 
-
 function buildNameOnly(skill: Skill): string {
   return `- ${skill.name}`;
 }
@@ -108,7 +107,7 @@ export function formatSkillsSystemReminder(skills: Skill[]): string {
   return [
     "<system-reminder>",
     "Available skills you can invoke via the `Skill` tool. Each line is `- <name>: <description>`.",
-    "Call `Skill(skill=\"<name>\", args=\"<optional args>\")` when the user's request matches one of these.",
+    'Call `Skill(skill="<name>", args="<optional args>")` when the user\'s request matches one of these.',
     "",
     listing,
     "</system-reminder>",

@@ -30,16 +30,9 @@
  * honored. This mirrors how `mode: auto` is gated in the settings layer.
  */
 
-import {
-  loadSettingSources,
-  isTrustedScopeForSensitiveKeys,
-} from "../../../config/sources.js";
+import { loadSettingSources, isTrustedScopeForSensitiveKeys } from "../../../config/sources.js";
 
-export type ModelProtocol =
-  | "anthropic"
-  | "openai-chat"
-  | "openai-responses"
-  | "gemini";
+export type ModelProtocol = "anthropic" | "openai-chat" | "openai-responses" | "gemini";
 
 export interface ModelProfile {
   /** The map key / user-facing handle. */
@@ -141,11 +134,7 @@ export async function loadProfiles(cwd: string = process.cwd()): Promise<LoadedP
   return { profiles, defaultModel, warnings };
 }
 
-function buildProfile(
-  id: string,
-  raw: RawProfile,
-  warnings: string[],
-): ModelProfile | null {
+function buildProfile(id: string, raw: RawProfile, warnings: string[]): ModelProfile | null {
   const protocol = typeof raw.protocol === "string" ? raw.protocol.trim() : "";
   const model = typeof raw.model === "string" ? raw.model.trim() : "";
 

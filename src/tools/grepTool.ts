@@ -60,7 +60,9 @@ export const grepTool: Tool = {
 
     // respectGitignore (default true): when explicitly false, search files
     // .gitignore would otherwise exclude by passing rg's --no-ignore.
-    const respectGitignore = (await readMergedBooleanSetting(context.cwd, "respectGitignore").catch(() => undefined)) !== false;
+    const respectGitignore =
+      (await readMergedBooleanSetting(context.cwd, "respectGitignore").catch(() => undefined)) !==
+      false;
 
     try {
       if (await hasCommand("rg")) {

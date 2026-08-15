@@ -34,10 +34,7 @@
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { isAgentTeamsEnabled } from "../utils/agentTeamsEnabled.js";
 import { getActiveTeam } from "../state/teamContext.js";
-import {
-  readTeamFileAsync,
-  TEAM_LEAD_NAME,
-} from "../utils/teamHelpers.js";
+import { readTeamFileAsync, TEAM_LEAD_NAME } from "../utils/teamHelpers.js";
 import { writeToMailbox } from "../utils/teammateMailbox.js";
 
 interface SendMessageInput {
@@ -49,8 +46,7 @@ interface SendMessageInput {
 function readInput(raw: Record<string, unknown>): SendMessageInput {
   const to = typeof raw["to"] === "string" ? raw["to"].trim() : "";
   const message = typeof raw["message"] === "string" ? raw["message"] : "";
-  const summary =
-    typeof raw["summary"] === "string" ? raw["summary"].trim() : undefined;
+  const summary = typeof raw["summary"] === "string" ? raw["summary"].trim() : undefined;
   return {
     to,
     message,
@@ -69,9 +65,8 @@ function readInput(raw: Record<string, unknown>): SendMessageInput {
  * - The lead has no teammateIdentity set; default to TEAM_LEAD_NAME.
  */
 function resolveSenderName(context: ToolContext): string {
-  const identity = (
-    context as ToolContext & { teammateIdentity?: { agentName?: string } }
-  ).teammateIdentity;
+  const identity = (context as ToolContext & { teammateIdentity?: { agentName?: string } })
+    .teammateIdentity;
   return identity?.agentName ?? TEAM_LEAD_NAME;
 }
 
@@ -80,8 +75,8 @@ export const sendMessageTool: Tool = {
   description:
     "Send a plain-text message to another teammate's inbox in the active Agent Teams session. " +
     "The recipient sees the message as a `<teammate-message>` context block at the start of their next loop turn. " +
-    "Use this for coordination (\"backend, the auth endpoint is at /v2/login\") or for status pings (\"reviewer, ready for you to look at PR draft\"). " +
-    "Use `to: \"*\"` to broadcast to every other active teammate. " +
+    'Use this for coordination ("backend, the auth endpoint is at /v2/login") or for status pings ("reviewer, ready for you to look at PR draft"). ' +
+    'Use `to: "*"` to broadcast to every other active teammate. ' +
     "If no team is active, this tool errors — call TeamCreate first.",
   inputSchema: {
     type: "object",
@@ -89,7 +84,7 @@ export const sendMessageTool: Tool = {
       to: {
         type: "string",
         description:
-          "Recipient teammate name (the `name` you passed to `Agent({ name, ... })`), \"team-lead\" for the lead, or \"*\" to broadcast to every active teammate other than yourself.",
+          'Recipient teammate name (the `name` you passed to `Agent({ name, ... })`), "team-lead" for the lead, or "*" to broadcast to every active teammate other than yourself.',
       },
       message: {
         type: "string",
@@ -106,10 +101,7 @@ export const sendMessageTool: Tool = {
     additionalProperties: false,
   },
 
-  async call(
-    input: Record<string, unknown>,
-    context: ToolContext,
-  ): Promise<ToolResult> {
+  async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
     const { to, message, summary } = readInput(input);
     if (!to) {
       return {
@@ -143,18 +135,14 @@ export const sendMessageTool: Tool = {
 
     const senderName = resolveSenderName(context);
     const timestamp = new Date().toISOString();
-    const summaryField: Pick<{ summary: string }, "summary"> | object =
-      summary ? { summary } : {};
+    const summaryField: Pick<{ summary: string }, "summary"> | object = summary ? { summary } : {};
 
     if (to === "*") {
       // Broadcast — every active member except the sender.
-      const recipients = teamFile.members.filter(
-        (m) => m.isActive && m.name !== senderName,
-      );
+      const recipients = teamFile.members.filter((m) => m.isActive && m.name !== senderName);
       if (recipients.length === 0) {
         return {
-          content:
-            "No active teammates to broadcast to (you're the only active member).",
+          content: "No active teammates to broadcast to (you're the only active member).",
         };
       }
       for (const r of recipients) {

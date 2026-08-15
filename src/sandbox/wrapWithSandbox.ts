@@ -28,10 +28,7 @@ export interface WrapWithSandboxResult {
   profile: string;
 }
 
-export function wrapWithSandbox(
-  command: string,
-  profile: SandboxProfile,
-): WrapWithSandboxResult {
+export function wrapWithSandbox(command: string, profile: SandboxProfile): WrapWithSandboxResult {
   const sbpl = compileMacosProfile(profile);
   const wrappedCommand = [
     "/usr/bin/sandbox-exec",

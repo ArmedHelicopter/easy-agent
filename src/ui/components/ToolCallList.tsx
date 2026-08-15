@@ -1,9 +1,20 @@
 import React from "react";
 import { Box, Text } from "ink";
 import type { ToolCallInfo } from "../types.js";
-import { computeCollapsedCounts, formatErrorBody, summarizeTool, toolUseTag } from "../utils/toolCardFormat.js";
+import {
+  computeCollapsedCounts,
+  formatErrorBody,
+  summarizeTool,
+  toolUseTag,
+} from "../utils/toolCardFormat.js";
 import { classifyToolForCollapse, getCollapsedSummaryText } from "../utils/toolClassify.js";
-import { ResultLine, ToolCardHeader, ToolDot, ToolResultSummary, type ToolState } from "./ToolCard.js";
+import {
+  ResultLine,
+  ToolCardHeader,
+  ToolDot,
+  ToolResultSummary,
+  type ToolState,
+} from "./ToolCard.js";
 import { SubAgentCard } from "./SubAgentCard.js";
 import { theme } from "../theme.js";
 import { formatDuration, formatFileSize } from "../utils/format.js";
@@ -67,7 +78,9 @@ function BashProgressBody({ progress }: { progress: BashProgress }): React.React
   if (tail.length === 0) {
     return (
       <ResultLine>
-        <Text color={theme.muted}>{`Running… ${shellTimeHint(elapsedSec, progress.timeoutMs)}`}</Text>
+        <Text
+          color={theme.muted}
+        >{`Running… ${shellTimeHint(elapsedSec, progress.timeoutMs)}`}</Text>
       </ResultLine>
     );
   }
@@ -215,7 +228,9 @@ function LiveGroupedCard({ members }: { members: ToolCallInfo[] }): React.ReactN
       </Box>
       {hint ? (
         <ResultLine>
-          <Text color={theme.muted} wrap="truncate-end">{hint}</Text>
+          <Text color={theme.muted} wrap="truncate-end">
+            {hint}
+          </Text>
         </ResultLine>
       ) : null}
     </Box>
@@ -257,7 +272,10 @@ function buildRenderUnits(toolCalls: ToolCallInfo[]): RenderUnit[] {
  * calls collapse into a single active summary line (present tense while
  * running) — the same grouping the history view applies once results land.
  */
-export function ToolCallList({ toolCalls, leadingMarginTop = 0 }: ToolCallListProps): React.ReactNode {
+export function ToolCallList({
+  toolCalls,
+  leadingMarginTop = 0,
+}: ToolCallListProps): React.ReactNode {
   if (toolCalls.length === 0) {
     return null;
   }

@@ -26,7 +26,6 @@ import { formatSkillsSystemReminder } from "../services/skills/budget.js";
 import type { Skill } from "../types/types.js";
 import { toolResultText, type ToolContext } from "../tools/Tool.js";
 
-
 const failures: string[] = [];
 
 function assert(condition: unknown, label: string): void {
@@ -66,20 +65,28 @@ function makeMockSkill(overrides: Partial<Skill> = {}): Skill {
   };
 }
 
-
 async function main(): Promise<void> {
   console.log("\n[1] Skill frontmatter parsing: group & groups");
   {
     const fmSingle = normalizeFrontmatter({ group: "code-quality" }, "body text");
     assert(fmSingle.group === "code-quality", "single string group is parsed");
-    assert(Array.isArray(fmSingle.groups) && fmSingle.groups[0] === "code-quality", "single group normalized to groups array");
+    assert(
+      Array.isArray(fmSingle.groups) && fmSingle.groups[0] === "code-quality",
+      "single group normalized to groups array",
+    );
 
     const fmArray = normalizeFrontmatter({ groups: ["code-quality", "linting"] }, "body text");
     assert(fmArray.group === "code-quality", "first group assigned to group field");
-    assert(fmArray.groups?.length === 2 && fmArray.groups[1] === "linting", "array of groups preserved");
+    assert(
+      fmArray.groups?.length === 2 && fmArray.groups[1] === "linting",
+      "array of groups preserved",
+    );
 
     const fmCsv = normalizeFrontmatter({ group: "testing, qa, ci" }, "body text");
-    assert(fmCsv.groups?.length === 3 && fmCsv.groups[2] === "ci", "CSV group string parsed to 3 groups");
+    assert(
+      fmCsv.groups?.length === 3 && fmCsv.groups[2] === "ci",
+      "CSV group string parsed to 3 groups",
+    );
 
     const fmUngrouped = normalizeFrontmatter({}, "body text");
     assert(fmUngrouped.group === undefined, "ungrouped skill has undefined group");
@@ -113,7 +120,6 @@ async function main(): Promise<void> {
       },
     });
 
-
     setSkills([
       skillGlobal1,
       skillGlobal2,
@@ -131,7 +137,10 @@ async function main(): Promise<void> {
 
     const globals = getGlobalSkills();
     const globalNames = globals.map((s) => s.name);
-    assert(globals.length === 3, `getGlobalSkills returns exactly 3 skills (got ${globals.length})`);
+    assert(
+      globals.length === 3,
+      `getGlobalSkills returns exactly 3 skills (got ${globals.length})`,
+    );
     assert(globalNames.includes("global-helper"), "getGlobalSkills includes global-helper");
     assert(globalNames.includes("explicit-global"), "getGlobalSkills includes explicit-global");
     assert(globalNames.includes("wildcard-global"), "getGlobalSkills includes wildcard-global");
@@ -140,11 +149,17 @@ async function main(): Promise<void> {
     assert(!globalNames.includes("multi-expert"), "getGlobalSkills excludes multi-expert");
 
     const codeQualitySkills = getSkillsByGroups(["code-quality"]).map((s) => s.name);
-    assert(codeQualitySkills.length === 2, `code-quality group has 2 skills (got ${codeQualitySkills.length})`);
+    assert(
+      codeQualitySkills.length === 2,
+      `code-quality group has 2 skills (got ${codeQualitySkills.length})`,
+    );
     assert(codeQualitySkills.includes("linter"), "code-quality includes linter");
     assert(codeQualitySkills.includes("multi-expert"), "code-quality includes multi-expert");
     assert(!codeQualitySkills.includes("test-runner"), "code-quality excludes test-runner");
-    assert(!codeQualitySkills.includes("hidden-reviewer"), "code-quality excludes hidden-reviewer (disableModelInvocation)");
+    assert(
+      !codeQualitySkills.includes("hidden-reviewer"),
+      "code-quality excludes hidden-reviewer (disableModelInvocation)",
+    );
 
     const testingSkills = getSkillsByGroups(["testing"]).map((s) => s.name);
     assert(testingSkills.length === 2, `testing group has 2 skills (got ${testingSkills.length})`);
@@ -173,8 +188,14 @@ async function main(): Promise<void> {
     // Positive case: invoke authorized skill
     const res1 = await codeQualityTool.call({ skill: "linter", args: "--fix" }, mockContext);
     assert(!res1.isError, "authorized skill 'linter' executes successfully");
-    assert(toolResultText(res1.content).includes("Loaded skill \"linter\""), "returns loaded skill confirmation");
-    assert(toolResultText(res1.content).includes("Args: --fix"), "variable substitution executed correctly");
+    assert(
+      toolResultText(res1.content).includes('Loaded skill "linter"'),
+      "returns loaded skill confirmation",
+    );
+    assert(
+      toolResultText(res1.content).includes("Args: --fix"),
+      "variable substitution executed correctly",
+    );
 
     // Positive case: multi-group skill
     const resMulti = await codeQualityTool.call({ skill: "multi-expert" }, mockContext);
@@ -200,12 +221,14 @@ async function main(): Promise<void> {
     const emptyScopedTool = createScopedSkillTool([]);
     const resEmpty = await emptyScopedTool.call({ skill: "linter" }, mockContext);
     assert(resEmpty.isError, "empty scoped tool blocks all skills");
-    assert(toolResultText(resEmpty.content).includes("Available skills: (none)"), "empty tool shows (none) available");
+    assert(
+      toolResultText(resEmpty.content).includes("Available skills: (none)"),
+      "empty tool shows (none) available",
+    );
 
     // Global skill tool: can call any skill
     const resGlobalTool = await skillTool.call({ skill: "linter" }, mockContext);
     assert(!resGlobalTool.isError, "unscoped global skillTool can execute any skill");
-
   }
 
   console.log("\n[4] System prompt scoping & reminder formatting");
@@ -214,14 +237,23 @@ async function main(): Promise<void> {
     const mainReminder = formatSkillsSystemReminder(mainAgentSkills);
     assert(mainReminder.includes("global-helper"), "main agent reminder contains global-helper");
     assert(!mainReminder.includes("linter"), "main agent reminder DOES NOT contain linter");
-    assert(!mainReminder.includes("test-runner"), "main agent reminder DOES NOT contain test-runner");
+    assert(
+      !mainReminder.includes("test-runner"),
+      "main agent reminder DOES NOT contain test-runner",
+    );
 
     const expertSkills = getSkillsByGroups(["code-quality"]);
     const expertReminder = formatSkillsSystemReminder(expertSkills);
     assert(expertReminder.includes("linter"), "expert agent reminder contains linter");
     assert(expertReminder.includes("multi-expert"), "expert agent reminder contains multi-expert");
-    assert(!expertReminder.includes("test-runner"), "expert agent reminder DOES NOT contain test-runner");
-    assert(!expertReminder.includes("global-helper"), "expert agent reminder DOES NOT contain global-helper");
+    assert(
+      !expertReminder.includes("test-runner"),
+      "expert agent reminder DOES NOT contain test-runner",
+    );
+    assert(
+      !expertReminder.includes("global-helper"),
+      "expert agent reminder DOES NOT contain global-helper",
+    );
   }
 
   console.log(`\n-----------------------------------------`);

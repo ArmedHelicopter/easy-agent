@@ -86,19 +86,34 @@ async function withTempFile(
 async function main(): Promise<void> {
   console.log("\n[1] Edit replace_all + unique-match safety");
   await withTempFile("foo foo foo", async (file, cwd) => {
-    const dup = await fileEditTool.call({ file_path: file, old_string: "foo", new_string: "bar" }, { cwd });
+    const dup = await fileEditTool.call(
+      { file_path: file, old_string: "foo", new_string: "bar" },
+      { cwd },
+    );
     assert(dup.isError === true, "Edit without replace_all rejects a non-unique match");
 
     const all = await fileEditTool.call(
       { file_path: file, old_string: "foo", new_string: "bar", replace_all: true },
       { cwd },
     );
-    assert(!all.isError && (await fs.readFile(file, "utf-8")) === "bar bar bar", "Edit replace_all replaces every occurrence");
-    assert(toolResultText(all.content).includes("3 occurrences"), "Edit replace_all reports the count");
+    assert(
+      !all.isError && (await fs.readFile(file, "utf-8")) === "bar bar bar",
+      "Edit replace_all replaces every occurrence",
+    );
+    assert(
+      toolResultText(all.content).includes("3 occurrences"),
+      "Edit replace_all reports the count",
+    );
   });
   await withTempFile("alpha beta", async (file, cwd) => {
-    const one = await fileEditTool.call({ file_path: file, old_string: "alpha", new_string: "ALPHA" }, { cwd });
-    assert(!one.isError && (await fs.readFile(file, "utf-8")) === "ALPHA beta", "Edit unique match still works");
+    const one = await fileEditTool.call(
+      { file_path: file, old_string: "alpha", new_string: "ALPHA" },
+      { cwd },
+    );
+    assert(
+      !one.isError && (await fs.readFile(file, "utf-8")) === "ALPHA beta",
+      "Edit unique match still works",
+    );
   });
 
   console.log("\n[2] MultiEdit atomicity / chaining / rollback");
@@ -114,7 +129,10 @@ async function main(): Promise<void> {
       { cwd },
     );
     const after = await fs.readFile(file, "utf-8");
-    assert(!ok.isError && after === "const a = 10;\nconst b = 20;\n", "MultiEdit applies all edits in order");
+    assert(
+      !ok.isError && after === "const a = 10;\nconst b = 20;\n",
+      "MultiEdit applies all edits in order",
+    );
   });
   // chaining: edit #2 matches the result of edit #1
   {
@@ -137,8 +155,14 @@ async function main(): Promise<void> {
       { cwd },
     );
     const after = await fs.readFile(file, "utf-8");
-    assert(fail.isError === true && after === "keep me\n", "MultiEdit is atomic: a failing edit writes nothing");
-    assert(toolResultText(fail.content).includes("edit #2"), "MultiEdit names the failing edit index");
+    assert(
+      fail.isError === true && after === "keep me\n",
+      "MultiEdit is atomic: a failing edit writes nothing",
+    );
+    assert(
+      toolResultText(fail.content).includes("edit #2"),
+      "MultiEdit names the failing edit index",
+    );
   });
   {
     let threw = false;
@@ -175,25 +199,41 @@ async function main(): Promise<void> {
   console.log("\n[4] WebFetch preapproved hosts");
   assert(isPreapprovedUrl("https://react.dev/learn") === true, "react.dev is preapproved");
   assert(isPreapprovedUrl("https://docs.python.org/3/") === true, "docs.python.org is preapproved");
-  assert(isPreapprovedUrl("https://github.com/anthropics/x") === true, "github.com/anthropics path is preapproved");
-  assert(isPreapprovedUrl("https://github.com/someoneelse") === false, "other github paths are NOT preapproved");
-  assert(isPreapprovedUrl("https://random-blog.example/") === false, "random host is not preapproved");
+  assert(
+    isPreapprovedUrl("https://github.com/anthropics/x") === true,
+    "github.com/anthropics path is preapproved",
+  );
+  assert(
+    isPreapprovedUrl("https://github.com/someoneelse") === false,
+    "other github paths are NOT preapproved",
+  );
+  assert(
+    isPreapprovedUrl("https://random-blog.example/") === false,
+    "random host is not preapproved",
+  );
 
   console.log("\n[5] WebFetch domain permission rules");
   assert(
-    matchesPermissionRule("WebFetch(domain:example.com)", "WebFetch", { url: "https://example.com/x" }),
+    matchesPermissionRule("WebFetch(domain:example.com)", "WebFetch", {
+      url: "https://example.com/x",
+    }),
     "WebFetch(domain:example.com) matches example.com",
   );
   assert(
-    matchesPermissionRule("WebFetch(domain:example.com)", "WebFetch", { url: "https://docs.example.com/x" }),
+    matchesPermissionRule("WebFetch(domain:example.com)", "WebFetch", {
+      url: "https://docs.example.com/x",
+    }),
     "WebFetch domain rule matches subdomains",
   );
   assert(
-    !matchesPermissionRule("WebFetch(domain:example.com)", "WebFetch", { url: "https://evil.com/x" }),
+    !matchesPermissionRule("WebFetch(domain:example.com)", "WebFetch", {
+      url: "https://evil.com/x",
+    }),
     "WebFetch domain rule does not match a different host",
   );
   assert(
-    buildPermissionRuleHint("WebFetch", { url: "https://docs.example.com/a" }) === "WebFetch(domain:docs.example.com)",
+    buildPermissionRuleHint("WebFetch", { url: "https://docs.example.com/a" }) ===
+      "WebFetch(domain:docs.example.com)",
     "buildPermissionRuleHint produces WebFetch(domain:host)",
   );
 
@@ -254,7 +294,10 @@ async function main(): Promise<void> {
     mode: "plan",
     settings: settings({ mode: "plan" }),
   });
-  assert(planFetch.behavior === "ask", "WebFetch still gates by domain in plan mode (unknown → ask)");
+  assert(
+    planFetch.behavior === "ask",
+    "WebFetch still gates by domain in plan mode (unknown → ask)",
+  );
   const planEdit = await checkPermission({
     tool: multiEditTool,
     input: { file_path: "x", edits: [] },
@@ -275,19 +318,31 @@ async function main(): Promise<void> {
     ],
     { allowedDomains: ["example.com"] },
   );
-  assert(filtered.length === 1 && filtered[0].url.includes("example.com"), "filterByDomains honors allowedDomains (with subdomain)");
+  assert(
+    filtered.length === 1 && filtered[0].url.includes("example.com"),
+    "filterByDomains honors allowedDomains (with subdomain)",
+  );
 
   // Bing HTML parsing (offline — the source's keyless fallback path).
   const sampleHtml =
     '<ol id="b_results"><li class="b_algo"><h2><a href="https://docs.python.org/3/">Python &amp; Docs</a></h2>' +
     '<div class="b_caption"><p class="b_lineclamp2">The official <b>Python</b> documentation.</p></div></li></ol>';
   const bing = extractBingResults(sampleHtml);
-  assert(bing.length === 1 && bing[0].url === "https://docs.python.org/3/", "extractBingResults parses organic result URL");
+  assert(
+    bing.length === 1 && bing[0].url === "https://docs.python.org/3/",
+    "extractBingResults parses organic result URL",
+  );
   assert(bing[0].title === "Python & Docs", "extractBingResults decodes HTML entities in title");
-  assert(bing[0].snippet?.includes("official Python documentation"), "extractBingResults extracts the snippet");
+  assert(
+    bing[0].snippet?.includes("official Python documentation"),
+    "extractBingResults extracts the snippet",
+  );
 
   const directUrl = resolveBingUrl("https://example.com/page");
-  assert(directUrl === "https://example.com/page", "resolveBingUrl passes through a direct external URL");
+  assert(
+    directUrl === "https://example.com/page",
+    "resolveBingUrl passes through a direct external URL",
+  );
   const redirect = resolveBingUrl(
     "https://www.bing.com/ck/a?u=a1" + Buffer.from("https://example.org/x").toString("base64"),
   );
@@ -298,26 +353,44 @@ async function main(): Promise<void> {
   process.env.WEB_SEARCH_ADAPTER = "bing";
   assert((await createAdapter("anything")).name === "bing", "WEB_SEARCH_ADAPTER=bing forces Bing");
   process.env.WEB_SEARCH_ADAPTER = "api";
-  assert((await createAdapter("claude-x")).name === "anthropic", "WEB_SEARCH_ADAPTER=api forces Anthropic server-side search");
+  assert(
+    (await createAdapter("claude-x")).name === "anthropic",
+    "WEB_SEARCH_ADAPTER=api forces Anthropic server-side search",
+  );
   delete process.env.WEB_SEARCH_ADAPTER;
   if (savedOverride) process.env.WEB_SEARCH_ADAPTER = savedOverride;
 
   console.log("\n[9] MCP resource tools with no connected servers");
   const list = await listMcpResourcesTool.call({}, ctx);
-  assert(!list.isError && toolResultText(list.content).includes("No MCP resources"), "ListMcpResources: friendly message when no servers");
+  assert(
+    !list.isError && toolResultText(list.content).includes("No MCP resources"),
+    "ListMcpResources: friendly message when no servers",
+  );
   const read = await readMcpResourceTool.call({ server: "nope", uri: "x://y" }, ctx);
-  assert(read.isError === true && toolResultText(read.content).includes("not connected"), "ReadMcpResource: errors clearly when server missing");
+  assert(
+    read.isError === true && toolResultText(read.content).includes("not connected"),
+    "ReadMcpResource: errors clearly when server missing",
+  );
 
   console.log("\n[10] PowerShell Windows-gating + tool registry");
-  assert(powerShellTool.isEnabled() === (process.platform === "win32"), "PowerShell only enabled on Windows");
+  assert(
+    powerShellTool.isEnabled() === (process.platform === "win32"),
+    "PowerShell only enabled on Windows",
+  );
   // WebFetch must serialize: its per-domain "ask" prompt would deadlock the
   // single-flight permission UI if two ran concurrently.
-  assert(webFetchTool.isConcurrencySafe?.() === false, "WebFetch is NOT concurrency-safe (serializes permission prompts)");
+  assert(
+    webFetchTool.isConcurrencySafe?.() === false,
+    "WebFetch is NOT concurrency-safe (serializes permission prompts)",
+  );
   const names = new Set(getAllTools().map((t) => t.name));
   for (const n of ["MultiEdit", "WebFetch", "WebSearch", "ListMcpResources", "ReadMcpResource"]) {
     assert(names.has(n), `tool registry includes ${n}`);
   }
-  assert(names.has("PowerShell") === (process.platform === "win32"), "PowerShell registered iff Windows");
+  assert(
+    names.has("PowerShell") === (process.platform === "win32"),
+    "PowerShell registered iff Windows",
+  );
 
   console.log("\n[11] Optional live fetch (set LIVE=1)");
   if (process.env.LIVE === "1") {
@@ -326,7 +399,10 @@ async function main(): Promise<void> {
       { cwd: ctx.cwd, defaultModel: process.env.ANTHROPIC_MODEL },
     );
     assert(!live.isError && live.content.length > 0, "live WebFetch returns content");
-    console.log("    live result preview:", toolResultText(live.content).slice(0, 160).replace(/\n/g, " "));
+    console.log(
+      "    live result preview:",
+      toolResultText(live.content).slice(0, 160).replace(/\n/g, " "),
+    );
   } else {
     console.log("  · skipped (set LIVE=1 to fetch a real page)");
   }

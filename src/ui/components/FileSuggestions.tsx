@@ -13,7 +13,13 @@ export function FileSuggestions({ items }: FileSuggestionsProps): React.ReactNod
     return null;
   }
   return (
-    <Box marginTop={1} flexDirection="column" borderStyle="round" borderColor={theme.border} paddingX={1}>
+    <Box
+      marginTop={1}
+      flexDirection="column"
+      borderStyle="round"
+      borderColor={theme.border}
+      paddingX={1}
+    >
       <Text dimColor>files (↑↓ navigate, Enter/Tab select)</Text>
       {items.map((item) => {
         const pointer = item.isSelected ? "❯" : " ";

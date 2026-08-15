@@ -41,10 +41,7 @@ import {
   writeTeamFileAsync,
   type TeamFile,
 } from "../utils/teamHelpers.js";
-import {
-  getActiveTeam,
-  setActiveTeam,
-} from "../state/teamContext.js";
+import { getActiveTeam, setActiveTeam } from "../state/teamContext.js";
 
 interface TeamCreateInput {
   team_name: string;
@@ -52,12 +49,9 @@ interface TeamCreateInput {
 }
 
 function readInput(raw: Record<string, unknown>): TeamCreateInput {
-  const team_name =
-    typeof raw["team_name"] === "string" ? raw["team_name"].trim() : "";
+  const team_name = typeof raw["team_name"] === "string" ? raw["team_name"].trim() : "";
   const description =
-    typeof raw["description"] === "string"
-      ? raw["description"].trim()
-      : undefined;
+    typeof raw["description"] === "string" ? raw["description"].trim() : undefined;
   return {
     team_name,
     ...(description ? { description } : {}),
@@ -68,7 +62,7 @@ export const teamCreateTool: Tool = {
   name: "TeamCreate",
   description:
     "Spin up a new Agent Teams session. The current Easy Agent process becomes the team lead. " +
-    "After this call you can spawn named teammates via `Agent({ name: \"<name>\", team_name: \"<team>\", run_in_background: true, ... })` and message them with `SendMessage`. " +
+    'After this call you can spawn named teammates via `Agent({ name: "<name>", team_name: "<team>", run_in_background: true, ... })` and message them with `SendMessage`. ' +
     "Only ONE team can be active per session; call `TeamDelete` first if you want to start over. " +
     "Use this when the user's task naturally splits into long-running parallel roles (e.g. backend + frontend + reviewer). For a single short subtask, prefer plain `Agent(...)` without a team.",
   inputSchema: {
@@ -77,7 +71,7 @@ export const teamCreateTool: Tool = {
       team_name: {
         type: "string",
         description:
-          "Short human-readable team name (e.g. \"refactor-auth\"). Used as the directory segment under ~/.easy-agent/teams/, so it's auto-sanitized to lowercase alphanumeric + hyphen.",
+          'Short human-readable team name (e.g. "refactor-auth"). Used as the directory segment under ~/.easy-agent/teams/, so it\'s auto-sanitized to lowercase alphanumeric + hyphen.',
       },
       description: {
         type: "string",
@@ -89,15 +83,11 @@ export const teamCreateTool: Tool = {
     additionalProperties: false,
   },
 
-  async call(
-    input: Record<string, unknown>,
-    _context: ToolContext,
-  ): Promise<ToolResult> {
+  async call(input: Record<string, unknown>, _context: ToolContext): Promise<ToolResult> {
     const { team_name, description } = readInput(input);
     if (!team_name) {
       return {
-        content:
-          "Error: 'team_name' is required and must be a non-empty string.",
+        content: "Error: 'team_name' is required and must be a non-empty string.",
         isError: true,
       };
     }

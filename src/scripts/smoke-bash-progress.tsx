@@ -23,7 +23,10 @@ chalk.level = 3;
 const TWO_MIN = 120000;
 
 // A 12-line output where the preview buffer kept only the tail → `~N lines`.
-const bigTail = Array.from({ length: 6 }, (_, i) => `line ${i + 7}: still building module-${i}`).join("\n");
+const bigTail = Array.from(
+  { length: 6 },
+  (_, i) => `line ${i + 7}: still building module-${i}`,
+).join("\n");
 
 const toolCalls: ToolCallInfo[] = [
   {

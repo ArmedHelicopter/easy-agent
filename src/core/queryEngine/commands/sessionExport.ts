@@ -158,7 +158,11 @@ export async function* handleExportCommand(
 ): AsyncGenerator<QueryEngineEvent, { handled: boolean }> {
   const messages = ctx.getMessages();
   if (messages.length === 0) {
-    yield { type: "command", kind: "info", message: "Nothing to export — the conversation is empty." };
+    yield {
+      type: "command",
+      kind: "info",
+      message: "Nothing to export — the conversation is empty.",
+    };
     return { handled: true };
   }
 
@@ -239,7 +243,11 @@ export async function* handleResumeCommand(
   }
 
   if (!targetId) {
-    yield { type: "command", kind: "error", message: `No session matches "${arg}". Use /resume to list sessions.` };
+    yield {
+      type: "command",
+      kind: "error",
+      message: `No session matches "${arg}". Use /resume to list sessions.`,
+    };
     return { handled: true };
   }
   if (targetId === ctx.sessionId) {

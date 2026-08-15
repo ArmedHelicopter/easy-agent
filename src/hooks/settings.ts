@@ -17,10 +17,7 @@
 
 import { getSettingsPaths } from "../utils/paths.js";
 import { readJsonSettingsFile, isAllHooksDisabled } from "../utils/settings.js";
-import {
-  loadTrustedSettingSources,
-  type LoadedSource,
-} from "../config/sources.js";
+import { loadTrustedSettingSources, type LoadedSource } from "../config/sources.js";
 import {
   HOOK_EVENTS,
   isHookEvent,
@@ -48,9 +45,7 @@ function normalizeMatcherGroup(value: unknown): HookMatcherGroup | null {
   const obj = value as Record<string, unknown>;
 
   const matcher =
-    typeof obj.matcher === "string" && obj.matcher.length > 0
-      ? obj.matcher
-      : undefined;
+    typeof obj.matcher === "string" && obj.matcher.length > 0 ? obj.matcher : undefined;
 
   if (!Array.isArray(obj.hooks)) return null;
   const hooks: HookCommand[] = [];
@@ -144,9 +139,7 @@ export interface HooksDiagnosticReport {
   globallyDisabled: boolean;
 }
 
-export async function loadHooksDiagnosticReport(
-  cwd: string,
-): Promise<HooksDiagnosticReport> {
+export async function loadHooksDiagnosticReport(cwd: string): Promise<HooksDiagnosticReport> {
   const { user: userPath, project: projectPath } = getSettingsPaths(cwd);
   const [userHooks, projectHooks] = await Promise.all([
     readHooksFromSettings(userPath),

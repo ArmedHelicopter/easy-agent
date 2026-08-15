@@ -36,9 +36,7 @@ import type {
  */
 const WRITABLE_SCOPES = new Set<string>(["user", "project", "local"]);
 function asPluginScope(source: string | undefined): PluginScope | undefined {
-  return source !== undefined && WRITABLE_SCOPES.has(source)
-    ? (source as PluginScope)
-    : undefined;
+  return source !== undefined && WRITABLE_SCOPES.has(source) ? (source as PluginScope) : undefined;
 }
 
 const EMPTY_COUNTS: PluginComponentCounts = {
@@ -132,8 +130,8 @@ export async function buildPluginView(cwd: string): Promise<PluginViewData> {
               agents: loaded.agents.map((item) => item.agentType),
               commands: loaded.commands.map((item) => item.name),
               outputStyles: loaded.outputStyles.map((item) => item.name),
-              hooks: loaded.hooks.map((item) =>
-                `${item.event}${item.matcher ? `:${item.matcher}` : ""}`,
+              hooks: loaded.hooks.map(
+                (item) => `${item.event}${item.matcher ? `:${item.matcher}` : ""}`,
               ),
               mcpServers: loaded.mcpServers.map((item) => item.namespacedName),
             }

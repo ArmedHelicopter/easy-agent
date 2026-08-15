@@ -36,9 +36,7 @@
  * Source reference: claude-code-source-code/src/utils/thinking.ts:11-14
  */
 export type ThinkingConfig =
-  | { type: "adaptive" }
-  | { type: "enabled"; budgetTokens: number }
-  | { type: "disabled" };
+  { type: "adaptive" } | { type: "enabled"; budgetTokens: number } | { type: "disabled" };
 
 // ─── Effort level ──────────────────────────────────────────────────
 
@@ -87,8 +85,10 @@ function getClaudeVersion(model: string): { major: number; minor: number } | nul
 
 function isClaudeVersionAtLeast(model: string, major: number, minor: number): boolean {
   const version = getClaudeVersion(model);
-  return version !== null &&
-    (version.major > major || (version.major === major && version.minor >= minor));
+  return (
+    version !== null &&
+    (version.major > major || (version.major === major && version.minor >= minor))
+  );
 }
 
 /**
@@ -131,11 +131,7 @@ export function modelSupportsAdaptiveThinking(model: string): boolean {
     return true;
   }
   // Exclude known legacy variants (older opus/sonnet/haiku)
-  if (
-    canonical.includes("opus") ||
-    canonical.includes("sonnet") ||
-    canonical.includes("haiku")
-  ) {
+  if (canonical.includes("opus") || canonical.includes("sonnet") || canonical.includes("haiku")) {
     return false;
   }
   // Unknown models: default true (mirrors source's firstParty/foundry policy)
@@ -168,10 +164,8 @@ export function modelSupportsInterleavedThinking(model: string): boolean {
 export function modelSupportsEffort(model: string): boolean {
   if (process.env.CLAUDE_CODE_ALWAYS_ENABLE_EFFORT) return true;
   const m = model.toLowerCase();
-  if (
-    (m.includes("opus") || m.includes("sonnet")) &&
-    isClaudeVersionAtLeast(model, 4, 6)
-  ) return true;
+  if ((m.includes("opus") || m.includes("sonnet")) && isClaudeVersionAtLeast(model, 4, 6))
+    return true;
   if (m.includes("haiku") || m.includes("sonnet") || m.includes("opus")) return false;
   // Unknown: default true (mirrors source's firstParty policy)
   return true;

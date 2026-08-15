@@ -53,18 +53,22 @@ export const readMcpResourceTool: Tool = {
 
     const server = findConnected(input.server);
     if (!server) {
-      const available = getMcpRegistry()
-        .map((e) => e.connection)
-        .filter((c) => c.type === "connected")
-        .map((c) => c.name)
-        .join(", ") || "(none)";
+      const available =
+        getMcpRegistry()
+          .map((e) => e.connection)
+          .filter((c) => c.type === "connected")
+          .map((c) => c.name)
+          .join(", ") || "(none)";
       return {
         content: `Error: MCP server "${input.server}" not connected. Available: ${available}`,
         isError: true,
       };
     }
     if (!server.capabilities?.resources) {
-      return { content: `Error: server "${input.server}" does not support resources`, isError: true };
+      return {
+        content: `Error: server "${input.server}" does not support resources`,
+        isError: true,
+      };
     }
 
     let result: ReadResourceResult;

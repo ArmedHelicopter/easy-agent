@@ -40,9 +40,7 @@ export interface TaskOutputRecord {
 }
 
 /** Read every JSONL record from disk. Returns [] when the file is missing. */
-export async function readTaskOutputEvents(
-  filePath: string,
-): Promise<TaskOutputRecord[]> {
+export async function readTaskOutputEvents(filePath: string): Promise<TaskOutputRecord[]> {
   let text: string;
   try {
     text = await fs.readFile(filePath, "utf8");
@@ -103,7 +101,9 @@ export function formatRecordLine(record: TaskOutputRecord): string {
     case "tool_result": {
       const preview = e.preview.replace(/\s+/g, " ").trim();
       const trimmed = preview.length > 100 ? `${preview.slice(0, 97)}…` : preview;
-      return e.isError ? `  └ error: ${trimmed}` : `  └ ok (${e.preview.length} chars)${trimmed ? `: ${trimmed}` : ""}`;
+      return e.isError
+        ? `  └ error: ${trimmed}`
+        : `  └ ok (${e.preview.length} chars)${trimmed ? `: ${trimmed}` : ""}`;
     }
     case "turn_usage":
       return `  · turn ${e.turn}: ${e.totalTokens} tokens (in ${e.inputTokens}, out ${e.outputTokens})`;

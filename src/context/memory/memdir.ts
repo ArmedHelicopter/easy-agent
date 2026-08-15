@@ -15,7 +15,6 @@ export interface MemoryDocument extends MemoryEntry {
   relativePath: string;
 }
 
-
 export interface MemoryHeader extends MemoryEntry {
   frontmatter: MemoryFrontmatter;
   relativePath: string;
@@ -28,11 +27,13 @@ export interface ProjectPathInfo {
 }
 
 function sanitizeSlug(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80) || "project";
+  return (
+    input
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 80) || "project"
+  );
 }
 
 function normalizeLine(value: string): string {
@@ -136,9 +137,10 @@ function truncateEntrypoint(raw: string): { content: string; warning?: string } 
     byteTruncated = true;
   }
 
-  const warning = lineTruncated || byteTruncated
-    ? `> WARNING: MEMORY.md was truncated${lineTruncated ? " by line limit" : ""}${lineTruncated && byteTruncated ? " and" : ""}${byteTruncated ? " by byte limit" : ""}.`
-    : undefined;
+  const warning =
+    lineTruncated || byteTruncated
+      ? `> WARNING: MEMORY.md was truncated${lineTruncated ? " by line limit" : ""}${lineTruncated && byteTruncated ? " and" : ""}${byteTruncated ? " by byte limit" : ""}.`
+      : undefined;
 
   return { content: content.trim(), ...(warning ? { warning } : {}) };
 }
@@ -165,7 +167,10 @@ export async function readMemoryEntrypoint(cwd: string): Promise<string | null> 
   return [truncated.content, truncated.warning].filter(Boolean).join("\n\n") || null;
 }
 
-async function collectMemoryMarkdownFiles(memoryDir: string, currentDir = memoryDir): Promise<string[]> {
+async function collectMemoryMarkdownFiles(
+  memoryDir: string,
+  currentDir = memoryDir,
+): Promise<string[]> {
   const dirents = await fs.readdir(currentDir, { withFileTypes: true });
   const nested = await Promise.all(
     dirents.map(async (entry) => {
@@ -210,11 +215,17 @@ export async function loadMemoryHeaders(cwd: string): Promise<MemoryHeader[]> {
 
 export function formatMemoryManifest(headers: readonly MemoryHeader[]): string {
   return headers
-    .map((header) => `- [${header.frontmatter.type}] ${header.relativePath}: ${header.title} — ${header.hook}`)
+    .map(
+      (header) =>
+        `- [${header.frontmatter.type}] ${header.relativePath}: ${header.title} — ${header.hook}`,
+    )
     .join("\n");
 }
 
-export async function loadMemoryDocumentBodies(cwd: string, relativePaths: readonly string[]): Promise<MemoryDocument[]> {
+export async function loadMemoryDocumentBodies(
+  cwd: string,
+  relativePaths: readonly string[],
+): Promise<MemoryDocument[]> {
   const memoryDir = await ensureMemoryDirExists(cwd);
   const uniquePaths = [...new Set(relativePaths)];
   const docs = await Promise.all(
@@ -240,7 +251,10 @@ export async function loadMemoryDocumentBodies(cwd: string, relativePaths: reado
 
 export async function listMemoryFiles(cwd: string): Promise<MemoryDocument[]> {
   const headers = await loadMemoryHeaders(cwd);
-  return loadMemoryDocumentBodies(cwd, headers.map((header) => header.relativePath));
+  return loadMemoryDocumentBodies(
+    cwd,
+    headers.map((header) => header.relativePath),
+  );
 }
 
 function slugifyMemoryFileName(name: string): string {
@@ -260,7 +274,11 @@ async function rewriteEntrypoint(memoryDir: string, entries: MemoryEntry[]): Pro
   await fs.writeFile(entrypointPath, finalText, "utf-8");
 }
 
-async function findExistingMemoryFile(cwd: string, name: string, description: string): Promise<string | null> {
+async function findExistingMemoryFile(
+  cwd: string,
+  name: string,
+  description: string,
+): Promise<string | null> {
   const docs = await listMemoryFiles(cwd);
   const normalizedName = normalizeLine(name).toLowerCase();
   const normalizedDescription = normalizeLine(description).toLowerCase();
@@ -285,7 +303,8 @@ export async function writeProjectMemory(input: {
   fileName?: string;
 }): Promise<{ filePath: string; fileName: string; updatedExisting: boolean }> {
   const memoryDir = await ensureMemoryDirExists(input.cwd);
-  const existingFileName = input.fileName ?? (await findExistingMemoryFile(input.cwd, input.name, input.description));
+  const existingFileName =
+    input.fileName ?? (await findExistingMemoryFile(input.cwd, input.name, input.description));
   const fileName = existingFileName ?? slugifyMemoryFileName(input.name);
   const filePath = path.join(memoryDir, fileName);
 
@@ -302,19 +321,29 @@ export async function writeProjectMemory(input: {
 
   await fs.writeFile(filePath, body, "utf-8");
   const docs = await listMemoryFiles(input.cwd);
-  await rewriteEntrypoint(memoryDir, docs.map((doc) => ({
-    fileName: doc.fileName,
-    filePath: doc.filePath,
-    title: doc.frontmatter.name,
-    hook: doc.frontmatter.description,
-  })));
+  await rewriteEntrypoint(
+    memoryDir,
+    docs.map((doc) => ({
+      fileName: doc.fileName,
+      filePath: doc.filePath,
+      title: doc.frontmatter.name,
+      hook: doc.frontmatter.description,
+    })),
+  );
 
   return { filePath, fileName, updatedExisting: Boolean(existingFileName) };
 }
 
 export function shouldIgnoreMemory(query: string): boolean {
   const normalized = query.toLowerCase();
-  return ["ignore memory", "don't use memory", "do not use memory", "忽略记忆", "不要用记忆", "别用记忆"].some((term) => normalized.includes(term));
+  return [
+    "ignore memory",
+    "don't use memory",
+    "do not use memory",
+    "忽略记忆",
+    "不要用记忆",
+    "别用记忆",
+  ].some((term) => normalized.includes(term));
 }
 
 export function buildMemoryPromptInstructions(): string[] {

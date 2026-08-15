@@ -134,7 +134,9 @@ export function DiffView({ data }: DiffViewProps): React.ReactNode {
 
       {/* ── Agent file-history edits ── */}
       <Box marginLeft={2} marginTop={1}>
-        <Text color={theme.muted}>{`Agent edits in the last ${data.turns} turn${data.turns === 1 ? "" : "s"}`}</Text>
+        <Text
+          color={theme.muted}
+        >{`Agent edits in the last ${data.turns} turn${data.turns === 1 ? "" : "s"}`}</Text>
       </Box>
       <Box flexDirection="column" marginLeft={4}>
         {data.fileHistory.state === "disabled" ? (
@@ -149,8 +151,7 @@ export function DiffView({ data }: DiffViewProps): React.ReactNode {
           <>
             <Text color={theme.muted}>
               {`${data.fileHistory.filesChanged.length} file${data.fileHistory.filesChanged.length === 1 ? "" : "s"}, `}
-              <Text color={theme.ok}>{`+${data.fileHistory.insertions}`}</Text>
-              {" "}
+              <Text color={theme.ok}>{`+${data.fileHistory.insertions}`}</Text>{" "}
               <Text color={theme.error}>{`-${data.fileHistory.deletions}`}</Text>
             </Text>
             {data.fileHistory.filesChanged.map((f) => (

@@ -21,10 +21,7 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import {
-  getEasyAgentPath,
-  getProjectEasyAgentDir,
-} from "../../utils/paths.js";
+import { getEasyAgentPath, getProjectEasyAgentDir } from "../../utils/paths.js";
 import {
   extractFallbackDescription,
   splitFrontmatter,
@@ -48,9 +45,7 @@ interface LoadedFromDir {
 
 function asStringArray(value: unknown): string[] {
   if (Array.isArray(value)) {
-    return value
-      .map((v) => (typeof v === "string" ? v.trim() : ""))
-      .filter(Boolean);
+    return value.map((v) => (typeof v === "string" ? v.trim() : "")).filter(Boolean);
   }
   if (typeof value === "string") {
     return value

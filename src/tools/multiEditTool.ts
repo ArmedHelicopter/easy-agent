@@ -1,11 +1,7 @@
 import * as fs from "node:fs/promises";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { resolveWorkspacePath } from "./pathUtils.js";
-import {
-  applyEditsToContent,
-  EditError,
-  type SingleEdit,
-} from "./editCore.js";
+import { applyEditsToContent, EditError, type SingleEdit } from "./editCore.js";
 
 /**
  * MultiEdit — apply several find/replace edits to a single file in one call.
@@ -98,7 +94,10 @@ export const multiEditTool: Tool = {
       } catch (error) {
         if (error instanceof EditError) {
           // Atomic: nothing written when any edit fails.
-          return { content: `Error: ${error.message} (no changes written to ${resolvedPath})`, isError: true };
+          return {
+            content: `Error: ${error.message} (no changes written to ${resolvedPath})`,
+            isError: true,
+          };
         }
         throw error;
       }

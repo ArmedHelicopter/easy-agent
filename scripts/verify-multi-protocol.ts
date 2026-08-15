@@ -127,10 +127,7 @@ async function main(): Promise<void> {
 
   assert(Array.isArray(openaiBody.messages), "OpenAI body has messages[]");
   assert(Array.isArray(openaiBody.tools), "OpenAI body has tools[]");
-  assert(
-    JSON.stringify(openaiBody).includes("get_weather"),
-    "OpenAI body preserves the tool name",
-  );
+  assert(JSON.stringify(openaiBody).includes("get_weather"), "OpenAI body preserves the tool name");
   assert(
     Array.isArray((geminiBody as { contents?: unknown }).contents),
     "Gemini body has contents[]",
@@ -199,8 +196,7 @@ async function main(): Promise<void> {
     const toolBlock = result.assistantMessage.content.find((b) => b.type === "tool_use");
     assert(!!toolBlock, "assembled message contains a tool_use block");
     assert(
-      toolBlock?.type === "tool_use" &&
-        JSON.stringify(toolBlock.input) === '{"location":"SF"}',
+      toolBlock?.type === "tool_use" && JSON.stringify(toolBlock.input) === '{"location":"SF"}',
       "assembled tool_use.input parsed from streamed args",
     );
     assert(
@@ -283,7 +279,8 @@ async function main(): Promise<void> {
   // ── [6] Multi-turn tool history → correct provider request shape ──────────
   section("[6] Tool round-trip translation (the real failure: 2nd turn after a tool call)");
 
-  const { streamViaProvider: svp } = await import("../src/services/api/providers/providerStream.js");
+  const { streamViaProvider: svp } =
+    await import("../src/services/api/providers/providerStream.js");
 
   const toolHistory = [
     { role: "user", content: "weather in SF?" },
@@ -291,13 +288,23 @@ async function main(): Promise<void> {
       role: "assistant",
       content: [
         { type: "text", text: "Checking." },
-        { type: "tool_use", id: "call_1", name: "get_weather", input: { location: "SF" }, thoughtSignature: "SIG123" },
+        {
+          type: "tool_use",
+          id: "call_1",
+          name: "get_weather",
+          input: { location: "SF" },
+          thoughtSignature: "SIG123",
+        },
       ],
     },
     { role: "user", content: [{ type: "tool_result", tool_use_id: "call_1", content: "Sunny" }] },
   ];
   const toolDefs = [
-    { name: "get_weather", description: "w", input_schema: { type: "object", properties: { location: { type: "string" } } } },
+    {
+      name: "get_weather",
+      description: "w",
+      input_schema: { type: "object", properties: { location: { type: "string" } } },
+    },
   ];
 
   /** Mock fetch: record the outgoing request body, reply with a tiny valid stream. */
@@ -314,7 +321,10 @@ async function main(): Promise<void> {
   }
 
   async function drain(profile: Record<string, unknown>): Promise<void> {
-    const gen = svp(profile as never, { messages: toolHistory, model: String(profile.id), tools: toolDefs } as never);
+    const gen = svp(
+      profile as never,
+      { messages: toolHistory, model: String(profile.id), tools: toolDefs } as never,
+    );
     let n = await gen.next();
     while (!n.done) n = await gen.next();
   }
@@ -322,7 +332,10 @@ async function main(): Promise<void> {
   try {
     // openai-chat: tool_result must become a role:"tool" message with tool_call_id;
     // the assistant must carry tool_calls; NO leaked "_original" junk text.
-    let cap = captureFetch(`data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n` + `data: [DONE]\n\n`);
+    let cap = captureFetch(
+      `data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n` +
+        `data: [DONE]\n\n`,
+    );
     await drain({ id: "gpt5", protocol: "openai-chat", model: "gpt-5.1", apiKey: "x" });
     const chatMsgs = cap.body().messages as Array<Record<string, unknown>>;
     assert(
@@ -333,7 +346,10 @@ async function main(): Promise<void> {
       chatMsgs.some((m) => m.role === "assistant" && Array.isArray(m.tool_calls)),
       "openai-chat: assistant carries tool_calls",
     );
-    assert(!JSON.stringify(chatMsgs).includes("_original"), "openai-chat: no leaked llm-bridge junk text");
+    assert(
+      !JSON.stringify(chatMsgs).includes("_original"),
+      "openai-chat: no leaked llm-bridge junk text",
+    );
 
     // openai-responses: needs a function_call item AND a function_call_output,
     // both keyed by the same call_id.
@@ -350,7 +366,9 @@ async function main(): Promise<void> {
     );
 
     // gemini: the model functionCall part must carry the replayed thoughtSignature.
-    cap = captureFetch(`data: {"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1,"candidatesTokenCount":1}}\n\n`);
+    cap = captureFetch(
+      `data: {"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1,"candidatesTokenCount":1}}\n\n`,
+    );
     await drain({ id: "gemini", protocol: "gemini", model: "gemini-3.5-flash", apiKey: "x" });
     const contents = cap.body().contents as Array<Record<string, unknown>>;
     const modelParts = contents
@@ -358,7 +376,10 @@ async function main(): Promise<void> {
       .flatMap((c) => (c.parts as Array<Record<string, unknown>>) ?? []);
     const fcPart = modelParts.find((p) => p.functionCall);
     assert(!!fcPart, "gemini: history retains the functionCall part");
-    assert(fcPart?.thoughtSignature === "SIG123", "gemini: thoughtSignature replayed onto functionCall");
+    assert(
+      fcPart?.thoughtSignature === "SIG123",
+      "gemini: thoughtSignature replayed onto functionCall",
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -376,7 +397,11 @@ async function main(): Promise<void> {
       )) as typeof fetch;
     const gen = svp(
       { id: "gemini", protocol: "gemini", model: "gemini-3.5-flash", apiKey: "x" } as never,
-      { messages: [{ role: "user", content: "weather?" }], model: "gemini", tools: toolDefs } as never,
+      {
+        messages: [{ role: "user", content: "weather?" }],
+        model: "gemini",
+        tools: toolDefs,
+      } as never,
     );
     let n = await gen.next();
     while (!n.done) n = await gen.next();
@@ -384,7 +409,8 @@ async function main(): Promise<void> {
     const tu = result.assistantMessage.content.find((b) => b.type === "tool_use");
     assert(!!tu, "gemini: tool_use assembled from stream");
     assert(
-      tu?.type === "tool_use" && (tu as { thoughtSignature?: string }).thoughtSignature === "ZZZ999",
+      tu?.type === "tool_use" &&
+        (tu as { thoughtSignature?: string }).thoughtSignature === "ZZZ999",
       "gemini: thoughtSignature captured onto tool_use block",
     );
     assert(result.stopReason === "tool_use", "gemini: stopReason forced to tool_use");
@@ -402,10 +428,13 @@ async function main(): Promise<void> {
       call++;
       if (call === 1) {
         // Upstream rejects the signature (returned as 429 by this gateway).
-        return new Response(JSON.stringify({ error: { message: "Corrupted thought signature.", code: "400" } }), {
-          status: 429,
-          headers: { "content-type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({ error: { message: "Corrupted thought signature.", code: "400" } }),
+          {
+            status: 429,
+            headers: { "content-type": "application/json" },
+          },
+        );
       }
       // Retry (flattened) succeeds.
       return new Response(
@@ -418,7 +447,18 @@ async function main(): Promise<void> {
 
     const history = [
       { role: "user", content: "weather?" },
-      { role: "assistant", content: [{ type: "tool_use", id: "c1", name: "get_weather", input: { location: "SF" }, thoughtSignature: "AY89bad" }] },
+      {
+        role: "assistant",
+        content: [
+          {
+            type: "tool_use",
+            id: "c1",
+            name: "get_weather",
+            input: { location: "SF" },
+            thoughtSignature: "AY89bad",
+          },
+        ],
+      },
       { role: "user", content: [{ type: "tool_result", tool_use_id: "c1", content: "Sunny" }] },
     ];
     const gen = svp(
@@ -437,10 +477,17 @@ async function main(): Promise<void> {
     // First attempt sent the real functionCall; the retry flattened it to text.
     const firstContents = sentBodies[0].contents as Array<Record<string, unknown>>;
     const retryContents = sentBodies[1].contents as Array<Record<string, unknown>>;
-    const firstHasFc = firstContents.some((c) => (c.parts as Array<Record<string, unknown>>).some((p) => p.functionCall));
-    const retryHasFc = retryContents.some((c) => (c.parts as Array<Record<string, unknown>>).some((p) => p.functionCall));
+    const firstHasFc = firstContents.some((c) =>
+      (c.parts as Array<Record<string, unknown>>).some((p) => p.functionCall),
+    );
+    const retryHasFc = retryContents.some((c) =>
+      (c.parts as Array<Record<string, unknown>>).some((p) => p.functionCall),
+    );
     assert(firstHasFc, "gemini: first attempt used structured functionCall");
-    assert(!retryHasFc, "gemini: retry flattened tool history to text (no functionCall → no signature)");
+    assert(
+      !retryHasFc,
+      "gemini: retry flattened tool history to text (no functionCall → no signature)",
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -472,12 +519,10 @@ async function main(): Promise<void> {
   // ── [10] Reasoning params on the wire (/effort + /think) ──────────────────
   section("[10] /effort + /think reach the provider request body (Stage 34)");
   {
-    const { setSessionEffortLevel, setSessionThinkingConfig } = await import(
-      "../src/utils/thinking.js"
-    );
-    const { streamViaProvider: svp2 } = await import(
-      "../src/services/api/providers/providerStream.js"
-    );
+    const { setSessionEffortLevel, setSessionThinkingConfig } =
+      await import("../src/utils/thinking.js");
+    const { streamViaProvider: svp2 } =
+      await import("../src/services/api/providers/providerStream.js");
 
     let capturedBody: Record<string, unknown> = {};
     function capture(chunk: string): void {
@@ -490,15 +535,19 @@ async function main(): Promise<void> {
       }) as typeof fetch;
     }
     const chatDone =
-      `data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n` + `data: [DONE]\n\n`;
+      `data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n` +
+      `data: [DONE]\n\n`;
     const respDone = `data: [DONE]\n\n`;
     const gemDone = `data: {"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1,"candidatesTokenCount":1}}\n\n`;
     async function run(profile: Record<string, unknown>, chunk: string): Promise<void> {
       capture(chunk);
-      const gen = svp2(profile as never, {
-        messages: [{ role: "user", content: "hi" }],
-        model: String(profile.id),
-      } as never);
+      const gen = svp2(
+        profile as never,
+        {
+          messages: [{ role: "user", content: "hi" }],
+          model: String(profile.id),
+        } as never,
+      );
       let n = await gen.next();
       while (!n.done) n = await gen.next();
     }
@@ -511,17 +560,26 @@ async function main(): Promise<void> {
       setSessionEffortLevel(undefined);
       setSessionThinkingConfig(undefined);
       await run(chat, chatDone);
-      assert(capturedBody.reasoning_effort === undefined, "openai-chat: default sends no reasoning_effort");
+      assert(
+        capturedBody.reasoning_effort === undefined,
+        "openai-chat: default sends no reasoning_effort",
+      );
 
       // /effort high → reasoning_effort: "high".
       setSessionEffortLevel("high");
       await run(chat, chatDone);
-      assert(capturedBody.reasoning_effort === "high", "openai-chat: /effort high → reasoning_effort:high");
+      assert(
+        capturedBody.reasoning_effort === "high",
+        "openai-chat: /effort high → reasoning_effort:high",
+      );
 
       // /effort max → clamps to OpenAI "xhigh".
       setSessionEffortLevel("max");
       await run(chat, chatDone);
-      assert(capturedBody.reasoning_effort === "xhigh", "openai-chat: /effort max → reasoning_effort:xhigh");
+      assert(
+        capturedBody.reasoning_effort === "xhigh",
+        "openai-chat: /effort max → reasoning_effort:xhigh",
+      );
 
       // openai-responses uses the nested reasoning.effort field.
       setSessionEffortLevel("medium");
@@ -535,24 +593,34 @@ async function main(): Promise<void> {
       setSessionEffortLevel(undefined);
       setSessionThinkingConfig({ type: "disabled" });
       await run(chat, chatDone);
-      assert(capturedBody.reasoning_effort === "minimal", "openai-chat: /think off → reasoning_effort:minimal");
+      assert(
+        capturedBody.reasoning_effort === "minimal",
+        "openai-chat: /think off → reasoning_effort:minimal",
+      );
 
       // Gemini /effort high → thinkingLevel (NOT the deprecated thinkingBudget).
       setSessionEffortLevel("high");
       setSessionThinkingConfig(undefined);
       await run(gem, gemDone);
-      const gcfg = (capturedBody.generationConfig as { thinkingConfig?: Record<string, unknown> } | undefined)
-        ?.thinkingConfig;
-      assert(gcfg?.thinkingLevel === "high", "gemini: /effort high → thinkingConfig.thinkingLevel:high");
-      assert(gcfg?.thinkingBudget === undefined, "gemini: thinkingLevel not mixed with thinkingBudget (avoids 400)");
+      const gcfg = (
+        capturedBody.generationConfig as { thinkingConfig?: Record<string, unknown> } | undefined
+      )?.thinkingConfig;
+      assert(
+        gcfg?.thinkingLevel === "high",
+        "gemini: /effort high → thinkingConfig.thinkingLevel:high",
+      );
+      assert(
+        gcfg?.thinkingBudget === undefined,
+        "gemini: thinkingLevel not mixed with thinkingBudget (avoids 400)",
+      );
 
       // Gemini /think off → no thinkingConfig at all.
       setSessionEffortLevel(undefined);
       setSessionThinkingConfig({ type: "disabled" });
       await run(gem, gemDone);
       assert(
-        (capturedBody.generationConfig as { thinkingConfig?: unknown } | undefined)?.thinkingConfig ===
-          undefined,
+        (capturedBody.generationConfig as { thinkingConfig?: unknown } | undefined)
+          ?.thinkingConfig === undefined,
         "gemini: /think off → no thinkingConfig",
       );
     } finally {
@@ -576,7 +644,8 @@ async function main(): Promise<void> {
       "strips a trailing /v1 (SDK re-adds /v1/messages → no double /v1)",
     );
     assert(
-      normalizeAnthropicBaseURL("https://api.minimaxi.com/anthropic") === "https://api.minimaxi.com/anthropic",
+      normalizeAnthropicBaseURL("https://api.minimaxi.com/anthropic") ===
+        "https://api.minimaxi.com/anthropic",
       "leaves a non-/v1 baseURL untouched (MiniMax stays correct)",
     );
     assert(
@@ -654,13 +723,18 @@ async function main(): Promise<void> {
   // minors instead of treating every post-4.6 Opus/Sonnet as legacy.
   section("[12] Claude 4.7 adaptive-thinking / effort capability detection");
   {
-    const { modelSupportsAdaptiveThinking, modelSupportsEffort } = await import(
-      "../src/utils/thinking.js"
-    );
+    const { modelSupportsAdaptiveThinking, modelSupportsEffort } =
+      await import("../src/utils/thinking.js");
     assert(modelSupportsAdaptiveThinking("claude-opus-4-7"), "Opus 4.7 supports adaptive thinking");
     assert(modelSupportsEffort("claude-opus-4-7"), "Opus 4.7 supports effort");
-    assert(modelSupportsAdaptiveThinking("claude-sonnet-4-7"), "Sonnet 4.7 supports adaptive thinking");
-    assert(!modelSupportsAdaptiveThinking("claude-opus-4-5"), "Opus 4.5 remains on budget thinking");
+    assert(
+      modelSupportsAdaptiveThinking("claude-sonnet-4-7"),
+      "Sonnet 4.7 supports adaptive thinking",
+    );
+    assert(
+      !modelSupportsAdaptiveThinking("claude-opus-4-5"),
+      "Opus 4.5 remains on budget thinking",
+    );
   }
 
   await fs.rm(tmp, { recursive: true, force: true });

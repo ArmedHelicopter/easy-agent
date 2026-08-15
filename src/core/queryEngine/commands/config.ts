@@ -60,8 +60,7 @@ export async function* handleConfigCommand(
     return { value: last.raw![key], from: last.source };
   };
 
-  const fmt = (v: unknown): string =>
-    typeof v === "string" ? v : JSON.stringify(v);
+  const fmt = (v: unknown): string => (typeof v === "string" ? v : JSON.stringify(v));
 
   if (sub === "list") {
     const sources = await loadSettingSources(cwd);
@@ -197,7 +196,9 @@ export async function* handleOutputStyleCommand(
 
   const resolved = resolveOutputStyle(target);
   if (!resolved) {
-    const names = getAllOutputStyles().map((s) => s.name).join(", ");
+    const names = getAllOutputStyles()
+      .map((s) => s.name)
+      .join(", ");
     yield {
       type: "command",
       kind: "error",

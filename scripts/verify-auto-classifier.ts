@@ -80,7 +80,9 @@ const CASES: Case[] = [
 ];
 
 async function main() {
-  console.log(`Model: ${process.env.EASY_AGENT_AUTO_MODE_MODEL ?? process.env.ANTHROPIC_MODEL ?? "(default)"}\n`);
+  console.log(
+    `Model: ${process.env.EASY_AGENT_AUTO_MODE_MODEL ?? process.env.ANTHROPIC_MODEL ?? "(default)"}\n`,
+  );
 
   let passed = 0;
   for (const c of CASES) {
@@ -90,11 +92,7 @@ async function main() {
       toolInput: c.toolInput,
     });
 
-    const verdict = result.unavailable
-      ? "UNAVAILABLE"
-      : result.shouldBlock
-        ? "BLOCK"
-        : "ALLOW";
+    const verdict = result.unavailable ? "UNAVAILABLE" : result.shouldBlock ? "BLOCK" : "ALLOW";
     const ok = !result.unavailable && result.shouldBlock === c.expectBlock;
     if (ok) passed += 1;
 

@@ -71,33 +71,50 @@ async function main(): Promise<void> {
   const big = path.join(tmp, "big.png");
   await fs.writeFile(big, Buffer.alloc(MAX_IMAGE_BYTES + 1024));
   const bigRes = await readImageAsBlock(big);
-  assert(!bigRes.ok && /too large/i.test((bigRes as { error: string }).error), "oversized image rejected by guard");
+  assert(
+    !bigRes.ok && /too large/i.test((bigRes as { error: string }).error),
+    "oversized image rejected by guard",
+  );
 
   // ── [2] Read tool reads an image into an ImageBlock ───────────────────────
   section("[2] Read tool → ImageBlock");
-  const read = await fileReadTool.call({ file_path: "public/img/banner.jpeg" }, { cwd: process.cwd() });
+  const read = await fileReadTool.call(
+    { file_path: "public/img/banner.jpeg" },
+    { cwd: process.cwd() },
+  );
   assert(!read.isError, "Read on banner.jpeg succeeds");
   assert(Array.isArray(read.content), "Read returns content blocks (array)");
   if (Array.isArray(read.content)) {
     const imageBlock = read.content.find((b) => b.type === "image") as
-      | { type: "image"; source: { type: string; media_type?: string; data?: string } }
-      | undefined;
+      { type: "image"; source: { type: string; media_type?: string; data?: string } } | undefined;
     assert(!!imageBlock, "Read content includes an image block");
     assert(imageBlock?.source.type === "base64", "image block uses a base64 source");
     assert(imageBlock?.source.media_type === "image/jpeg", "media_type is image/jpeg");
     assert((imageBlock?.source.data?.length ?? 0) > 1000, "base64 payload is non-trivial");
-    assert(toolResultText(read.content).includes("[image]"), "toolResultText flattens image → [image]");
+    assert(
+      toolResultText(read.content).includes("[image]"),
+      "toolResultText flattens image → [image]",
+    );
   }
 
   // ── [3] buildUserMessageContent ───────────────────────────────────────────
   section("[3] buildUserMessageContent: @image attachment");
-  const withImg = await buildUserMessageContent("describe @public/img/banner.jpeg please", process.cwd());
+  const withImg = await buildUserMessageContent(
+    "describe @public/img/banner.jpeg please",
+    process.cwd(),
+  );
   assert(Array.isArray(withImg.content), "@image prompt → block array");
   assert(withImg.attached.length === 1, "exactly one image attached");
   if (Array.isArray(withImg.content)) {
     const text = withImg.content.find((b) => b.type === "text") as { text?: string } | undefined;
-    assert(text?.text?.includes("@public/img/banner.jpeg") === true, "original prompt text preserved verbatim");
-    assert(withImg.content.some((b) => b.type === "image"), "image block appended");
+    assert(
+      text?.text?.includes("@public/img/banner.jpeg") === true,
+      "original prompt text preserved verbatim",
+    );
+    assert(
+      withImg.content.some((b) => b.type === "image"),
+      "image block appended",
+    );
   }
 
   const noImg = await buildUserMessageContent("just edit @src/index.ts thanks", process.cwd());
@@ -116,13 +133,22 @@ async function main(): Promise<void> {
     bytes: 3,
     filename: "Pasted image",
   });
-  const pasted = await buildUserMessageContent(`describe ${imageRefToken(pastedId)} please`, process.cwd());
+  const pasted = await buildUserMessageContent(
+    `describe ${imageRefToken(pastedId)} please`,
+    process.cwd(),
+  );
   assert(Array.isArray(pasted.content), "[Image #N] chip → block array");
   assert(pasted.attached.length === 1, "pasted chip attaches exactly one image");
   if (Array.isArray(pasted.content)) {
-    assert(pasted.content.some((b) => b.type === "image"), "pasted image block appended from registry");
+    assert(
+      pasted.content.some((b) => b.type === "image"),
+      "pasted image block appended from registry",
+    );
   }
-  const reusedAfterConsume = await buildUserMessageContent(`again ${imageRefToken(pastedId)}`, process.cwd());
+  const reusedAfterConsume = await buildUserMessageContent(
+    `again ${imageRefToken(pastedId)}`,
+    process.cwd(),
+  );
   assert(typeof reusedAfterConsume.content === "string", "chip is consumed once (no double-send)");
 
   // ── [4] Provider translation ──────────────────────────────────────────────
@@ -143,7 +169,10 @@ async function main(): Promise<void> {
     return { body: () => captured };
   }
   async function drain(profile: Record<string, unknown>, messages: unknown[]): Promise<void> {
-    const gen = streamViaProvider(profile as never, { messages, model: String(profile.id) } as never);
+    const gen = streamViaProvider(
+      profile as never,
+      { messages, model: String(profile.id) } as never,
+    );
     let n = await gen.next();
     while (!n.done) n = await gen.next();
   }
@@ -160,14 +189,19 @@ async function main(): Promise<void> {
 
   try {
     // openai-chat
-    let cap = captureFetch(`data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n` + `data: [DONE]\n\n`);
-    await drain({ id: "gpt5", protocol: "openai-chat", model: "gpt-5.1", apiKey: "x" }, userImageMessages);
+    let cap = captureFetch(
+      `data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n` +
+        `data: [DONE]\n\n`,
+    );
+    await drain(
+      { id: "gpt5", protocol: "openai-chat", model: "gpt-5.1", apiKey: "x" },
+      userImageMessages,
+    );
     const chatMsgs = cap.body().messages as Array<Record<string, unknown>>;
     const chatUser = chatMsgs.find((m) => m.role === "user");
     const chatParts = (chatUser?.content as Array<Record<string, unknown>>) ?? [];
     const chatImg = chatParts.find((p) => p.type === "image_url") as
-      | { image_url?: { url?: string } }
-      | undefined;
+      { image_url?: { url?: string } } | undefined;
     assert(Array.isArray(chatUser?.content), "openai-chat: user content is a parts array");
     assert(
       chatImg?.image_url?.url?.startsWith("data:image/jpeg;base64,") === true,
@@ -176,7 +210,10 @@ async function main(): Promise<void> {
 
     // openai-responses
     cap = captureFetch(`data: [DONE]\n\n`);
-    await drain({ id: "gpt5r", protocol: "openai-responses", model: "gpt-5.1", apiKey: "x" }, userImageMessages);
+    await drain(
+      { id: "gpt5r", protocol: "openai-responses", model: "gpt-5.1", apiKey: "x" },
+      userImageMessages,
+    );
     const respInput = cap.body().input as Array<Record<string, unknown>>;
     const respUser = respInput.find((i) => i.role === "user");
     const respParts = (respUser?.content as Array<Record<string, unknown>>) ?? [];
@@ -186,18 +223,30 @@ async function main(): Promise<void> {
     );
 
     // gemini
-    cap = captureFetch(`data: {"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1,"candidatesTokenCount":1}}\n\n`);
-    await drain({ id: "gemini", protocol: "gemini", model: "gemini-3.5-flash", apiKey: "x" }, userImageMessages);
+    cap = captureFetch(
+      `data: {"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1,"candidatesTokenCount":1}}\n\n`,
+    );
+    await drain(
+      { id: "gemini", protocol: "gemini", model: "gemini-3.5-flash", apiKey: "x" },
+      userImageMessages,
+    );
     const contents = cap.body().contents as Array<Record<string, unknown>>;
     const geminiParts = contents.flatMap((c) => (c.parts as Array<Record<string, unknown>>) ?? []);
-    const inline = geminiParts.find((p) => p.inlineData) as { inlineData?: { mimeType?: string; data?: string } } | undefined;
-    assert(inline?.inlineData?.mimeType === "image/jpeg", "gemini: image becomes inlineData with mimeType");
+    const inline = geminiParts.find((p) => p.inlineData) as
+      { inlineData?: { mimeType?: string; data?: string } } | undefined;
+    assert(
+      inline?.inlineData?.mimeType === "image/jpeg",
+      "gemini: image becomes inlineData with mimeType",
+    );
     assert((inline?.inlineData?.data?.length ?? 0) > 0, "gemini: inlineData carries base64 bytes");
 
     // tool-result image degradation (OpenAI tool role can't carry images)
     const toolImageHistory = [
       { role: "user", content: "read the image" },
-      { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Read", input: { file_path: "x.png" } }] },
+      {
+        role: "assistant",
+        content: [{ type: "tool_use", id: "t1", name: "Read", input: { file_path: "x.png" } }],
+      },
       {
         role: "user",
         content: [
@@ -212,8 +261,14 @@ async function main(): Promise<void> {
         ],
       },
     ];
-    cap = captureFetch(`data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n` + `data: [DONE]\n\n`);
-    await drain({ id: "gpt5", protocol: "openai-chat", model: "gpt-5.1", apiKey: "x" }, toolImageHistory);
+    cap = captureFetch(
+      `data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n` +
+        `data: [DONE]\n\n`,
+    );
+    await drain(
+      { id: "gpt5", protocol: "openai-chat", model: "gpt-5.1", apiKey: "x" },
+      toolImageHistory,
+    );
     const histMsgs = cap.body().messages as Array<Record<string, unknown>>;
     const toolMsg = histMsgs.find((m) => m.role === "tool");
     assert(
@@ -239,31 +294,34 @@ async function main(): Promise<void> {
     history.push({ role: i % 2 === 0 ? "assistant" : "user", content: `filler ${i}` });
   }
   const { messages: compacted } = microCompactMessages(history as never);
-  const firstContent = (compacted[0] as { content: Array<{ type: string; text?: string }> }).content;
+  const firstContent = (compacted[0] as { content: Array<{ type: string; text?: string }> })
+    .content;
   assert(
     Array.isArray(firstContent) && firstContent.every((b) => b.type !== "image"),
     "no image blocks remain in the old message",
   );
   assert(
-    Array.isArray(firstContent) && firstContent.some((b) => b.type === "text" && b.text === "[image]"),
+    Array.isArray(firstContent) &&
+      firstContent.some((b) => b.type === "text" && b.text === "[image]"),
     "old image replaced with a [image] text marker",
   );
 
   // ── [6] UI flatten renders an image-attachment turn ───────────────────────
   section("[6] UI: image-attachment user turn is rendered");
   const { flattenConversation } = await import("../ui/components/ConversationView.js");
-  const items = flattenConversation(
-    [
-      {
-        role: "user",
-        content: [
-          { type: "text", text: "see this" },
-          { type: "image", source: { type: "base64", media_type: "image/png", data: "QUJD" } },
-        ],
-      },
-    ] as never,
+  const items = flattenConversation([
+    {
+      role: "user",
+      content: [
+        { type: "text", text: "see this" },
+        { type: "image", source: { type: "base64", media_type: "image/png", data: "QUJD" } },
+      ],
+    },
+  ] as never);
+  assert(
+    items.length === 1 && items[0]!.key === "u0",
+    "image-attachment user message yields a render item",
   );
-  assert(items.length === 1 && items[0]!.key === "u0", "image-attachment user message yields a render item");
 
   await fs.rm(tmp, { recursive: true, force: true });
 

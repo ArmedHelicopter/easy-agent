@@ -45,7 +45,12 @@ export function evaluateSkillPreconditions(
   const softWarnings: string[] = [];
 
   // Predicate 0: Category Check
-  if (pre.category && state.taskCategory && pre.category !== state.taskCategory && pre.category !== "general") {
+  if (
+    pre.category &&
+    state.taskCategory &&
+    pre.category !== state.taskCategory &&
+    pre.category !== "general"
+  ) {
     rejectionReasons.push(
       `Category mismatch: task requires '${state.taskCategory}', but skill is '${pre.category}'`,
     );
@@ -145,9 +150,7 @@ export function evaluateSkillPreconditions(
             );
           }
         } else {
-          rejectionReasons.push(
-            `Missing receptor provenance tag '${tagKey}' required by skill`,
-          );
+          rejectionReasons.push(`Missing receptor provenance tag '${tagKey}' required by skill`);
         }
       }
     }

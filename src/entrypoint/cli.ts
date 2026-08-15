@@ -144,7 +144,9 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
   const isPrintMode = printIndex !== -1;
   const printPromptCandidate = isPrintMode ? process.argv[printIndex + 1] : undefined;
   const printPrompt =
-    printPromptCandidate && !printPromptCandidate.startsWith("-") ? printPromptCandidate : undefined;
+    printPromptCandidate && !printPromptCandidate.startsWith("-")
+      ? printPromptCandidate
+      : undefined;
   // Stage 28b: bypass permissions (auto-approve `ask` prompts). Honored by the
   // headless callback; `deny` rules still apply. Currently only wired into
   // print mode.
@@ -181,7 +183,9 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
   if (settingsPath && !settingsPath.startsWith("--")) {
     const path = await import("node:path");
     const { readJsonSettingsFile } = await import("../utils/settings.js");
-    const abs = path.isAbsolute(settingsPath) ? settingsPath : path.resolve(process.cwd(), settingsPath);
+    const abs = path.isAbsolute(settingsPath)
+      ? settingsPath
+      : path.resolve(process.cwd(), settingsPath);
     const { raw, parseError } = await readJsonSettingsFile<Record<string, unknown>>(abs);
     if (parseError) {
       console.warn(`[easy-agent] ⚠ --settings ignored: ${parseError}`);
@@ -194,7 +198,8 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
   setFlagSettings(flagSettings);
   const resumeIndex = process.argv.indexOf("--resume");
   const resumeValue = resumeIndex !== -1 ? process.argv[resumeIndex + 1] : undefined;
-  const resumeSessionId = resumeIndex !== -1 && resumeValue && !resumeValue.startsWith("--") ? resumeValue : null;
+  const resumeSessionId =
+    resumeIndex !== -1 && resumeValue && !resumeValue.startsWith("--") ? resumeValue : null;
   const shouldResume = resumeIndex !== -1;
 
   // Skills must load BEFORE we render anything (live REPL or
@@ -240,7 +245,11 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
   // the UI. `--plugin-dir <dir>` (repeatable) loads dev plugins from disk.
   const pluginDirs: string[] = [];
   for (let i = 0; i < process.argv.length; i++) {
-    if (process.argv[i] === "--plugin-dir" && process.argv[i + 1] && !process.argv[i + 1].startsWith("--")) {
+    if (
+      process.argv[i] === "--plugin-dir" &&
+      process.argv[i + 1] &&
+      !process.argv[i + 1].startsWith("--")
+    ) {
       pluginDirs.push(process.argv[i + 1]);
     }
   }
@@ -254,9 +263,8 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
   // fall-back is a security footgun — users assume protection that
   // isn't there. Mirrors source code's `getSandboxUnavailableReason`.
   try {
-    const { loadSandboxSettings, getSandboxUnavailableReason } = await import(
-      "../sandbox/index.js"
-    );
+    const { loadSandboxSettings, getSandboxUnavailableReason } =
+      await import("../sandbox/index.js");
     const sandboxSettings = await loadSandboxSettings(process.cwd());
     const reason = getSandboxUnavailableReason(sandboxSettings.enabled);
     if (reason) {
@@ -306,7 +314,9 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
     const nodeOs = await import("node:os");
     const { readTrustedStringArraySetting } = await import("../utils/settings.js");
     const { setAdditionalAllowedRoots } = await import("../tools/pathUtils.js");
-    const raw = await readTrustedStringArraySetting(process.cwd(), "additionalDirectories").catch(() => []);
+    const raw = await readTrustedStringArraySetting(process.cwd(), "additionalDirectories").catch(
+      () => [],
+    );
     const resolved = raw.map((dir) => {
       const expanded = dir.startsWith("~") ? dir.replace("~", nodeOs.homedir()) : dir;
       return nodePath.resolve(process.cwd(), expanded);
@@ -335,10 +345,14 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
     const { setSyntaxHighlightingDisabled } = await import("../ui/markdown/highlight.js");
     const { setReducedMotion } = await import("../ui/motionPrefs.js");
     setSyntaxHighlightingDisabled(
-      (await readMergedBooleanSetting(process.cwd(), "syntaxHighlightingDisabled").catch(() => undefined)) === true,
+      (await readMergedBooleanSetting(process.cwd(), "syntaxHighlightingDisabled").catch(
+        () => undefined,
+      )) === true,
     );
     setReducedMotion(
-      (await readMergedBooleanSetting(process.cwd(), "prefersReducedMotion").catch(() => undefined)) === true,
+      (await readMergedBooleanSetting(process.cwd(), "prefersReducedMotion").catch(
+        () => undefined,
+      )) === true,
     );
 
     // Stage 34: seed extended-thinking defaults from settings.json.
@@ -356,7 +370,9 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
       });
       configureThinkingDefaults({
         ...(alwaysThinkingEnabled !== undefined ? { alwaysThinkingEnabled } : {}),
-        ...(effortLevel !== undefined ? { effortLevel: effortLevel as "low" | "medium" | "high" | "max" } : {}),
+        ...(effortLevel !== undefined
+          ? { effortLevel: effortLevel as "low" | "medium" | "high" | "max" }
+          : {}),
       });
     } catch {
       // Non-fatal — thinking falls back to its adaptive default.
@@ -374,11 +390,7 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
       permissionMode,
       bypassPermissions,
       outputFormat:
-        outputFormat === "json"
-          ? "json"
-          : outputFormat === "stream-json"
-            ? "stream-json"
-            : "text",
+        outputFormat === "json" ? "json" : outputFormat === "stream-json" ? "stream-json" : "text",
     });
     return;
   }
@@ -434,7 +446,12 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
   setUiActive(true);
 
   const { waitUntilExit } = render(
-    React.createElement(App, { model: resolvedModel, permissionMode, resumeSessionId, shouldResume }),
+    React.createElement(App, {
+      model: resolvedModel,
+      permissionMode,
+      resumeSessionId,
+      shouldResume,
+    }),
     { exitOnCtrlC: false },
   );
   await waitUntilExit();

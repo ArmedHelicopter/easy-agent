@@ -26,7 +26,9 @@ import {
 } from "../sandbox/index.js";
 
 if (!isPlatformSupported() || !isSandboxRuntimeReady()) {
-  console.log("[skip] sandbox-exec not available — smoke test only runs on macOS with sandbox-exec.");
+  console.log(
+    "[skip] sandbox-exec not available — smoke test only runs on macOS with sandbox-exec.",
+  );
   process.exit(0);
 }
 
@@ -75,7 +77,9 @@ expect("write to /etc fails (non-zero exit)", r2.code !== 0, `exit=${r2.code}`);
 const combined = (r2.stdout + r2.stderr).toLowerCase();
 expect(
   "stderr mentions denial",
-  combined.includes("operation not permitted") || combined.includes("permission denied") || combined.includes("read-only"),
+  combined.includes("operation not permitted") ||
+    combined.includes("permission denied") ||
+    combined.includes("read-only"),
   `combined=${combined.slice(0, 200)}`,
 );
 // And confirm we did NOT pollute /etc

@@ -74,8 +74,7 @@ export function parsePastedImagePath(raw: string): string | null {
 }
 
 export type ReadImageResult =
-  | { ok: true; block: ImageBlock; bytes: number; mediaType: string }
-  | { ok: false; error: string };
+  { ok: true; block: ImageBlock; bytes: number; mediaType: string } | { ok: false; error: string };
 
 /**
  * Read an image file into a base64 `ImageBlock`, enforcing the size guard.

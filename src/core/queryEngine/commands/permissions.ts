@@ -9,9 +9,7 @@
  * method signatures are untouched.
  */
 
-import {
-  loadPermissionSettings,
-} from "../../../permissions/permissions.js";
+import { loadPermissionSettings } from "../../../permissions/permissions.js";
 import {
   updateUserSettings,
   updateProjectSettings,
@@ -28,9 +26,7 @@ export function readScopeRules(
   key: "allow" | "deny",
 ): string[] {
   const arr = sources.find((s) => s.source === scope)?.raw?.[key];
-  return Array.isArray(arr)
-    ? arr.filter((x): x is string => typeof x === "string")
-    : [];
+  return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === "string") : [];
 }
 
 /**

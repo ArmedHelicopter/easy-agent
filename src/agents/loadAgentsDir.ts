@@ -29,17 +29,9 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import {
-  getEasyAgentPath,
-  getProjectEasyAgentDir,
-} from "../utils/paths.js";
+import { getEasyAgentPath, getProjectEasyAgentDir } from "../utils/paths.js";
 import { splitFrontmatter } from "../services/skills/parseFrontmatter.js";
-import type {
-  AgentDefinition,
-  AgentIsolation,
-  AgentPermissionMode,
-  AgentSource,
-} from "./types.js";
+import type { AgentDefinition, AgentIsolation, AgentPermissionMode, AgentSource } from "./types.js";
 
 /** ~/.easy-agent/agents */
 export function getUserAgentsDir(): string {
@@ -72,7 +64,10 @@ function asStringArray(value: unknown): string[] {
       .filter((v): v is string => Boolean(v));
   }
   if (typeof value === "string") {
-    return value.split(",").map((s) => s.trim()).filter(Boolean);
+    return value
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
   }
   return [];
 }
@@ -192,7 +187,6 @@ async function loadFromOneDir(dir: string, source: AgentSource): Promise<LoadedF
       getSystemPrompt: () => systemPrompt,
     });
   }
-
 
   return { agents: out, warnings };
 }

@@ -231,7 +231,9 @@ function createHttpTransport(config: McpHTTPServerConfig & { scope: string }): T
     transport,
     describe: `http: ${config.url}`,
     collectStderrTail: () => "",
-    preCleanup: async () => { /* http: client.close() handles it */ },
+    preCleanup: async () => {
+      /* http: client.close() handles it */
+    },
   };
 }
 
@@ -266,7 +268,9 @@ function createSseTransport(config: McpSSEServerConfig & { scope: string }): Tra
     transport,
     describe: `sse: ${config.url}`,
     collectStderrTail: () => "",
-    preCleanup: async () => { /* sse: client.close() handles it */ },
+    preCleanup: async () => {
+      /* sse: client.close() handles it */
+    },
   };
 }
 
@@ -338,11 +342,13 @@ async function doConnect(
   const serverVersion = client.getServerVersion();
   debugLog(
     "mcp",
-    `[${name}] connected via ${bundle.describe} (server=${serverVersion?.name ?? "?"} v${serverVersion?.version ?? "?"} caps=${JSON.stringify({
-      tools: !!capabilities?.tools,
-      resources: !!capabilities?.resources,
-      prompts: !!capabilities?.prompts,
-    })})`,
+    `[${name}] connected via ${bundle.describe} (server=${serverVersion?.name ?? "?"} v${serverVersion?.version ?? "?"} caps=${JSON.stringify(
+      {
+        tools: !!capabilities?.tools,
+        resources: !!capabilities?.resources,
+        prompts: !!capabilities?.prompts,
+      },
+    )})`,
   );
 
   let cleaned = false;
@@ -368,7 +374,9 @@ async function doConnect(
     type: "connected",
     client,
     capabilities,
-    serverInfo: serverVersion ? { name: serverVersion.name ?? name, version: serverVersion.version ?? "?" } : undefined,
+    serverInfo: serverVersion
+      ? { name: serverVersion.name ?? name, version: serverVersion.version ?? "?" }
+      : undefined,
     config,
     cleanup,
   };
@@ -380,10 +388,7 @@ async function doConnect(
  * Drop the cache entry and (if connected) clean up the existing connection,
  * so the next `connectToServer` call re-spawns. Used by `/mcp reconnect`.
  */
-export async function clearServerCache(
-  name: string,
-  config: ScopedMcpServerConfig,
-): Promise<void> {
+export async function clearServerCache(name: string, config: ScopedMcpServerConfig): Promise<void> {
   const key = getCacheKey(name, config);
   const pending = connectionCache.get(key);
   connectionCache.delete(key);
@@ -408,7 +413,10 @@ export async function clearServerCache(
       try {
         await resolved.cleanup();
       } catch (error) {
-        debugLog("mcp", `[${name}] cleanup of in-flight connection failed: ${(error as Error).message}`);
+        debugLog(
+          "mcp",
+          `[${name}] cleanup of in-flight connection failed: ${(error as Error).message}`,
+        );
       }
     }
   }

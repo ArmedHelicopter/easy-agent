@@ -27,10 +27,7 @@ export interface ShouldUseSandboxInput {
   dangerouslyDisableSandbox?: boolean;
 }
 
-export function matchesExcludedPattern(
-  command: string,
-  pattern: string,
-): boolean {
+export function matchesExcludedPattern(command: string, pattern: string): boolean {
   const trimmedPattern = pattern.trim();
   if (!trimmedPattern) return false;
 
@@ -41,7 +38,10 @@ export function matchesExcludedPattern(
 
   if (trimmedPattern.includes("*")) {
     const re = new RegExp(
-      `^${trimmedPattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`,
+      `^${trimmedPattern
+        .split("*")
+        .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+        .join(".*")}$`,
     );
     return re.test(command);
   }
@@ -49,10 +49,7 @@ export function matchesExcludedPattern(
   return command === trimmedPattern || command.startsWith(`${trimmedPattern} `);
 }
 
-export function containsExcludedCommand(
-  command: string,
-  excluded: string[],
-): boolean {
+export function containsExcludedCommand(command: string, excluded: string[]): boolean {
   if (excluded.length === 0) return false;
   // Compound commands escape exclusion only if EVERY subcommand
   // is itself excluded — otherwise a malicious head like
@@ -81,10 +78,7 @@ export function shouldUseSandbox(
 ): boolean {
   if (!settings.enabled) return false;
   if (!isSandboxRuntimeReady()) return false;
-  if (
-    input.dangerouslyDisableSandbox === true &&
-    settings.allowUnsandboxedCommands
-  ) {
+  if (input.dangerouslyDisableSandbox === true && settings.allowUnsandboxedCommands) {
     return false;
   }
   if (!input.command) return false;

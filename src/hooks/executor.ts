@@ -35,13 +35,7 @@
 
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import type {
-  HookCommand,
-  HookEvent,
-  HookInput,
-  HookJSONOutput,
-  HookResult,
-} from "./types.js";
+import type { HookCommand, HookEvent, HookInput, HookJSONOutput, HookResult } from "./types.js";
 
 const DEFAULT_TIMEOUT_SEC = 60;
 
@@ -221,8 +215,7 @@ function decodeJsonOutput(
     out.permissionBehavior = "allow";
   } else if (json.decision === "block") {
     out.permissionBehavior = "deny";
-    out.blockingError =
-      json.reason || `Blocked by ${hookEvent} hook (${commandLabel})`;
+    out.blockingError = json.reason || `Blocked by ${hookEvent} hook (${commandLabel})`;
   }
 
   if (json.systemMessage) out.systemMessage = json.systemMessage;
@@ -230,10 +223,7 @@ function decodeJsonOutput(
   // ─── hookSpecificOutput overrides (most specific, runs last) ─────
   const spec = json.hookSpecificOutput;
   if (spec) {
-    if (
-      spec.hookEventName &&
-      spec.hookEventName !== hookEvent
-    ) {
+    if (spec.hookEventName && spec.hookEventName !== hookEvent) {
       // Source validates this — we keep it loose and just log via
       // stderr; the easy-agent uses console for diagnostics elsewhere.
       // We DO honor the spec block regardless so a stray name field
@@ -319,9 +309,7 @@ export async function executeHookCommand(params: {
       durationMs: run.durationMs,
       outcome: "non_blocking_error",
       stdout: run.stdout,
-      stderr:
-        run.stderr ||
-        `Hook timed out after ${hook.timeout ?? DEFAULT_TIMEOUT_SEC}s`,
+      stderr: run.stderr || `Hook timed out after ${hook.timeout ?? DEFAULT_TIMEOUT_SEC}s`,
       exitCode: run.exitCode,
     };
   }
@@ -334,8 +322,7 @@ export async function executeHookCommand(params: {
     // says blocking errors always win — but JSON `decision: "block"`
     // already set `blockingError`, so no special case needed here.
     if (run.exitCode === 2 && !decoded.blockingError) {
-      decoded.blockingError =
-        run.stderr.trim() || `Hook returned exit code 2 (${commandLabel})`;
+      decoded.blockingError = run.stderr.trim() || `Hook returned exit code 2 (${commandLabel})`;
       decoded.permissionBehavior ??= "deny";
     }
     const outcome: HookResult["outcome"] = decoded.blockingError
@@ -392,8 +379,7 @@ export async function executeHookCommand(params: {
       stderr: run.stderr,
       exitCode: run.exitCode,
       permissionBehavior: "deny",
-      blockingError:
-        run.stderr.trim() || `Hook returned exit code 2 (${commandLabel})`,
+      blockingError: run.stderr.trim() || `Hook returned exit code 2 (${commandLabel})`,
     };
   }
 

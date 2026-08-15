@@ -13,8 +13,7 @@ import type { UserQuestion } from "../tools/Tool.js";
 chalk.level = 3;
 
 const single: UserQuestion = {
-  question:
-    "想创建哪种类型的测试文件？请结合现有项目的风格选择一个，我会照着它的约定来写。",
+  question: "想创建哪种类型的测试文件？请结合现有项目的风格选择一个，我会照着它的约定来写。",
   header: "测试类型",
   options: [
     {
@@ -22,7 +21,10 @@ const single: UserQuestion = {
       description: "参考 test-tasks.ts 的 assert(label) 风格，测试某个具体功能模块",
     },
     { label: "UI 烟雾测试 (.tsx)", description: "参考 smoke-ui.tsx，渲染 Ink 组件并截图验证" },
-    { label: "单元测试 (vitest)", description: "用 vitest 风格的 describe/it，标准的 .test.ts 单元测试" },
+    {
+      label: "单元测试 (vitest)",
+      description: "用 vitest 风格的 describe/it，标准的 .test.ts 单元测试",
+    },
   ],
 };
 

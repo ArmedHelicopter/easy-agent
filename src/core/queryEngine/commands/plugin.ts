@@ -73,7 +73,10 @@ async function marketplaceSourceFor(
     return { kind: "git", url: target, ...(ref ? { ref } : {}) };
   }
   const local = path.resolve(cwd, target);
-  const existsLocally = await fs.stat(local).then(() => true).catch(() => false);
+  const existsLocally = await fs
+    .stat(local)
+    .then(() => true)
+    .catch(() => false);
   if (!existsLocally && /^[\w.-]+\/[\w.-]+$/.test(target)) {
     return { kind: "git", url: `https://github.com/${target}.git`, ...(ref ? { ref } : {}) };
   }
@@ -96,16 +99,12 @@ function scopeFromFlags(args: string[]): { scope: PluginScope; rest: string[] } 
       }
       scope = value;
       i += 1;
-    }
-    else rest.push(a);
+    } else rest.push(a);
   }
   return { scope, rest };
 }
 
-export async function* handlePluginCommand(
-  ctx: CommandContext,
-  args: string[],
-): Yield {
+export async function* handlePluginCommand(ctx: CommandContext, args: string[]): Yield {
   const [sub, ...rest] = args;
 
   try {
@@ -249,7 +248,9 @@ async function* listPlugins(ctx: CommandContext, args: string[] = []): Yield {
   if (args.includes("--available")) {
     const view = await buildPluginView(ctx.cwd);
     if (view.marketplaces.length === 0) {
-      yield info("No marketplaces registered.\n\nAdd one: /plugin marketplace add <path-or-git-url>");
+      yield info(
+        "No marketplaces registered.\n\nAdd one: /plugin marketplace add <path-or-git-url>",
+      );
       return { handled: true };
     }
     if (view.available.length === 0) {
@@ -339,7 +340,9 @@ async function* handleMarketplace(ctx: CommandContext, args: string[]): Yield {
           updated.push(await updateMarketplace(marketplace.name));
         }
         await refreshActivePlugins(ctx.cwd);
-        yield info(`Updated ${updated.length} marketplace(s): ${updated.map((entry) => entry.name).join(", ")}.`);
+        yield info(
+          `Updated ${updated.length} marketplace(s): ${updated.map((entry) => entry.name).join(", ")}.`,
+        );
         return { handled: true };
       }
       yield progress(
@@ -389,7 +392,9 @@ async function* validate(ctx: CommandContext, args: string[]): Yield {
       `  ${manifest.plugins.length} plugin entr(ies)`,
     ];
     for (const entry of manifest.plugins) {
-      lines.push(`    - ${entry.name}  ${entry.source}${entry.strict === false ? "  (strict:false)" : ""}`);
+      lines.push(
+        `    - ${entry.name}  ${entry.source}${entry.strict === false ? "  (strict:false)" : ""}`,
+      );
     }
     yield info(lines.join("\n"));
     return { handled: true };
@@ -460,9 +465,7 @@ async function* toggle(ctx: CommandContext, args: string[], on: boolean): Yield 
   const { scope, rest } = scopeFromFlags(args);
   const id = rest[0];
   if (!id) {
-    yield error(
-      `Usage: /plugin ${on ? "enable" : "disable"} <id> [--scope user|project|local]`,
-    );
+    yield error(`Usage: /plugin ${on ? "enable" : "disable"} <id> [--scope user|project|local]`);
     return { handled: true };
   }
   yield progress(
@@ -499,9 +502,7 @@ async function* uninstall(ctx: CommandContext, args: string[]): Yield {
   const keepData = args.includes("--keep-data");
   const { scope, rest } = scopeFromFlags(args.filter((a) => a !== "--keep-data"));
   if (!rest[0]) {
-    yield error(
-      "Usage: /plugin uninstall <id> [--scope user|project|local] [--keep-data]",
-    );
+    yield error("Usage: /plugin uninstall <id> [--scope user|project|local] [--keep-data]");
     return { handled: true };
   }
   yield progress(

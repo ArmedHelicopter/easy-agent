@@ -58,7 +58,11 @@ export async function* handleDiffCommand(
   if (raw) {
     const parsed = Number(raw);
     if (!Number.isInteger(parsed) || parsed < 1) {
-      yield { type: "command", kind: "error", message: `Invalid turn count: ${raw}. Usage: /diff [n] where n ≥ 1.` };
+      yield {
+        type: "command",
+        kind: "error",
+        message: `Invalid turn count: ${raw}. Usage: /diff [n] where n ≥ 1.`,
+      };
       return { handled: true };
     }
     turns = parsed;

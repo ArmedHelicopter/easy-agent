@@ -63,12 +63,20 @@ async function main() {
   console.log("\n[B] denial + failure thresholds");
   resetAutoModeState();
   recordClassifierDenial();
-  check("1 denial → no fallback", !shouldFallbackToPrompting(), `consecutive=${getAutoModeStateSnapshot().consecutiveDenials}`);
+  check(
+    "1 denial → no fallback",
+    !shouldFallbackToPrompting(),
+    `consecutive=${getAutoModeStateSnapshot().consecutiveDenials}`,
+  );
   recordClassifierDenial();
   recordClassifierDenial();
   check("3 denials → fallback to prompting", shouldFallbackToPrompting());
   recordClassifierSuccess();
-  check("success clears consecutive streak", !shouldFallbackToPrompting(), `consecutive=${getAutoModeStateSnapshot().consecutiveDenials}`);
+  check(
+    "success clears consecutive streak",
+    !shouldFallbackToPrompting(),
+    `consecutive=${getAutoModeStateSnapshot().consecutiveDenials}`,
+  );
 
   resetAutoModeState();
   recordClassifierFailure();
@@ -93,7 +101,10 @@ async function main() {
   });
   const elapsed = Date.now() - t0;
   check("circuit-broken auto → ask", broken.behavior === "ask", broken.reason);
-  check("circuit-broken auto → default reason (not classifier)", broken.reason === "operation requires confirmation");
+  check(
+    "circuit-broken auto → default reason (not classifier)",
+    broken.reason === "operation requires confirmation",
+  );
   check("circuit-broken auto → no network latency", elapsed < 1000, `${elapsed}ms`);
 
   // ── D. Online: real block → deny → ask progression ──

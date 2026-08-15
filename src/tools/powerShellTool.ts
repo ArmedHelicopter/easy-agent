@@ -58,11 +58,10 @@ export const powerShellTool: Tool = {
 
     const exe = resolveExecutable();
     return await new Promise<ToolResult>((resolve) => {
-      const child = spawn(
-        exe,
-        ["-NoProfile", "-NonInteractive", "-Command", input.command],
-        { cwd: context.cwd, env: { ...process.env, ...settingsEnv } },
-      );
+      const child = spawn(exe, ["-NoProfile", "-NonInteractive", "-Command", input.command], {
+        cwd: context.cwd,
+        env: { ...process.env, ...settingsEnv },
+      });
 
       let stdout = "";
       let stderr = "";
@@ -103,7 +102,9 @@ export const powerShellTool: Tool = {
           `Exit code: ${code ?? -1}`,
           stdout ? `\nSTDOUT:\n${truncateOutput(stdout)}` : "",
           stderr ? `\nSTDERR:\n${truncateOutput(stderr)}` : "",
-        ].filter(Boolean).join("\n");
+        ]
+          .filter(Boolean)
+          .join("\n");
         finish({ content: output, isError: (code ?? 1) !== 0 });
       });
     });

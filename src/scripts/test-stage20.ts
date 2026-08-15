@@ -50,11 +50,7 @@ import {
   pendingNotificationCount,
   subscribePendingNotifications,
 } from "../state/notificationStore.js";
-import {
-  appendTaskOutput,
-  ensureTaskOutputFile,
-  getTaskOutputPath,
-} from "../utils/taskOutput.js";
+import { appendTaskOutput, ensureTaskOutputFile, getTaskOutputPath } from "../utils/taskOutput.js";
 import {
   createAgentWorktree,
   findGitRoot,
@@ -72,10 +68,7 @@ import { getBuiltInAgents } from "../agents/builtIn/index.js";
 import type { AgentDefinition } from "../agents/types.js";
 import { toolResultText, type ToolContext } from "../tools/Tool.js";
 import type { AgentRunResult } from "../agents/types.js";
-import type {
-  PermissionDecision,
-  PermissionRequest,
-} from "../permissions/permissions.js";
+import type { PermissionDecision, PermissionRequest } from "../permissions/permissions.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -89,10 +82,7 @@ function assert(condition: unknown, label: string): void {
   }
 }
 
-async function withTempDir(
-  fn: (dir: string) => Promise<void>,
-  prefix = "stage20-",
-): Promise<void> {
+async function withTempDir(fn: (dir: string) => Promise<void>, prefix = "stage20-"): Promise<void> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
   try {
     await fn(tmp);
@@ -108,11 +98,10 @@ async function initGitRepo(dir: string): Promise<void> {
   await execFileAsync("git", ["config", "commit.gpgsign", "false"], { cwd: dir });
   await fs.writeFile(path.join(dir, "README.md"), "# test repo\n");
   await execFileAsync("git", ["add", "."], { cwd: dir });
-  await execFileAsync(
-    "git",
-    ["commit", "-q", "-m", "init"],
-    { cwd: dir, env: { ...process.env, GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "t@e" } },
-  );
+  await execFileAsync("git", ["commit", "-q", "-m", "init"], {
+    cwd: dir,
+    env: { ...process.env, GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "t@e" },
+  });
 }
 
 /**
@@ -289,8 +278,14 @@ async function main(): Promise<void> {
     assert(xml.includes("<status>completed</status>"), "contains <status>");
     assert(xml.includes("<output_file>/tmp/foo.output</output_file>"), "contains <output_file>");
     assert(xml.includes("found 3 matches"), "contains finalText body");
-    assert(xml.includes("<usage>tokens=5000 tools=7 duration_ms=2100</usage>"), "contains <usage> block");
-    assert(xml.includes("<worktree_path>/repo/.easy-agent/worktrees/agent-x</worktree_path>"), "contains <worktree_path>");
+    assert(
+      xml.includes("<usage>tokens=5000 tools=7 duration_ms=2100</usage>"),
+      "contains <usage> block",
+    );
+    assert(
+      xml.includes("<worktree_path>/repo/.easy-agent/worktrees/agent-x</worktree_path>"),
+      "contains <worktree_path>",
+    );
     assert(xml.endsWith("</task-notification>"), "XML closes with </task-notification>");
   }
 
@@ -332,7 +327,11 @@ async function main(): Promise<void> {
       const stat = await fs.stat(created);
       assert(stat.isFile(), "ensureTaskOutputFile actually creates an empty file");
 
-      await appendTaskOutput(created, { type: "started", agentType: "Explore", prompt: "find foo" });
+      await appendTaskOutput(created, {
+        type: "started",
+        agentType: "Explore",
+        prompt: "find foo",
+      });
       await appendTaskOutput(created, { type: "text", text: "hello" });
       await appendTaskOutput(created, {
         type: "completed",
@@ -348,7 +347,10 @@ async function main(): Promise<void> {
       assert(lines.length === 3, "appendTaskOutput writes one line per event");
       const first = JSON.parse(lines[0]!);
       assert(first.type === "started" && first.agentType === "Explore", "first event is 'started'");
-      assert(typeof first.timestamp === "string" && first.timestamp.length > 0, "timestamp added automatically");
+      assert(
+        typeof first.timestamp === "string" && first.timestamp.length > 0,
+        "timestamp added automatically",
+      );
       const last = JSON.parse(lines[2]!);
       assert(last.type === "completed" && last.finalText === "done", "completion event preserved");
     } finally {
@@ -375,7 +377,10 @@ async function main(): Promise<void> {
     assert(await isInsideGitRepo(repoDir), "isInsideGitRepo true for the repo");
     const tmpOutside = await fs.mkdtemp(path.join(os.tmpdir(), "outside-"));
     try {
-      assert((await isInsideGitRepo(tmpOutside)) === false, "isInsideGitRepo false outside any repo");
+      assert(
+        (await isInsideGitRepo(tmpOutside)) === false,
+        "isInsideGitRepo false outside any repo",
+      );
     } finally {
       await fs.rm(tmpOutside, { recursive: true, force: true });
     }
@@ -394,7 +399,10 @@ async function main(): Promise<void> {
     // Create a worktree
     const info = await createAgentWorktree("agent-test", repoDir);
     assert(info.gitRoot === repoDir, "createAgentWorktree.gitRoot === repo root");
-    assert(info.worktreePath === path.join(repoDir, ".easy-agent", "worktrees", "agent-test"), "worktreePath matches convention");
+    assert(
+      info.worktreePath === path.join(repoDir, ".easy-agent", "worktrees", "agent-test"),
+      "worktreePath matches convention",
+    );
     assert(info.worktreeBranch === "worktree-agent-test", "worktreeBranch matches convention");
     assert(/^[0-9a-f]{40}$/.test(info.headCommit), "headCommit is a sha-1 hash");
 
@@ -420,11 +428,10 @@ async function main(): Promise<void> {
 
     await fs.writeFile(path.join(info.worktreePath, "new.txt"), "new\n");
     await execFileAsync("git", ["add", "."], { cwd: info.worktreePath });
-    await execFileAsync(
-      "git",
-      ["commit", "-q", "-m", "wt commit"],
-      { cwd: info.worktreePath, env: { ...process.env, GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "t@e" } },
-    );
+    await execFileAsync("git", ["commit", "-q", "-m", "wt commit"], {
+      cwd: info.worktreePath,
+      env: { ...process.env, GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "t@e" },
+    });
     const dirtyAfterCommit = await hasWorktreeChanges(info.worktreePath, info.headCommit);
     assert(dirtyAfterCommit === true, "new commit on top of base makes hasWorktreeChanges true");
 
@@ -450,7 +457,9 @@ async function main(): Promise<void> {
     assert(stillThere === false, "worktree directory is gone after remove");
 
     // Branch gone too
-    const branchList = await execFileAsync("git", ["branch", "--list", info.worktreeBranch], { cwd: repoDir });
+    const branchList = await execFileAsync("git", ["branch", "--list", info.worktreeBranch], {
+      cwd: repoDir,
+    });
     assert(branchList.stdout.trim() === "", "branch is deleted by removeAgentWorktree");
   });
 
@@ -686,9 +695,15 @@ Bad iso value should be silently dropped.`,
     const reviewer = agents.find((a) => a.agentType === "isolated-reviewer");
     assert(reviewer?.isolation === "worktree", "isolation: worktree is parsed off frontmatter");
     const vanilla = agents.find((a) => a.agentType === "no-iso-agent");
-    assert(vanilla !== undefined && vanilla.isolation === undefined, "missing isolation → undefined (sentinel for 'fallback')");
+    assert(
+      vanilla !== undefined && vanilla.isolation === undefined,
+      "missing isolation → undefined (sentinel for 'fallback')",
+    );
     const bad = agents.find((a) => a.agentType === "bad-iso");
-    assert(bad !== undefined && bad.isolation === undefined, "invalid isolation value → silently dropped");
+    assert(
+      bad !== undefined && bad.isolation === undefined,
+      "invalid isolation value → silently dropped",
+    );
   });
 
   // ─── [9] runChildAgent cwdOverride — params interface check ────
@@ -728,9 +743,7 @@ Bad iso value should be silently dropped.`,
   //      a wall of XML in the conversation view.
   console.log("\n[10] UI: live snapshot + task-notification parser");
   {
-    const { extractTaskNotification } = await import(
-      "../ui/components/ConversationView.js"
-    );
+    const { extractTaskNotification } = await import("../ui/components/ConversationView.js");
 
     clearAllAsyncAgents();
     let notifyCount = 0;
@@ -782,9 +795,7 @@ Bad iso value should be silently dropped.`,
         outputTokens: 234,
         totalToolUseCount: 3,
       });
-      const stillRunning = getAllAsyncAgents().filter(
-        (a) => a.status === "running",
-      );
+      const stillRunning = getAllAsyncAgents().filter((a) => a.status === "running");
       assert(
         stillRunning.length === 0,
         "after completion the BackgroundAgentBar would render null (no running agents)",
@@ -851,9 +862,8 @@ Bad iso value should be silently dropped.`,
       "plain user text returns null (no false-positive rendering)",
     );
     assert(
-      extractTaskNotification(
-        "[skill_invocation:foo]\n<task-notification></task-notification>",
-      ) === null,
+      extractTaskNotification("[skill_invocation:foo]\n<task-notification></task-notification>") ===
+        null,
       "messages without the [task-notification] prefix are ignored",
     );
   }
@@ -915,10 +925,7 @@ Bad iso value should be silently dropped.`,
         },
         ctx,
       );
-      assert(
-        result.isError !== true,
-        "background launch returned without error (got ok status)",
-      );
+      assert(result.isError !== true, "background launch returned without error (got ok status)");
       assert(
         parentPromptCalled === false,
         "parent's onPermissionRequest was NOT invoked during background launch",
@@ -985,17 +992,13 @@ Bad iso value should be silently dropped.`,
         getPermissionMode: () => "default",
       };
 
-      const { toolResultsMessage } = await runTools(
-        [askProbeBlock] as never,
-        probeCtx,
-        {
-          permissionMode: "default",
-          permissionSettings: { mode: "default", allow: [], deny: [] },
-          sessionPermissionRules: { allow: [], deny: [] },
-          onPermissionRequest: probeOnPermissionRequest,
-          shouldAvoidPermissionPrompts: true,
-        },
-      );
+      const { toolResultsMessage } = await runTools([askProbeBlock] as never, probeCtx, {
+        permissionMode: "default",
+        permissionSettings: { mode: "default", allow: [], deny: [] },
+        sessionPermissionRules: { allow: [], deny: [] },
+        onPermissionRequest: probeOnPermissionRequest,
+        shouldAvoidPermissionPrompts: true,
+      });
 
       assert(
         probeOnPermissionRequestCalled === false,
@@ -1007,9 +1010,7 @@ Bad iso value should be silently dropped.`,
         is_error?: boolean;
         content?: unknown;
       }>;
-      const bashResult = blocks.find(
-        (b) => b?.type === "tool_result" && b?.is_error === true,
-      );
+      const bashResult = blocks.find((b) => b?.type === "tool_result" && b?.is_error === true);
       assert(
         bashResult !== undefined,
         "Write 'ask' under headless mode produces an is_error tool_result",
@@ -1065,19 +1066,14 @@ Bad iso value should be silently dropped.`,
   // up the engine.
   console.log("\n[12] notification subscribe signal + empty-text guard");
   {
-    const { pendingNotificationCount: countFn } = await import(
-      "../state/notificationStore.js"
-    );
+    const { pendingNotificationCount: countFn } = await import("../state/notificationStore.js");
     clearPendingNotifications();
     let signalCount = 0;
     const unsubscribe = subscribePendingNotifications(() => {
       signalCount += 1;
     });
     try {
-      assert(
-        countFn() === 0,
-        "fresh queue starts empty (precondition)",
-      );
+      assert(countFn() === 0, "fresh queue starts empty (precondition)");
       enqueuePendingNotification({
         mode: "task-notification",
         text: "<task-notification><status>completed</status></task-notification>",

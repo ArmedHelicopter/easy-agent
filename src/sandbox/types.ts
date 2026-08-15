@@ -76,5 +76,4 @@ export interface SandboxProfile {
 
 /** Reasons why the sandbox cannot run on the current host. */
 export type SandboxUnavailableReason =
-  | { kind: "platform"; platform: NodeJS.Platform }
-  | { kind: "missingBinary"; binary: string };
+  { kind: "platform"; platform: NodeJS.Platform } | { kind: "missingBinary"; binary: string };

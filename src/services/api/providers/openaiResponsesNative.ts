@@ -97,7 +97,8 @@ async function* parseOpenAIResponsesNative(
         const item = data.item as Record<string, unknown> | undefined;
         if (item?.type === "function_call") {
           const callId = (item.call_id as string) || (item.id as string) || "";
-          const outputIndex = typeof data.output_index === "number" ? data.output_index : activeFunctionCalls.size;
+          const outputIndex =
+            typeof data.output_index === "number" ? data.output_index : activeFunctionCalls.size;
           activeFunctionCalls.set(outputIndex, callId);
           lastFunctionCallId = callId;
           yield { type: "tool_call_start", id: callId, name: (item.name as string) || "" };
@@ -109,9 +110,15 @@ async function* parseOpenAIResponsesNative(
       }
       case "response.function_call_arguments.delta": {
         const outputIndex = typeof data.output_index === "number" ? data.output_index : undefined;
-        const callId = (outputIndex !== undefined ? activeFunctionCalls.get(outputIndex) : undefined) || lastFunctionCallId;
+        const callId =
+          (outputIndex !== undefined ? activeFunctionCalls.get(outputIndex) : undefined) ||
+          lastFunctionCallId;
         if (callId) {
-          yield { type: "tool_call_delta", id: callId, argumentsDelta: (data.delta as string) || "" };
+          yield {
+            type: "tool_call_delta",
+            id: callId,
+            argumentsDelta: (data.delta as string) || "",
+          };
         }
         break;
       }
@@ -139,9 +146,14 @@ async function* parseOpenAIResponsesNative(
           ...(usage
             ? {
                 usage: {
-                  input_tokens: typeof usage.input_tokens === "number" ? usage.input_tokens : undefined,
-                  output_tokens: typeof usage.output_tokens === "number" ? usage.output_tokens : undefined,
-                  reasoning_tokens: typeof details?.reasoning_tokens === "number" ? details.reasoning_tokens : undefined,
+                  input_tokens:
+                    typeof usage.input_tokens === "number" ? usage.input_tokens : undefined,
+                  output_tokens:
+                    typeof usage.output_tokens === "number" ? usage.output_tokens : undefined,
+                  reasoning_tokens:
+                    typeof details?.reasoning_tokens === "number"
+                      ? details.reasoning_tokens
+                      : undefined,
                 },
               }
             : {}),
@@ -218,7 +230,10 @@ export async function* assembleOpenAIResponses(
   let rawStopReason: string | undefined;
   const usage: Usage = { input_tokens: 0, output_tokens: 0 };
 
-  const finalizeToolInput = (block: ToolUseBlock | undefined, accumulated: string | undefined): void => {
+  const finalizeToolInput = (
+    block: ToolUseBlock | undefined,
+    accumulated: string | undefined,
+  ): void => {
     if (!block || !accumulated || accumulated.trim().length === 0) return;
     try {
       block.input = JSON.parse(accumulated);
@@ -260,7 +275,11 @@ export async function* assembleOpenAIResponses(
       }
       case "tool_call_start": {
         if (currentThinking) {
-          yield { type: "thinking_done", thinking: currentThinking.thinking, signature: currentThinking.signature };
+          yield {
+            type: "thinking_done",
+            thinking: currentThinking.thinking,
+            signature: currentThinking.signature,
+          };
           currentThinking = null;
         }
         currentText = null;
@@ -283,13 +302,19 @@ export async function* assembleOpenAIResponses(
       }
       case "message_end": {
         if (currentThinking) {
-          yield { type: "thinking_done", thinking: currentThinking.thinking, signature: currentThinking.signature };
+          yield {
+            type: "thinking_done",
+            thinking: currentThinking.thinking,
+            signature: currentThinking.signature,
+          };
           currentThinking = null;
         }
         rawStopReason = event.stop_reason;
         if (event.usage) {
-          if (typeof event.usage.input_tokens === "number") usage.input_tokens = event.usage.input_tokens;
-          if (typeof event.usage.output_tokens === "number") usage.output_tokens = event.usage.output_tokens;
+          if (typeof event.usage.input_tokens === "number")
+            usage.input_tokens = event.usage.input_tokens;
+          if (typeof event.usage.output_tokens === "number")
+            usage.output_tokens = event.usage.output_tokens;
         }
         break;
       }

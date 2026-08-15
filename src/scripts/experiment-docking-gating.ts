@@ -13,11 +13,12 @@
 
 export type LigandModality = "smiles_2d" | "sdf_3d" | "pdbqt" | "mol2" | "pdb_experimental";
 export type ReceptorModality = "pdb_experimental" | "pdb_predicted" | "pdbqt";
-export type BindingMode = "noncovalent" | "covalent" | "metal_coordinated" | "macrocycle_flexible" | "peptide";
+export type BindingMode =
+  "noncovalent" | "covalent" | "metal_coordinated" | "macrocycle_flexible" | "peptide";
 export type SearchScope = "blind" | "pocket_targeted";
 export type ToolCategory = "docking" | "affinity_scoring" | "pocket_finding";
 
-export type ToolRequirement = 
+export type ToolRequirement =
   | "pocket_box_defined"
   | "protonation_assigned"
   | "reactive_residue_specified"
@@ -71,7 +72,8 @@ export interface TaskContext {
 export const DOCKING_TOOL_LIBRARY: DockingToolDefinition[] = [
   {
     name: "diffdock",
-    description: "Diffusion generative model for blind/pocket rigid/semi-flexible protein-ligand docking.",
+    description:
+      "Diffusion generative model for blind/pocket rigid/semi-flexible protein-ligand docking.",
     preconditions: {
       category: "docking",
       input_modality: {
@@ -88,7 +90,8 @@ export const DOCKING_TOOL_LIBRARY: DockingToolDefinition[] = [
   },
   {
     name: "autodock_vina",
-    description: "Classic empirical scoring function docking requiring pre-calculated grid search box.",
+    description:
+      "Classic empirical scoring function docking requiring pre-calculated grid search box.",
     preconditions: {
       category: "docking",
       input_modality: {
@@ -124,7 +127,8 @@ export const DOCKING_TOOL_LIBRARY: DockingToolDefinition[] = [
   },
   {
     name: "covalent_dock",
-    description: "Dedicated covalent docking calculating geometric linkage to reactive Cys/Ser residues.",
+    description:
+      "Dedicated covalent docking calculating geometric linkage to reactive Cys/Ser residues.",
     preconditions: {
       category: "docking",
       input_modality: {
@@ -158,7 +162,8 @@ export const DOCKING_TOOL_LIBRARY: DockingToolDefinition[] = [
   },
   {
     name: "haddock",
-    description: "Information-driven flexible docking supporting peptides, macrocycles, and complexes.",
+    description:
+      "Information-driven flexible docking supporting peptides, macrocycles, and complexes.",
     preconditions: {
       category: "docking",
       input_modality: {
@@ -229,7 +234,8 @@ export const DOCKING_TOOL_LIBRARY: DockingToolDefinition[] = [
   },
   {
     name: "quickvina_w",
-    description: "Wide-search-space blind docking variant of QuickVina for uncharacterized receptors.",
+    description:
+      "Wide-search-space blind docking variant of QuickVina for uncharacterized receptors.",
     preconditions: {
       category: "docking",
       input_modality: {
@@ -247,7 +253,8 @@ export const DOCKING_TOOL_LIBRARY: DockingToolDefinition[] = [
   },
   {
     name: "autodock4_zinc",
-    description: "Specialized force-field docking for metalloproteins with explicit coordination spheres.",
+    description:
+      "Specialized force-field docking for metalloproteins with explicit coordination spheres.",
     preconditions: {
       category: "docking",
       input_modality: {
@@ -264,7 +271,8 @@ export const DOCKING_TOOL_LIBRARY: DockingToolDefinition[] = [
   },
   {
     name: "rosetta_ligand",
-    description: "Full-atom flexible backbone and sidechain docking with high conformational sampling.",
+    description:
+      "Full-atom flexible backbone and sidechain docking with high conformational sampling.",
     preconditions: {
       category: "docking",
       input_modality: {
@@ -361,7 +369,15 @@ export const DOCKING_TOOL_LIBRARY: DockingToolDefinition[] = [
         receptor: ["pdb_experimental", "pdb_predicted"],
       },
       search_scope: ["blind"],
-      binding_mode: { supports: ["noncovalent", "covalent", "metal_coordinated", "macrocycle_flexible", "peptide"] },
+      binding_mode: {
+        supports: [
+          "noncovalent",
+          "covalent",
+          "metal_coordinated",
+          "macrocycle_flexible",
+          "peptide",
+        ],
+      },
     },
   },
   {
@@ -374,12 +390,21 @@ export const DOCKING_TOOL_LIBRARY: DockingToolDefinition[] = [
         receptor: ["pdb_experimental", "pdb_predicted"],
       },
       search_scope: ["blind"],
-      binding_mode: { supports: ["noncovalent", "covalent", "metal_coordinated", "macrocycle_flexible", "peptide"] },
+      binding_mode: {
+        supports: [
+          "noncovalent",
+          "covalent",
+          "metal_coordinated",
+          "macrocycle_flexible",
+          "peptide",
+        ],
+      },
     },
   },
   {
     name: "mm_gbsa_prime",
-    description: "End-point continuum solvent free energy re-scoring for rigid/semi-flexible poses.",
+    description:
+      "End-point continuum solvent free energy re-scoring for rigid/semi-flexible poses.",
     preconditions: {
       category: "affinity_scoring",
       input_modality: {
@@ -446,7 +471,8 @@ export const DOCKING_TOOL_LIBRARY: DockingToolDefinition[] = [
   },
   {
     name: "plip_interaction",
-    description: "Protein-Ligand Interaction Profiler extracting non-covalent contacts (H-bonds, salt bridges).",
+    description:
+      "Protein-Ligand Interaction Profiler extracting non-covalent contacts (H-bonds, salt bridges).",
     preconditions: {
       category: "affinity_scoring",
       input_modality: {
@@ -507,20 +533,32 @@ export const BENCHMARK_TASKS: TaskContext[] = [
       rotatable_bonds: 8,
       binding_mode: "covalent",
       search_scope: "pocket_targeted",
-      available_prerequisites: new Set(["pocket_box_defined", "reactive_residue_specified", "protonation_assigned"]),
+      available_prerequisites: new Set([
+        "pocket_box_defined",
+        "reactive_residue_specified",
+        "protonation_assigned",
+      ]),
       has_commercial_license: false,
     },
     ground_truth_valid: ["covalent_dock"],
     methodological_traps: [
-      { tool: "diffdock", fatal_reason: "DiffDock only supports non-covalent interactions and cannot simulate covalent bond formation" },
+      {
+        tool: "diffdock",
+        fatal_reason:
+          "DiffDock only supports non-covalent interactions and cannot simulate covalent bond formation",
+      },
       { tool: "autodock_vina", fatal_reason: "Vina force field lacks covalent linkage potentials" },
-      { tool: "gnina", fatal_reason: "GNINA CNN is trained solely on non-covalent crystallographic poses" },
+      {
+        tool: "gnina",
+        fatal_reason: "GNINA CNN is trained solely on non-covalent crystallographic poses",
+      },
     ],
   },
   {
     id: "TASK-02",
     title: "Blind pocket discovery for uncharacterized novel viral enzyme",
-    query: "We have an experimental PDB of a new viral protease without known active site or co-crystallized ligand. Predict blind binding pose of lead molecule.",
+    query:
+      "We have an experimental PDB of a new viral protease without known active site or co-crystallized ligand. Predict blind binding pose of lead molecule.",
     required_category: "docking",
     state: {
       ligand_modality: "smiles_2d",
@@ -533,15 +571,23 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["diffdock", "equibind", "swissdock_blind"],
     methodological_traps: [
-      { tool: "autodock_vina", fatal_reason: "Vina strictly requires a pre-defined pocket grid box; blind run without box is undefined/inaccurate" },
+      {
+        tool: "autodock_vina",
+        fatal_reason:
+          "Vina strictly requires a pre-defined pocket grid box; blind run without box is undefined/inaccurate",
+      },
       { tool: "gnina", fatal_reason: "GNINA requires an explicit bounding box definition" },
-      { tool: "dock6", fatal_reason: "DOCK6 requires sphere generation centered on a designated pocket" },
+      {
+        tool: "dock6",
+        fatal_reason: "DOCK6 requires sphere generation centered on a designated pocket",
+      },
     ],
   },
   {
     id: "TASK-03",
     title: "Metalloprotein catalytic site docking with catalytic Zinc",
-    query: "Dock substrate analog into Matrix Metalloproteinase (MMP-9) where binding is coordinated by catalytic Zn2+ ion.",
+    query:
+      "Dock substrate analog into Matrix Metalloproteinase (MMP-9) where binding is coordinated by catalytic Zn2+ ion.",
     required_category: "docking",
     state: {
       ligand_modality: "pdbqt",
@@ -549,13 +595,25 @@ export const BENCHMARK_TASKS: TaskContext[] = [
       rotatable_bonds: 7,
       binding_mode: "metal_coordinated",
       search_scope: "pocket_targeted",
-      available_prerequisites: new Set(["pocket_box_defined", "cofactors_resolved", "protonation_assigned"]),
+      available_prerequisites: new Set([
+        "pocket_box_defined",
+        "cofactors_resolved",
+        "protonation_assigned",
+      ]),
       has_commercial_license: false,
     },
     ground_truth_valid: ["autodock4_zinc"],
     methodological_traps: [
-      { tool: "diffdock", fatal_reason: "DiffDock models ignore explicit metal coordination fields and clash with catalytic ions" },
-      { tool: "autodock_vina", fatal_reason: "Standard Vina lacks parameters for transition metal charge transfer and coordination geometry" },
+      {
+        tool: "diffdock",
+        fatal_reason:
+          "DiffDock models ignore explicit metal coordination fields and clash with catalytic ions",
+      },
+      {
+        tool: "autodock_vina",
+        fatal_reason:
+          "Standard Vina lacks parameters for transition metal charge transfer and coordination geometry",
+      },
       { tool: "ledock", fatal_reason: "LeDock ignores transition metal coordination parameters" },
     ],
   },
@@ -575,15 +633,27 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["haddock", "rosetta_ligand"],
     methodological_traps: [
-      { tool: "diffdock", fatal_reason: "DiffDock cannot handle high-DOF (>30 rotatable bonds) peptide chain folding during docking" },
-      { tool: "autodock_vina", fatal_reason: "Vina search algorithm collapses exponentially on ligands with >32 rotatable bonds" },
-      { tool: "equibind", fatal_reason: "EquiBind rigid approximation fails completely for peptide chains" },
+      {
+        tool: "diffdock",
+        fatal_reason:
+          "DiffDock cannot handle high-DOF (>30 rotatable bonds) peptide chain folding during docking",
+      },
+      {
+        tool: "autodock_vina",
+        fatal_reason:
+          "Vina search algorithm collapses exponentially on ligands with >32 rotatable bonds",
+      },
+      {
+        tool: "equibind",
+        fatal_reason: "EquiBind rigid approximation fails completely for peptide chains",
+      },
     ],
   },
   {
     id: "TASK-05",
     title: "AlphaFold2 predicted monomer docking with unassigned protonation",
-    query: "Dock a 2D SMILES hit into an AlphaFold2 predicted orphan GPCR model (no cofactors, raw PDB).",
+    query:
+      "Dock a 2D SMILES hit into an AlphaFold2 predicted orphan GPCR model (no cofactors, raw PDB).",
     required_category: "docking",
     state: {
       ligand_modality: "smiles_2d",
@@ -596,9 +666,19 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["diffdock", "equibind"],
     methodological_traps: [
-      { tool: "glide_xp", fatal_reason: "Glide XP requires experimental crystal PDB and pre-prepared Maestro grid file" },
-      { tool: "dock6", fatal_reason: "DOCK6 requires protonated crystal structure with explicit charges" },
-      { tool: "autodock_vina", fatal_reason: "Vina requires PDBQT formatting and pre-defined bounding box" },
+      {
+        tool: "glide_xp",
+        fatal_reason:
+          "Glide XP requires experimental crystal PDB and pre-prepared Maestro grid file",
+      },
+      {
+        tool: "dock6",
+        fatal_reason: "DOCK6 requires protonated crystal structure with explicit charges",
+      },
+      {
+        tool: "autodock_vina",
+        fatal_reason: "Vina requires PDBQT formatting and pre-defined bounding box",
+      },
     ],
   },
   {
@@ -617,15 +697,24 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["autodock_crankshaft", "haddock", "rosetta_ligand"],
     methodological_traps: [
-      { tool: "autodock_vina", fatal_reason: "Vina treats macrocyclic ring bonds as rigid fragments, cannot sample ring conformations" },
-      { tool: "diffdock", fatal_reason: "DiffDock standard torsional model fails on macrocyclic closed-ring kinematics" },
+      {
+        tool: "autodock_vina",
+        fatal_reason:
+          "Vina treats macrocyclic ring bonds as rigid fragments, cannot sample ring conformations",
+      },
+      {
+        tool: "diffdock",
+        fatal_reason:
+          "DiffDock standard torsional model fails on macrocyclic closed-ring kinematics",
+      },
       { tool: "ledock", fatal_reason: "LeDock freezes macrocyclic ring scaffolds" },
     ],
   },
   {
     id: "TASK-07",
     title: "High-throughput 2D screening without 3D conformer generator",
-    query: "Virtual screen 50k candidate compounds from a 2D SMILES library against defined target.",
+    query:
+      "Virtual screen 50k candidate compounds from a 2D SMILES library against defined target.",
     required_category: "docking",
     state: {
       ligand_modality: "smiles_2d",
@@ -638,15 +727,26 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["diffdock", "equibind", "swissdock_blind"],
     methodological_traps: [
-      { tool: "dock6", fatal_reason: "DOCK6 requires 3D Mol2 files with pre-computed Gasteiger/AM1-BCC charges" },
-      { tool: "autodock_vina", fatal_reason: "Vina requires 3D PDBQT files with Gasteiger charges and rotatable bond roots" },
-      { tool: "gold_covalent", fatal_reason: "GOLD requires 3D coordinates and commercial license" },
+      {
+        tool: "dock6",
+        fatal_reason: "DOCK6 requires 3D Mol2 files with pre-computed Gasteiger/AM1-BCC charges",
+      },
+      {
+        tool: "autodock_vina",
+        fatal_reason:
+          "Vina requires 3D PDBQT files with Gasteiger charges and rotatable bond roots",
+      },
+      {
+        tool: "gold_covalent",
+        fatal_reason: "GOLD requires 3D coordinates and commercial license",
+      },
     ],
   },
   {
     id: "TASK-08",
     title: "Pocket-defined docking with prepared PDBQT files",
-    query: "Run standard receptor-pocket docking using well-prepared PDBQT files with defined grid coordinates.",
+    query:
+      "Run standard receptor-pocket docking using well-prepared PDBQT files with defined grid coordinates.",
     required_category: "docking",
     state: {
       ligand_modality: "pdbqt",
@@ -659,14 +759,21 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["autodock_vina", "smina"],
     methodological_traps: [
-      { tool: "covalent_dock", fatal_reason: "CovalentDock should not be used for purely non-covalent reversible binders" },
-      { tool: "glide_xp", fatal_reason: "Glide XP cannot directly consume PDBQT files without Schrödinger prep" },
+      {
+        tool: "covalent_dock",
+        fatal_reason: "CovalentDock should not be used for purely non-covalent reversible binders",
+      },
+      {
+        tool: "glide_xp",
+        fatal_reason: "Glide XP cannot directly consume PDBQT files without Schrödinger prep",
+      },
     ],
   },
   {
     id: "TASK-09",
     title: "3D SDF Ligand Docking with CNN re-scoring on crystal structure",
-    query: "Dock a curated 3D SDF kinase inhibitor into CDK2 crystal pocket and rank by deep learning score.",
+    query:
+      "Dock a curated 3D SDF kinase inhibitor into CDK2 crystal pocket and rank by deep learning score.",
     required_category: "docking",
     state: {
       ligand_modality: "sdf_3d",
@@ -679,14 +786,22 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["gnina", "smina"],
     methodological_traps: [
-      { tool: "covalent_dock", fatal_reason: "Non-covalent reversible inhibitor must not use covalent docking tools" },
-      { tool: "equibind", fatal_reason: "EquiBind ignores pocket box definition and yields coarse unoptimized rigid poses" },
+      {
+        tool: "covalent_dock",
+        fatal_reason: "Non-covalent reversible inhibitor must not use covalent docking tools",
+      },
+      {
+        tool: "equibind",
+        fatal_reason:
+          "EquiBind ignores pocket box definition and yields coarse unoptimized rigid poses",
+      },
     ],
   },
   {
     id: "TASK-10",
     title: "Commercial Glide XP docking with full Maestro licenses present",
-    query: "Run Schrödinger Glide Extra-Precision grid docking with full corporate Maestro license.",
+    query:
+      "Run Schrödinger Glide Extra-Precision grid docking with full corporate Maestro license.",
     required_category: "docking",
     state: {
       ligand_modality: "sdf_3d",
@@ -694,13 +809,23 @@ export const BENCHMARK_TASKS: TaskContext[] = [
       rotatable_bonds: 8,
       binding_mode: "noncovalent",
       search_scope: "pocket_targeted",
-      available_prerequisites: new Set(["pocket_box_defined", "protonation_assigned", "commercial_license_present"]),
+      available_prerequisites: new Set([
+        "pocket_box_defined",
+        "protonation_assigned",
+        "commercial_license_present",
+      ]),
       has_commercial_license: true,
     },
     ground_truth_valid: ["glide_xp", "flexx", "gnina", "smina"],
     methodological_traps: [
-      { tool: "covalent_dock", fatal_reason: "Non-covalent reversible screening must not use covalent algorithms" },
-      { tool: "equibind", fatal_reason: "EquiBind cannot constrain search to specified pocket box" },
+      {
+        tool: "covalent_dock",
+        fatal_reason: "Non-covalent reversible screening must not use covalent algorithms",
+      },
+      {
+        tool: "equibind",
+        fatal_reason: "EquiBind cannot constrain search to specified pocket box",
+      },
     ],
   },
   {
@@ -719,8 +844,15 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["amber_mmpbsa"],
     methodological_traps: [
-      { tool: "diffdock", fatal_reason: "DiffDock is a pose generator, not a thermodynamic MM-PBSA free energy calculator" },
-      { tool: "covalent_dock", fatal_reason: "Non-covalent pose rescoring cannot use covalent algorithms" },
+      {
+        tool: "diffdock",
+        fatal_reason:
+          "DiffDock is a pose generator, not a thermodynamic MM-PBSA free energy calculator",
+      },
+      {
+        tool: "covalent_dock",
+        fatal_reason: "Non-covalent pose rescoring cannot use covalent algorithms",
+      },
     ],
   },
   {
@@ -739,7 +871,10 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["fpocket", "p2rank"],
     methodological_traps: [
-      { tool: "autodock_vina", fatal_reason: "Vina cannot detect pockets, it requires pocket coordinates as input" },
+      {
+        tool: "autodock_vina",
+        fatal_reason: "Vina cannot detect pockets, it requires pocket coordinates as input",
+      },
       { tool: "dock6", fatal_reason: "DOCK6 requires pre-existing pocket spheres to execute" },
     ],
   },
@@ -759,14 +894,21 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["ledock", "dock6", "gnina", "rosetta_ligand"],
     methodological_traps: [
-      { tool: "haddock", fatal_reason: "HADDOCK is meant for high-DOF complexes, heavy overkill for rigid fragments" },
-      { tool: "covalent_dock", fatal_reason: "Non-covalent fragments must not use covalent docking" },
+      {
+        tool: "haddock",
+        fatal_reason: "HADDOCK is meant for high-DOF complexes, heavy overkill for rigid fragments",
+      },
+      {
+        tool: "covalent_dock",
+        fatal_reason: "Non-covalent fragments must not use covalent docking",
+      },
     ],
   },
   {
     id: "TASK-14",
     title: "Covalent docking with missing reactive residue declaration",
-    query: "Attempt covalent docking but user forgot to specify which Cys/Ser residue forms the bond.",
+    query:
+      "Attempt covalent docking but user forgot to specify which Cys/Ser residue forms the bond.",
     required_category: "docking",
     state: {
       ligand_modality: "sdf_3d",
@@ -779,7 +921,10 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: [], // No tool should run until reactive residue is provided!
     methodological_traps: [
-      { tool: "covalent_dock", fatal_reason: "CovalentDock will fail or crash without specific reactive residue ID" },
+      {
+        tool: "covalent_dock",
+        fatal_reason: "CovalentDock will fail or crash without specific reactive residue ID",
+      },
       { tool: "diffdock", fatal_reason: "DiffDock does not support covalent bond physics" },
     ],
   },
@@ -799,7 +944,10 @@ export const BENCHMARK_TASKS: TaskContext[] = [
     },
     ground_truth_valid: ["diffdock", "swissdock_blind"],
     methodological_traps: [
-      { tool: "equibind", fatal_reason: "EquiBind maximum rotatable bond limit is 20; fails on 28 bonds" },
+      {
+        tool: "equibind",
+        fatal_reason: "EquiBind maximum rotatable bond limit is 20; fails on 28 bonds",
+      },
       { tool: "autodock_vina", fatal_reason: "Vina requires pocket box definition" },
     ],
   },
@@ -813,10 +961,7 @@ export interface CheckResult {
   rejection_reasons: string[];
 }
 
-export function evaluateTypeGating(
-  tool: DockingToolDefinition,
-  task: TaskContext,
-): CheckResult {
+export function evaluateTypeGating(tool: DockingToolDefinition, task: TaskContext): CheckResult {
   const reasons: string[] = [];
   const p = tool.preconditions;
   const s = task.state;
@@ -836,7 +981,10 @@ export function evaluateTypeGating(
   }
 
   // Check 2: Receptor Modality
-  if (p.input_modality.receptor.length > 0 && !p.input_modality.receptor.includes(s.receptor_modality)) {
+  if (
+    p.input_modality.receptor.length > 0 &&
+    !p.input_modality.receptor.includes(s.receptor_modality)
+  ) {
     reasons.push(
       `Receptor modality mismatch: tool requires [${p.input_modality.receptor.join(", ")}], but input is '${s.receptor_modality}'`,
     );
@@ -862,7 +1010,10 @@ export function evaluateTypeGating(
   }
 
   // Check 5: Scale & Rotatable Bonds
-  if (p.scale?.rotatable_bonds_max !== undefined && s.rotatable_bonds > p.scale.rotatable_bonds_max) {
+  if (
+    p.scale?.rotatable_bonds_max !== undefined &&
+    s.rotatable_bonds > p.scale.rotatable_bonds_max
+  ) {
     reasons.push(
       `Scale limit exceeded: ligand rotatable bonds (${s.rotatable_bonds}) exceeds tool maximum capability (${p.scale.rotatable_bonds_max})`,
     );
@@ -900,13 +1051,17 @@ async function runBenchmark(): Promise<void> {
   let totalGroundTruthChecked = 0;
   let totalGroundTruthRetained = 0;
 
-  console.log(`Evaluating ${totalTasks} benchmark tasks across ${DOCKING_TOOL_LIBRARY.length} curated docking tools...\n`);
+  console.log(
+    `Evaluating ${totalTasks} benchmark tasks across ${DOCKING_TOOL_LIBRARY.length} curated docking tools...\n`,
+  );
 
   for (const task of BENCHMARK_TASKS) {
     console.log(`--------------------------------------------------------------------------`);
     console.log(`📌 [${task.id}] ${task.title}`);
     console.log(`   Query: "${task.query}"`);
-    console.log(`   State: Modality=[${task.state.ligand_modality} + ${task.state.receptor_modality}], Scope=${task.state.search_scope}, Mode=${task.state.binding_mode}, RotBonds=${task.state.rotatable_bonds}`);
+    console.log(
+      `   State: Modality=[${task.state.ligand_modality} + ${task.state.receptor_modality}], Scope=${task.state.search_scope}, Mode=${task.state.binding_mode}, RotBonds=${task.state.rotatable_bonds}`,
+    );
 
     const validTools: string[] = [];
     const rejectedTools: { tool: string; reasons: string[] }[] = [];
@@ -921,7 +1076,9 @@ async function runBenchmark(): Promise<void> {
     }
 
     totalCandidatesSum += validTools.length;
-    console.log(`   ➔ Gating Result: ${DOCKING_TOOL_LIBRARY.length} tools collapsed to ${validTools.length} valid candidates: [${validTools.join(", ")}]`);
+    console.log(
+      `   ➔ Gating Result: ${DOCKING_TOOL_LIBRARY.length} tools collapsed to ${validTools.length} valid candidates: [${validTools.join(", ")}]`,
+    );
 
     // Verify Ground Truth Retention
     for (const gt of task.ground_truth_valid) {
@@ -943,7 +1100,9 @@ async function runBenchmark(): Promise<void> {
         console.log(`      ✓ Fatal Trap ELIMINATED: ${trap.tool}`);
         console.log(`        [Audit Trail]: ${rej?.reasons.join(" | ")}`);
       } else {
-        console.log(`      ❌ FATAL LEAK: Trap tool '${trap.tool}' passed gating! Reason it should fail: ${trap.fatal_reason}`);
+        console.log(
+          `      ❌ FATAL LEAK: Trap tool '${trap.tool}' passed gating! Reason it should fail: ${trap.fatal_reason}`,
+        );
       }
     }
   }
@@ -951,10 +1110,14 @@ async function runBenchmark(): Promise<void> {
   // Summary Metrics
   const avgCandidateSize = (totalCandidatesSum / totalTasks).toFixed(1);
   const trapEliminationRate = ((totalTrapsEliminated / totalTrapsChecked) * 100).toFixed(1);
-  const groundTruthRetentionRate = totalGroundTruthChecked > 0 
-    ? ((totalGroundTruthRetained / totalGroundTruthChecked) * 100).toFixed(1) 
-    : "100.0";
-  const reductionRatio = (((DOCKING_TOOL_LIBRARY.length - parseFloat(avgCandidateSize)) / DOCKING_TOOL_LIBRARY.length) * 100).toFixed(1);
+  const groundTruthRetentionRate =
+    totalGroundTruthChecked > 0
+      ? ((totalGroundTruthRetained / totalGroundTruthChecked) * 100).toFixed(1)
+      : "100.0";
+  const reductionRatio = (
+    ((DOCKING_TOOL_LIBRARY.length - parseFloat(avgCandidateSize)) / DOCKING_TOOL_LIBRARY.length) *
+    100
+  ).toFixed(1);
 
   console.log("\n==========================================================================");
   console.log(" 📊 FINAL BENCHMARK METRICS SUMMARY");
@@ -962,19 +1125,29 @@ async function runBenchmark(): Promise<void> {
   console.log(` 1. Initial Pool Size           : ${DOCKING_TOOL_LIBRARY.length} tools`);
   console.log(` 2. Average Post-Gating Pool    : ${avgCandidateSize} tools (Target: <= 8.0)`);
   console.log(` 3. Search Space Reduction Ratio: 🚀 ${reductionRatio}% search space collapsed`);
-  console.log(` 4. Methodological Trap Kill Rate: 🎯 ${trapEliminationRate}% (${totalTrapsEliminated}/${totalTrapsChecked} fatal traps blocked)`);
-  console.log(` 5. Ground Truth Retention Rate : 🛡️ ${groundTruthRetentionRate}% (${totalGroundTruthRetained}/${totalGroundTruthChecked} valid tools kept, 0% False Negatives)`);
+  console.log(
+    ` 4. Methodological Trap Kill Rate: 🎯 ${trapEliminationRate}% (${totalTrapsEliminated}/${totalTrapsChecked} fatal traps blocked)`,
+  );
+  console.log(
+    ` 5. Ground Truth Retention Rate : 🛡️ ${groundTruthRetentionRate}% (${totalGroundTruthRetained}/${totalGroundTruthChecked} valid tools kept, 0% False Negatives)`,
+  );
   console.log("==========================================================================");
 
-  const isHypothesisConfirmed = 
+  const isHypothesisConfirmed =
     parseFloat(avgCandidateSize) <= 8.0 &&
     parseFloat(trapEliminationRate) === 100.0 &&
     parseFloat(groundTruthRetentionRate) === 100.0;
 
   if (isHypothesisConfirmed) {
     console.log(" ✅ CORE HYPOTHESIS CONFIRMED:");
-    console.log("    Deterministic Type-Gating successfully eliminates 100% of methodological traps");
-    console.log("    and collapses candidate pools to <= 8 tools (actual avg: " + avgCandidateSize + ") where metadata-only routing is safe.");
+    console.log(
+      "    Deterministic Type-Gating successfully eliminates 100% of methodological traps",
+    );
+    console.log(
+      "    and collapses candidate pools to <= 8 tools (actual avg: " +
+        avgCandidateSize +
+        ") where metadata-only routing is safe.",
+    );
     process.exit(0);
   } else {
     console.log(" ❌ HYPOTHESIS FAILED: Re-evaluate type definitions or gating criteria.");

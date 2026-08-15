@@ -11,7 +11,18 @@ import * as path from "node:path";
 import type { ArtifactDescriptor } from "../skills/types/scientificTypes.js";
 
 const METAL_ION_SET = new Set([
-  "ZN", "MG", "MN", "FE", "CA", "CU", "NI", "CO", "CD", "HG", "NA", "K"
+  "ZN",
+  "MG",
+  "MN",
+  "FE",
+  "CA",
+  "CU",
+  "NI",
+  "CO",
+  "CD",
+  "HG",
+  "NA",
+  "K",
 ]);
 
 export async function inspectScientificFile(
@@ -68,7 +79,11 @@ function parsePdbContent(
 
     if (record === "HEADER" || record === "TITLE" || record === "REMARK") {
       const upper = line.toUpperCase();
-      if (upper.includes("ALPHAFOLD") || upper.includes("ESMFOLD") || upper.includes("PREDICTED MODEL")) {
+      if (
+        upper.includes("ALPHAFOLD") ||
+        upper.includes("ESMFOLD") ||
+        upper.includes("PREDICTED MODEL")
+      ) {
         isAlphaFold = true;
       }
       if (line.includes("REMARK   2 RESOLUTION.")) {
@@ -95,7 +110,6 @@ function parsePdbContent(
         }
       }
     }
-
   }
 
   const provenance = isAlphaFold ? "predicted" : "experimental";
@@ -131,11 +145,7 @@ function parsePdbContent(
   };
 }
 
-function parseSdfContent(
-  content: string,
-  filePath: string,
-  id: string,
-): ArtifactDescriptor {
+function parseSdfContent(content: string, filePath: string, id: string): ArtifactDescriptor {
   const lines = content.split(/\r?\n/);
   let atomCount = 0;
   let is3D = false;
@@ -250,11 +260,7 @@ function parsePdbqtContent(
   };
 }
 
-function parseSmilesContent(
-  content: string,
-  filePath: string,
-  id: string,
-): ArtifactDescriptor {
+function parseSmilesContent(content: string, filePath: string, id: string): ArtifactDescriptor {
   const firstLine = content.trim().split(/\r?\n/)[0] ?? "";
   const smiles = firstLine.split(/\s+/)[0] ?? "";
 
@@ -282,11 +288,7 @@ function parseSmilesContent(
   };
 }
 
-function parseMol2Content(
-  content: string,
-  filePath: string,
-  id: string,
-): ArtifactDescriptor {
+function parseMol2Content(content: string, filePath: string, id: string): ArtifactDescriptor {
   const lines = content.split(/\r?\n/);
   let atomCount = 0;
   let rotatableBonds = 0;

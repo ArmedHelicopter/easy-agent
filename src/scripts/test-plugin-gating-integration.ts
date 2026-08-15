@@ -45,7 +45,9 @@ async function main(): Promise<void> {
   const loadDuration = (performance.now() - t0).toFixed(2);
 
   console.log(`  ➔ Plugin loaded in ${loadDuration}ms`);
-  console.log(`  ➔ Discovered ${loadedPlugin.skills.length} skills, ${loadedPlugin.agents.length} expert agents`);
+  console.log(
+    `  ➔ Discovered ${loadedPlugin.skills.length} skills, ${loadedPlugin.agents.length} expert agents`,
+  );
 
   assert(loadedPlugin.errors.length === 0, "Plugin loaded without manifest or path errors");
   assert(loadedPlugin.manifest.name === "bioclaw-core", "Manifest name is 'bioclaw-core'");
@@ -112,9 +114,18 @@ async function main(): Promise<void> {
   console.log(`  ➔ Gating evaluated in ${gatingDuration}ms`);
   console.log(`  ➔ Active Tools in Prompt: [${activeToolNames.join(", ")}]`);
 
-  assert(activeToolNames.some((n) => n.includes("diffdock")), "DiffDock allowed for 2D blind docking");
-  assert(activeToolNames.some((n) => n.includes("rdkit-ligand-prep")), "RDKit prep allowed for 2D SMILES");
-  assert(!activeToolNames.some((n) => n.includes("autodock-vina")), "Vina blocked on 2D SMILES (needs PDBQT & pocket)");
+  assert(
+    activeToolNames.some((n) => n.includes("diffdock")),
+    "DiffDock allowed for 2D blind docking",
+  );
+  assert(
+    activeToolNames.some((n) => n.includes("rdkit-ligand-prep")),
+    "RDKit prep allowed for 2D SMILES",
+  );
+  assert(
+    !activeToolNames.some((n) => n.includes("autodock-vina")),
+    "Vina blocked on 2D SMILES (needs PDBQT & pocket)",
+  );
 
   // ─── Step 4: Verify Audit Channel Provenance Tracking ─────────────────
   console.log("\n[4] Inspecting Audit Channel for Plugin Provenance...");
@@ -125,7 +136,8 @@ async function main(): Promise<void> {
   assert(vinaAudit !== undefined, "Vina rejection record exists in audit channel");
   assert(vinaAudit?.pluginId === pluginId, "Audit record correctly identifies source pluginId");
   assert(
-    vinaAudit?.rejectionReasons.some((r) => r.includes("pdbqt") || r.includes("pocket_defined")) === true,
+    vinaAudit?.rejectionReasons.some((r) => r.includes("pdbqt") || r.includes("pocket_defined")) ===
+      true,
     "Audit record details causal format & state missing reasons",
   );
 
@@ -136,12 +148,15 @@ async function main(): Promise<void> {
     sessionId: "integration-session",
   };
 
-  const searchRes = await skillSearchTool.call(
-    { query: "docking", showGated: true },
-    mockContext,
-  );
+  const searchRes = await skillSearchTool.call({ query: "docking", showGated: true }, mockContext);
   const searchOutput = toolResultText(searchRes.content);
-  console.log("  SkillSearch Output:\n" + searchOutput.split("\n").map((l) => "    " + l).join("\n"));
+  console.log(
+    "  SkillSearch Output:\n" +
+      searchOutput
+        .split("\n")
+        .map((l) => "    " + l)
+        .join("\n"),
+  );
 
   assert(
     searchOutput.includes(`[Plugin: ${pluginId}]`),

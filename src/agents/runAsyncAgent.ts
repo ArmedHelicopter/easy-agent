@@ -30,19 +30,9 @@ import {
   updateAsyncAgentProgress,
   type AsyncAgentEntry,
 } from "../state/asyncAgentStore.js";
-import {
-  enqueuePendingNotification,
-  formatTaskNotification,
-} from "../state/notificationStore.js";
-import {
-  appendTaskOutput,
-  previewToolResult,
-} from "../utils/taskOutput.js";
-import {
-  hasWorktreeChanges,
-  removeAgentWorktree,
-  type WorktreeInfo,
-} from "../utils/worktree.js";
+import { enqueuePendingNotification, formatTaskNotification } from "../state/notificationStore.js";
+import { appendTaskOutput, previewToolResult } from "../utils/taskOutput.js";
+import { hasWorktreeChanges, removeAgentWorktree, type WorktreeInfo } from "../utils/worktree.js";
 import type { Tool, ToolContext } from "../tools/Tool.js";
 import type {
   PermissionDecision,
@@ -113,9 +103,7 @@ async function cleanupWorktreeIfNeeded(
   return {};
 }
 
-export async function runAsyncAgentLifecycle(
-  params: RunAsyncAgentLifecycleParams,
-): Promise<void> {
+export async function runAsyncAgentLifecycle(params: RunAsyncAgentLifecycleParams): Promise<void> {
   const { entry } = params;
   const startTime = Date.now();
 
@@ -139,9 +127,7 @@ export async function runAsyncAgentLifecycle(
       ...(params.sessionPermissionRules
         ? { sessionPermissionRules: params.sessionPermissionRules }
         : {}),
-      ...(params.onPermissionRequest
-        ? { onPermissionRequest: params.onPermissionRequest }
-        : {}),
+      ...(params.onPermissionRequest ? { onPermissionRequest: params.onPermissionRequest } : {}),
       // Headless mode for backgrounded sub-agents (source-aligned).
       // The agentic loop honours this by short-circuiting any "ask"
       // permission decision into an auto-deny with workaround
@@ -157,9 +143,7 @@ export async function runAsyncAgentLifecycle(
       abortSignal: entry.abortController.signal,
       // Stage 20: route the worktree path into the sub-agent's tool
       // context if isolation is on.
-      ...(params.worktreeInfo
-        ? { cwdOverride: params.worktreeInfo.worktreePath }
-        : {}),
+      ...(params.worktreeInfo ? { cwdOverride: params.worktreeInfo.worktreePath } : {}),
       // Pin the sub-session-id to the public agentId so on-disk
       // transcripts and TodoWrite scopes are addressable by the same
       // string the model gets back in `async_launched`.
@@ -167,9 +151,7 @@ export async function runAsyncAgentLifecycle(
       // Stage 21: forward teammate identity so SendMessage's `from`
       // resolves correctly inside this sub-agent, and so the pre-loop
       // mailbox drain in runChildAgent picks up any pending messages.
-      ...(params.teammateIdentity
-        ? { teammateIdentity: params.teammateIdentity }
-        : {}),
+      ...(params.teammateIdentity ? { teammateIdentity: params.teammateIdentity } : {}),
 
       onProgress: (event) => {
         // Mirror progress to BOTH the JSONL output file (for the parent's
@@ -252,8 +234,7 @@ export async function runAsyncAgentLifecycle(
     // Killed sub-agents have reason: "aborted" and surface a slightly
     // different status in the notification so the parent doesn't
     // mistake an ESC'd run for a successful completion.
-    const status: "completed" | "killed" =
-      result.reason === "aborted" ? "killed" : "completed";
+    const status: "completed" | "killed" = result.reason === "aborted" ? "killed" : "completed";
 
     enqueuePendingNotification({
       mode: "task-notification",

@@ -21,9 +21,7 @@ import * as fs from "node:fs/promises";
 
 const target = process.argv[2];
 if (!target) {
-  process.stderr.write(
-    "usage: npx tsx src/scripts/verify-plugin-compat.ts <git-url|local-path>\n",
-  );
+  process.stderr.write("usage: npx tsx src/scripts/verify-plugin-compat.ts <git-url|local-path>\n");
   process.exit(2);
 }
 
@@ -99,13 +97,21 @@ async function main(): Promise<void> {
         `commands=${l.commands.length} styles=${l.outputStyles.length} ` +
         `hooks=${l.hooks.length} mcp=${l.mcpServers.length}`;
       const total =
-        l.skills.length + l.agents.length + l.commands.length +
-        l.outputStyles.length + l.hooks.length + l.mcpServers.length;
+        l.skills.length +
+        l.agents.length +
+        l.commands.length +
+        l.outputStyles.length +
+        l.hooks.length +
+        l.mcpServers.length;
       if (total === 0) {
         failures++;
-        process.stdout.write(`  ${RED}✗${OFF} ${id} installed but contributed NOTHING (${counts})\n`);
+        process.stdout.write(
+          `  ${RED}✗${OFF} ${id} installed but contributed NOTHING (${counts})\n`,
+        );
       } else {
-        process.stdout.write(`  ${GREEN}✓${OFF} ${id} v${result.record.version}  ${DIM}${counts}${OFF}\n`);
+        process.stdout.write(
+          `  ${GREEN}✓${OFF} ${id} v${result.record.version}  ${DIM}${counts}${OFF}\n`,
+        );
       }
       for (const s of l.skills) process.stdout.write(`      skill    ${s.name}\n`);
       for (const a of l.agents) process.stdout.write(`      agent    ${a.agentType}\n`);
@@ -141,11 +147,15 @@ async function main(): Promise<void> {
         resolvedSkills++;
       } else {
         failures++;
-        process.stdout.write(`  ${RED}✗${OFF} skill ${s.name} missing from registry after reload\n`);
+        process.stdout.write(
+          `  ${RED}✗${OFF} skill ${s.name} missing from registry after reload\n`,
+        );
       }
     }
   }
-  process.stdout.write(`  ${GREEN}✓${OFF} ${resolvedSkills} plugin skill(s) resolvable by namespaced name\n`);
+  process.stdout.write(
+    `  ${GREEN}✓${OFF} ${resolvedSkills} plugin skill(s) resolvable by namespaced name\n`,
+  );
 
   if (installedIds.length > 0 && res.plugins.length !== installedIds.length) {
     failures++;
@@ -161,7 +171,8 @@ async function main(): Promise<void> {
   await fs.rm(cwd, { recursive: true, force: true }).catch(() => {});
   await fs.rm(SANDBOX_HOME, { recursive: true, force: true }).catch(() => {});
 
-  const verdict = failures === 0 ? `${GREEN}COMPATIBLE${OFF}` : `${RED}${failures} problem(s)${OFF}`;
+  const verdict =
+    failures === 0 ? `${GREEN}COMPATIBLE${OFF}` : `${RED}${failures} problem(s)${OFF}`;
   process.stdout.write(`\n${BOLD}Result: ${verdict}${OFF}\n`);
   process.exit(failures === 0 ? 0 : 1);
 }

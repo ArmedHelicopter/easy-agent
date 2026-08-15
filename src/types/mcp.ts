@@ -54,10 +54,7 @@ export interface McpSSEServerConfig {
   headers?: Record<string, string>;
 }
 
-export type McpServerConfig =
-  | McpStdioServerConfig
-  | McpHTTPServerConfig
-  | McpSSEServerConfig;
+export type McpServerConfig = McpStdioServerConfig | McpHTTPServerConfig | McpSSEServerConfig;
 
 /** Top-level config shape inside settings.json. */
 export interface McpJsonConfig {
@@ -108,7 +105,4 @@ export interface PendingMcpServer {
 }
 
 export type McpServerConnection =
-  | ConnectedMcpServer
-  | FailedMcpServer
-  | DisabledMcpServer
-  | PendingMcpServer;
+  ConnectedMcpServer | FailedMcpServer | DisabledMcpServer | PendingMcpServer;

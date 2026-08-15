@@ -131,7 +131,10 @@ export function useTextInput(options: UseTextInputOptions = {}) {
         apply((s) =>
           s.cursor === 0
             ? s
-            : { value: s.value.slice(0, s.cursor - 1) + s.value.slice(s.cursor), cursor: s.cursor - 1 },
+            : {
+                value: s.value.slice(0, s.cursor - 1) + s.value.slice(s.cursor),
+                cursor: s.cursor - 1,
+              },
         );
         return true;
       }
@@ -147,7 +150,10 @@ export function useTextInput(options: UseTextInputOptions = {}) {
       if (key.ctrl && input === "u") {
         apply((s) => {
           const { lineStart } = lineBounds(s.value, s.cursor);
-          return { value: s.value.slice(0, lineStart) + s.value.slice(s.cursor), cursor: lineStart };
+          return {
+            value: s.value.slice(0, lineStart) + s.value.slice(s.cursor),
+            cursor: lineStart,
+          };
         });
         return true;
       }

@@ -33,10 +33,7 @@ import {
 } from "../services/mcp/mcpStringUtils.js";
 import { normalizeNameForMCP } from "../services/mcp/normalization.js";
 import { loadMcpConfigs } from "../services/mcp/config.js";
-import {
-  bootstrapMcp,
-  reconnectMcpServer,
-} from "../services/mcp/bootstrap.js";
+import { bootstrapMcp, reconnectMcpServer } from "../services/mcp/bootstrap.js";
 import { getMcpRegistry, getMcpRegistryEntry, clearMcpRegistry } from "../services/mcp/registry.js";
 import { _resetMcpClientForTesting } from "../services/mcp/client.js";
 import { registerMcpTools, findToolByName, getAllTools } from "../tools/index.js";
@@ -114,7 +111,8 @@ async function testConfigValidation() {
   );
   const result = await loadMcpConfigs(tmp);
   const good = result.servers["good-stdio"];
-  if (good && good.type !== "http" && good.type !== "sse" && good.command === "echo") pass("good-stdio validated");
+  if (good && good.type !== "http" && good.type !== "sse" && good.command === "echo")
+    pass("good-stdio validated");
   else fail("good-stdio missing");
 
   const http = result.servers["good-http"];
@@ -220,7 +218,8 @@ async function testEndToEnd(): Promise<void> {
   );
 
   const result = await bootstrapMcp(tmpCwd);
-  if (result.connections.length === 2) pass(`bootstrap returned ${result.connections.length} connections`);
+  if (result.connections.length === 2)
+    pass(`bootstrap returned ${result.connections.length} connections`);
   else fail(`expected 2 connections, got ${result.connections.length}`);
 
   const inline = result.connections.find((c) => c.name === "inline");
@@ -228,7 +227,8 @@ async function testEndToEnd(): Promise<void> {
   else fail(`inline should be connected, got ${inline?.type}`);
 
   const missing = result.connections.find((c) => c.name === "missing-cmd");
-  if (missing?.type === "failed") pass(`missing-cmd correctly marked failed (${missing.error.slice(0, 60)}...)`);
+  if (missing?.type === "failed")
+    pass(`missing-cmd correctly marked failed (${missing.error.slice(0, 60)}...)`);
   else fail(`missing-cmd should be failed, got ${missing?.type}`);
 
   if (result.toolCount === 1) pass(`discovered ${result.toolCount} tool`);
@@ -315,7 +315,10 @@ async function testNonBlockingBootstrap(): Promise<void> {
   while (Date.now() < pollDeadline) {
     await new Promise((r) => setImmediate(r));
     const entry = getMcpRegistryEntry("inline");
-    if (entry?.connection.type === "pending") { pendingSeen = true; break; }
+    if (entry?.connection.type === "pending") {
+      pendingSeen = true;
+      break;
+    }
     if (entry?.connection.type === "connected") break; // missed the window
   }
   if (pendingSeen) pass("registry seeded with 'pending' before connect resolves");
@@ -346,12 +349,10 @@ async function testHttpTransport(): Promise<void> {
   // doesn't pay for it. This is the same SDK Easy Agent depends on, so the
   // resolution is local/no-network.
   const { Server } = await import("@modelcontextprotocol/sdk/server/index.js");
-  const { StreamableHTTPServerTransport } = await import(
-    "@modelcontextprotocol/sdk/server/streamableHttp.js"
-  );
-  const { CallToolRequestSchema, ListToolsRequestSchema } = await import(
-    "@modelcontextprotocol/sdk/types.js"
-  );
+  const { StreamableHTTPServerTransport } =
+    await import("@modelcontextprotocol/sdk/server/streamableHttp.js");
+  const { CallToolRequestSchema, ListToolsRequestSchema } =
+    await import("@modelcontextprotocol/sdk/types.js");
   const http = await import("node:http");
 
   const REQUIRED_TOKEN = "Bearer test-secret-123";
@@ -396,9 +397,12 @@ async function testHttpTransport(): Promise<void> {
 
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined, // stateless
-      enableJsonResponse: true,      // simple JSON, no SSE upgrade
+      enableJsonResponse: true, // simple JSON, no SSE upgrade
     });
-    res.on("close", () => { void transport.close(); void server.close(); });
+    res.on("close", () => {
+      void transport.close();
+      void server.close();
+    });
     await server.connect(transport);
     await transport.handleRequest(req, res);
   });
@@ -424,7 +428,8 @@ async function testHttpTransport(): Promise<void> {
   if (ok?.type === "connected") pass("HTTP server connected with bearer token");
   else fail(`HTTP server should be connected, got ${ok?.type}: ${(ok as any)?.error ?? ""}`);
 
-  if (seenAuthHeaders.includes(REQUIRED_TOKEN)) pass("server received Authorization header from client");
+  if (seenAuthHeaders.includes(REQUIRED_TOKEN))
+    pass("server received Authorization header from client");
   else fail(`server never saw Authorization header: ${JSON.stringify(seenAuthHeaders)}`);
 
   if (result.toolCount === 1) pass(`HTTP discovered ${result.toolCount} tool`);
@@ -437,7 +442,8 @@ async function testHttpTransport(): Promise<void> {
 
   if (tool) {
     const callRes = await tool.call({ message: "world" }, ctx);
-    if (!callRes.isError && callRes.content === "pong:world") pass("tools/call roundtripped over HTTP");
+    if (!callRes.isError && callRes.content === "pong:world")
+      pass("tools/call roundtripped over HTTP");
     else fail(`tools/call returned ${JSON.stringify(callRes)}`);
   }
 

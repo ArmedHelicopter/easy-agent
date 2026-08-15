@@ -218,7 +218,12 @@ check('"manual" → "Conversation compacted" title', () => {
 console.log("=== apiRetryNotice ===");
 
 check("formats delay in seconds + attempt/maxRetries", () => {
-  const n = apiRetryNotice({ delayMs: 2500, message: "429 rate limited", attempt: 2, maxRetries: 5 });
+  const n = apiRetryNotice({
+    delayMs: 2500,
+    message: "429 rate limited",
+    attempt: 2,
+    maxRetries: 5,
+  });
   assert.equal(n.tone, "info");
   assert.equal(n.title, "Retrying request");
   assert.equal(n.body, "429 rate limited\nRetrying in 2.5s… (attempt 2/5).");

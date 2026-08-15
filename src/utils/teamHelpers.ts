@@ -147,9 +147,7 @@ export function readTeamFile(teamName: string): TeamFile | null {
 }
 
 /** Async read — same semantics as readTeamFile. */
-export async function readTeamFileAsync(
-  teamName: string,
-): Promise<TeamFile | null> {
+export async function readTeamFileAsync(teamName: string): Promise<TeamFile | null> {
   try {
     const content = await readFile(getTeamFilePath(teamName), "utf-8");
     return JSON.parse(content) as TeamFile;
@@ -165,10 +163,7 @@ export function writeTeamFile(teamName: string, file: TeamFile): void {
 }
 
 /** Async write — preferred path from tool handlers. */
-export async function writeTeamFileAsync(
-  teamName: string,
-  file: TeamFile,
-): Promise<void> {
+export async function writeTeamFileAsync(teamName: string, file: TeamFile): Promise<void> {
   await mkdir(getTeamDir(teamName), { recursive: true });
   await writeFile(getTeamFilePath(teamName), JSON.stringify(file, null, 2));
 }

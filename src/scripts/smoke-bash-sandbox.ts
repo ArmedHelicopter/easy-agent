@@ -45,10 +45,7 @@ function expect(label: string, condition: unknown, evidence?: string): void {
 
 async function main(): Promise<void> {
   console.log(`\n[1] BashTool runs an allowed command (sandbox engaged)`);
-  const ok = await bashTool.call(
-    { command: "echo hello-from-sandbox" },
-    { cwd: work },
-  );
+  const ok = await bashTool.call({ command: "echo hello-from-sandbox" }, { cwd: work });
   const okText = toolResultText(ok.content);
   expect("not an error", !ok.isError, okText);
   expect("output mentions Sandbox: enabled", okText.includes("Sandbox: enabled"));
@@ -71,7 +68,11 @@ async function main(): Promise<void> {
   );
   const devnullText = toolResultText(devnull.content);
   expect("not an error", !devnull.isError, devnullText);
-  expect("no /dev/null permission violation", !devnullText.includes("Operation not permitted"), devnullText);
+  expect(
+    "no /dev/null permission violation",
+    !devnullText.includes("Operation not permitted"),
+    devnullText,
+  );
   expect("stdout reached the echo after the redirect", devnullText.includes("done"));
 
   console.log(`\n[3] dangerouslyDisableSandbox + allowUnsandboxedCommands → bypass`);

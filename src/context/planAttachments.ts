@@ -138,7 +138,10 @@ export function getPlanModeAttachment(
 
   // First message in plan mode always gets a full attachment
   const hasAnyAttachment = messages.some(
-    (m) => m.role === "user" && typeof m.content === "string" && m.content.includes(PLAN_ATTACHMENT_MARKER),
+    (m) =>
+      m.role === "user" &&
+      typeof m.content === "string" &&
+      m.content.includes(PLAN_ATTACHMENT_MARKER),
   );
   if (!hasAnyAttachment) {
     return { role: "user", content: buildFullPlanModeText(planFilePath) };
@@ -151,9 +154,7 @@ export function getPlanModeAttachment(
   const attachmentCount = countPlanAttachmentsSinceLastExit(messages) + 1;
   const isFull = attachmentCount % FULL_REMINDER_EVERY_N === 1;
 
-  const text = isFull
-    ? buildFullPlanModeText(planFilePath)
-    : buildSparsePlanModeText(planFilePath);
+  const text = isFull ? buildFullPlanModeText(planFilePath) : buildSparsePlanModeText(planFilePath);
 
   return { role: "user", content: text };
 }
@@ -161,9 +162,6 @@ export function getPlanModeAttachment(
 /**
  * Returns a one-shot exit attachment, or null if not needed.
  */
-export function getPlanModeExitAttachment(
-  planFilePath: string,
-  planExists: boolean,
-): MessageParam {
+export function getPlanModeExitAttachment(planFilePath: string, planExists: boolean): MessageParam {
   return { role: "user", content: buildPlanModeExitText(planFilePath, planExists) };
 }

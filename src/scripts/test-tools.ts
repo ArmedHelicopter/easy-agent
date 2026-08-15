@@ -22,7 +22,9 @@ async function main() {
 
   // 1. Registry
   const tools = getAllTools();
-  console.log(`✓ getAllTools() returned ${tools.length} tool(s): [${tools.map(t => t.name).join(", ")}]`);
+  console.log(
+    `✓ getAllTools() returned ${tools.length} tool(s): [${tools.map((t) => t.name).join(", ")}]`,
+  );
 
   const readTool = findToolByName("Read");
   if (!readTool) {
@@ -74,7 +76,9 @@ async function main() {
   console.log(`✓ getToolsApiParams() returned ${apiParams.length} tool(s)`);
   for (const p of apiParams) {
     console.log(`  - ${p.name}: ${p.description?.slice(0, 60)}...`);
-    console.log(`    input_schema.properties: [${Object.keys(p.input_schema.properties ?? {}).join(", ")}]`);
+    console.log(
+      `    input_schema.properties: [${Object.keys(p.input_schema.properties ?? {}).join(", ")}]`,
+    );
   }
 
   console.log("\n✓ Phase 3 tool verification passed!\n");

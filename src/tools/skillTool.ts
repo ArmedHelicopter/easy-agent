@@ -25,7 +25,6 @@ import type { SessionScientificState } from "../services/skills/types/scientific
 import type { Skill } from "../types/types.js";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 
-
 interface SkillInput {
   skill: string;
   args?: string;
@@ -46,12 +45,7 @@ function readInput(input: Record<string, unknown>): SkillInput {
  * inside an environment variable reference would still work — though in
  * practice that case should never appear.
  */
-function substituteVariables(
-  body: string,
-  skill: Skill,
-  args: string,
-  sessionId: string,
-): string {
+function substituteVariables(body: string, skill: Skill, args: string, sessionId: string): string {
   // Posix-style separator on all platforms; matches source `posixifyPath`.
   const dir = skill.baseDir.split(/[\\/]/).join("/");
   return body
@@ -83,7 +77,8 @@ export const skillTool: Tool = {
       },
       args: {
         type: "string",
-        description: "Optional argument string substituted into the skill's $ARGUMENTS placeholder.",
+        description:
+          "Optional argument string substituted into the skill's $ARGUMENTS placeholder.",
       },
     },
     required: ["skill"],
@@ -126,7 +121,8 @@ export const skillTool: Tool = {
     }
 
     // Precondition Type Checking
-    const sessionState = (context as any)?.sessionScientificState as SessionScientificState | undefined;
+    const sessionState = (context as any)?.sessionScientificState as
+      SessionScientificState | undefined;
     if (sessionState) {
       const checkRes = evaluateSkillPreconditions(skill, sessionState);
       if (!checkRes.isValid) {
@@ -157,7 +153,6 @@ export const skillTool: Tool = {
         promptText,
     };
   },
-
 
   isReadOnly(): boolean {
     // A skill can do anything its body asks. Treat as a side-effecting tool
@@ -226,7 +221,8 @@ export function createScopedSkillTool(groups: string[]): Tool {
       }
 
       // Precondition Type Checking
-      const sessionState = (context as any)?.sessionScientificState as SessionScientificState | undefined;
+      const sessionState = (context as any)?.sessionScientificState as
+        SessionScientificState | undefined;
       if (sessionState) {
         const checkRes = evaluateSkillPreconditions(skill, sessionState);
         if (!checkRes.isValid) {
@@ -247,7 +243,6 @@ export function createScopedSkillTool(groups: string[]): Tool {
       const sessionId = context.sessionId ?? "unknown-session";
       const promptText = buildPromptText(skill, args ?? "", sessionId);
 
-
       return {
         content:
           `Loaded skill "${skill.name}" (${skill.source}). ` +
@@ -257,4 +252,3 @@ export function createScopedSkillTool(groups: string[]): Tool {
     },
   };
 }
-

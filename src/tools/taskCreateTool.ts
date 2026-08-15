@@ -62,12 +62,14 @@ export const taskCreateTool: Tool = {
     const subject = pickString(input, "subject")?.trim();
     const description = pickString(input, "description")?.trim();
     const activeForm = pickString(input, "activeForm")?.trim();
-    const metadata = input.metadata && typeof input.metadata === "object" && !Array.isArray(input.metadata)
-      ? (input.metadata as Record<string, unknown>)
-      : undefined;
+    const metadata =
+      input.metadata && typeof input.metadata === "object" && !Array.isArray(input.metadata)
+        ? (input.metadata as Record<string, unknown>)
+        : undefined;
 
     if (!subject) return { content: "Error: `subject` must be a non-empty string.", isError: true };
-    if (!description) return { content: "Error: `description` must be a non-empty string.", isError: true };
+    if (!description)
+      return { content: "Error: `description` must be a non-empty string.", isError: true };
 
     const taskListId = getTaskListId(context.sessionId ?? "default");
     const id = await createTask(taskListId, {

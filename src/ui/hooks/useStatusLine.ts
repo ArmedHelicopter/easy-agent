@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { spawn } from "node:child_process";
-import {
-  readStatusLineConfig,
-  type StatusLineCommandConfig,
-} from "../../utils/settings.js";
+import { readStatusLineConfig, type StatusLineCommandConfig } from "../../utils/settings.js";
 
 /**
  * Context handed to a user-configured status-line command on stdin (as JSON),

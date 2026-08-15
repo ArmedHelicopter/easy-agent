@@ -57,7 +57,8 @@ export interface SessionScientificState {
   artifacts: Map<string, ArtifactDescriptor>;
   activeLigand?: ArtifactDescriptor;
   activeReceptor?: ArtifactDescriptor;
-  bindingMode?: "noncovalent" | "covalent" | "metal_coordinated" | "macrocycle_flexible" | "peptide" | string;
+  bindingMode?:
+    "noncovalent" | "covalent" | "metal_coordinated" | "macrocycle_flexible" | "peptide" | string;
   searchScope?: "blind" | "pocket_targeted" | string;
   taskCategory?: "docking" | "affinity_scoring" | "pocket_finding" | "dynamics" | string;
   pipelineStates: Set<string>;

@@ -32,7 +32,9 @@ async function main(): Promise<void> {
   const t1 = Date.now();
   const allSkills = getAllUserInvocableSkills();
   console.log(`    ✓ Loaded ${allSkills.length} total skills in ${t1 - t0}ms.`);
-  console.log(`    ✓ Dynamic: ${skillBoot.skillCount}, Conditional: ${skillBoot.conditionalCount}, Warnings: ${skillBoot.warnings.length}`);
+  console.log(
+    `    ✓ Dynamic: ${skillBoot.skillCount}, Conditional: ${skillBoot.conditionalCount}, Warnings: ${skillBoot.warnings.length}`,
+  );
 
   console.log("\n[2] Loading Expert Agents from .easy-agent/agents/...");
   const agentBoot = await bootstrapAgents(cwd);
@@ -58,21 +60,23 @@ async function main(): Promise<void> {
   console.log(`    ---------------------------------------------------------`);
   console.log(`    • Total Skills In Library       : ${allSkills.length} skills`);
   console.log(`    • Main Agent Direct Skills      : ${globalSkills.length} skills`);
-  console.log(`    • Old "Full Injection" Tokens   : ~${estimatedFullTokens.toLocaleString()} tokens`);
-  console.log(`    • New "Lazy Scoped" Tokens      : ~${mainAgentPromptTokens.toLocaleString()} tokens`);
-  const reduction = (((estimatedFullTokens - mainAgentPromptTokens) / estimatedFullTokens) * 100).toFixed(2);
-  console.log(`    • Context Overhead Reduction    : 🚀 ${reduction}% token savings on root prompt!`);
+  console.log(
+    `    • Old "Full Injection" Tokens   : ~${estimatedFullTokens.toLocaleString()} tokens`,
+  );
+  console.log(
+    `    • New "Lazy Scoped" Tokens      : ~${mainAgentPromptTokens.toLocaleString()} tokens`,
+  );
+  const reduction = (
+    ((estimatedFullTokens - mainAgentPromptTokens) / estimatedFullTokens) *
+    100
+  ).toFixed(2);
+  console.log(
+    `    • Context Overhead Reduction    : 🚀 ${reduction}% token savings on root prompt!`,
+  );
   console.log(`    ---------------------------------------------------------`);
 
   console.log("\n[4] Expert Group Skill Distribution");
-  const groupsToInspect = [
-    "drugclaw",
-    "scientific",
-    "omics",
-    "neuroclaw",
-    "bioskills",
-    "openclaw",
-  ];
+  const groupsToInspect = ["drugclaw", "scientific", "omics", "neuroclaw", "bioskills", "openclaw"];
   for (const g of groupsToInspect) {
     const count = getSkillsByGroups([g]).length;
     console.log(`    • Group "${g.padEnd(12)}": ${count.toString().padStart(4)} authorized skills`);
@@ -87,13 +91,18 @@ async function main(): Promise<void> {
   // Test 1: Drug Discovery Expert executing drugbank-query
   const drugAgent = findAgent("drug-discovery");
   if (drugAgent && drugAgent.skillGroups) {
-    console.log(`    Testing Expert Agent: ${drugAgent.agentType} (authorized: ${drugAgent.skillGroups.join(", ")})`);
+    console.log(
+      `    Testing Expert Agent: ${drugAgent.agentType} (authorized: ${drugAgent.skillGroups.join(", ")})`,
+    );
     const scopedDrugTool = createScopedSkillTool(drugAgent.skillGroups);
 
     // Call an authorized drug skill
     const drugSkill = getSkillsByGroups(drugAgent.skillGroups)[0];
     if (drugSkill) {
-      const res = await scopedDrugTool.call({ skill: drugSkill.name, args: "aspirin" }, mockContext);
+      const res = await scopedDrugTool.call(
+        { skill: drugSkill.name, args: "aspirin" },
+        mockContext,
+      );
       const text = toolResultText(res.content);
       if (!res.isError && text.includes(drugSkill.name)) {
         console.log(`      ✓ Authorized skill execution: ${drugSkill.name} -> SUCCESS`);
@@ -104,11 +113,18 @@ async function main(): Promise<void> {
 
     // Attempt to call a neuro-only skill from drug agent (should be blocked)
     const neuroSkills = getSkillsByGroups(["neuroclaw"]);
-    const neuroSkill = neuroSkills.find((s) => !getSkillsByGroups(drugAgent.skillGroups!).some((ds) => ds.name === s.name));
+    const neuroSkill = neuroSkills.find(
+      (s) => !getSkillsByGroups(drugAgent.skillGroups!).some((ds) => ds.name === s.name),
+    );
     if (neuroSkill) {
       const blockRes = await scopedDrugTool.call({ skill: neuroSkill.name }, mockContext);
-      if (blockRes.isError && toolResultText(blockRes.content).includes("is not available in this expert agent context")) {
-        console.log(`      ✓ Cross-domain call blocked: ${neuroSkill.name} -> BLOCKED (Scope Isolated)`);
+      if (
+        blockRes.isError &&
+        toolResultText(blockRes.content).includes("is not available in this expert agent context")
+      ) {
+        console.log(
+          `      ✓ Cross-domain call blocked: ${neuroSkill.name} -> BLOCKED (Scope Isolated)`,
+        );
       } else {
         console.log(`      ✗ Scope isolation failed for: ${neuroSkill.name}`);
       }
@@ -118,14 +134,23 @@ async function main(): Promise<void> {
   // Test 2: Academic Search Expert
   const academicAgent = findAgent("academic-search");
   if (academicAgent && academicAgent.skillGroups) {
-    console.log(`\n    Testing Expert Agent: ${academicAgent.agentType} (authorized: ${academicAgent.skillGroups.join(", ")})`);
+    console.log(
+      `\n    Testing Expert Agent: ${academicAgent.agentType} (authorized: ${academicAgent.skillGroups.join(", ")})`,
+    );
     const scopedAcademicTool = createScopedSkillTool(academicAgent.skillGroups);
 
     const sciSkills = getSkillsByGroups(academicAgent.skillGroups);
-    const litSkill = sciSkills.find((s) => s.name.includes("literature") || s.name.includes("paper") || s.name.includes("search")) ?? sciSkills[0];
+    const litSkill =
+      sciSkills.find(
+        (s) =>
+          s.name.includes("literature") || s.name.includes("paper") || s.name.includes("search"),
+      ) ?? sciSkills[0];
 
     if (litSkill) {
-      const res = await scopedAcademicTool.call({ skill: litSkill.name, args: "EGFR inhibitors" }, mockContext);
+      const res = await scopedAcademicTool.call(
+        { skill: litSkill.name, args: "EGFR inhibitors" },
+        mockContext,
+      );
       const text = toolResultText(res.content);
       if (!res.isError) {
         console.log(`      ✓ Authorized scientific skill execution: ${litSkill.name} -> SUCCESS`);

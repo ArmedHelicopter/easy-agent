@@ -125,9 +125,7 @@ export function SubAgentCard({ toolCall }: SubAgentCardProps): React.ReactNode {
       <Text bold color={color}>
         {`[${label}]`}
       </Text>
-      {progress.description ? (
-        <Text>{`  ${progress.description}`}</Text>
-      ) : null}
+      {progress.description ? <Text>{`  ${progress.description}`}</Text> : null}
       <Text dimColor>{`  · ${statusLabel(progress.status)}`}</Text>
     </Box>
   );
@@ -144,9 +142,7 @@ export function SubAgentCard({ toolCall }: SubAgentCardProps): React.ReactNode {
   if (isRunning) {
     const parts: string[] = [];
     if (progress.toolUseCount > 0) {
-      parts.push(
-        `${progress.toolUseCount} tool use${progress.toolUseCount === 1 ? "" : "s"}`,
-      );
+      parts.push(`${progress.toolUseCount} tool use${progress.toolUseCount === 1 ? "" : "s"}`);
     }
     if (progress.totalTokens && progress.totalTokens > 0) {
       parts.push(`${formatNumber(progress.totalTokens)} tokens`);
@@ -165,9 +161,7 @@ export function SubAgentCard({ toolCall }: SubAgentCardProps): React.ReactNode {
     );
   } else {
     const parts: string[] = [];
-    parts.push(
-      `${progress.toolUseCount} tool use${progress.toolUseCount === 1 ? "" : "s"}`,
-    );
+    parts.push(`${progress.toolUseCount} tool use${progress.toolUseCount === 1 ? "" : "s"}`);
     if (progress.totalTokens && progress.totalTokens > 0) {
       parts.push(`${formatNumber(progress.totalTokens)} tokens`);
     }

@@ -72,17 +72,31 @@ async function main(): Promise<void> {
 
   console.log("\n[3] system-reminder formatting (initial)");
   const reminder = formatSkillsSystemReminder(visibleToModel);
-  console.log(reminder.split("\n").map((l) => `    ${l}`).join("\n"));
+  console.log(
+    reminder
+      .split("\n")
+      .map((l) => `    ${l}`)
+      .join("\n"),
+  );
   assert(reminder.includes("hello-world"), "system-reminder mentions hello-world");
-  assert(!reminder.includes("test-reviewer"), "system-reminder does NOT mention test-reviewer initially");
-  assert(!reminder.includes("secret-handshake"), "system-reminder does NOT mention secret-handshake");
+  assert(
+    !reminder.includes("test-reviewer"),
+    "system-reminder does NOT mention test-reviewer initially",
+  );
+  assert(
+    !reminder.includes("secret-handshake"),
+    "system-reminder does NOT mention secret-handshake",
+  );
 
   console.log("\n[4] Conditional activation via file path match");
   const activated = activateConditionalSkillsForPaths(["src/foo.test.ts"], cwd);
   console.log(`    activated: ${activated.join(", ") || "(none)"}`);
   assert(activated.includes("test-reviewer"), "test-reviewer activated by *.test.ts path");
   const reminderAfter = formatSkillsSystemReminder(getModelVisibleSkills());
-  assert(reminderAfter.includes("test-reviewer"), "test-reviewer NOW appears in the system-reminder");
+  assert(
+    reminderAfter.includes("test-reviewer"),
+    "test-reviewer NOW appears in the system-reminder",
+  );
 
   console.log("\n[5] Permission rule matching");
   assert(
@@ -108,9 +122,15 @@ async function main(): Promise<void> {
     { cwd, sessionId: "session-test-abc" },
   );
   const okText = toolResultText(okResult.content);
-  console.log(okText.split("\n").slice(0, 8).map((l) => `    ${l}`).join("\n"));
+  console.log(
+    okText
+      .split("\n")
+      .slice(0, 8)
+      .map((l) => `    ${l}`)
+      .join("\n"),
+  );
   assert(!okResult.isError, "Skill call succeeded");
-  assert(okText.includes("Easy Agent"), "$ARGUMENTS substituted with \"Easy Agent\"");
+  assert(okText.includes("Easy Agent"), '$ARGUMENTS substituted with "Easy Agent"');
   assert(okText.includes("session-test-abc"), "${CLAUDE_SESSION_ID} substituted");
   assert(
     okText.includes(".easy-agent/skills/hello-world"),
@@ -118,10 +138,7 @@ async function main(): Promise<void> {
   );
 
   console.log("\n[7] SkillTool.call() — disable-model-invocation rejected");
-  const hiddenResult = await skillTool.call(
-    { skill: "secret-handshake" },
-    { cwd, sessionId: "x" },
-  );
+  const hiddenResult = await skillTool.call({ skill: "secret-handshake" }, { cwd, sessionId: "x" });
   const hiddenText = toolResultText(hiddenResult.content);
   console.log(`    ${hiddenText.split("\n")[0]}`);
   assert(hiddenResult.isError, "Hidden skill rejected when invoked by the model");
@@ -131,10 +148,7 @@ async function main(): Promise<void> {
   );
 
   console.log("\n[8] SkillTool.call() — unknown skill rejected");
-  const unknownResult = await skillTool.call(
-    { skill: "does-not-exist" },
-    { cwd, sessionId: "x" },
-  );
+  const unknownResult = await skillTool.call({ skill: "does-not-exist" }, { cwd, sessionId: "x" });
   assert(unknownResult.isError, "Unknown skill name returns an error");
 
   console.log("\n[9] SkillTool.call() — invalid name rejected");

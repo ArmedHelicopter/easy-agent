@@ -29,7 +29,9 @@ function MessageItem({ message }: { message: MessageParam }): React.ReactNode {
     if (typeof message.content === "string") {
       return (
         <Box marginTop={1}>
-          <Text color="cyan" bold>❯ </Text>
+          <Text color="cyan" bold>
+            ❯{" "}
+          </Text>
           <Text>{message.content}</Text>
         </Box>
       );
@@ -52,24 +54,26 @@ function MessageItem({ message }: { message: MessageParam }): React.ReactNode {
   if (Array.isArray(message.content)) {
     return (
       <Box flexDirection="column">
-        {(message.content as Array<{ type: string; text?: string; name?: string }>).map((block, j) => {
-          if (block.type === "text" && block.text) {
-            return (
-              <Box key={j}>
-                <Text color="magenta">▎ </Text>
-                <Text>{block.text}</Text>
-              </Box>
-            );
-          }
-          if (block.type === "tool_use") {
-            return (
-              <Box key={j} marginLeft={2}>
-                <Text color="yellow">⚡ Using tool: {block.name}</Text>
-              </Box>
-            );
-          }
-          return null;
-        })}
+        {(message.content as Array<{ type: string; text?: string; name?: string }>).map(
+          (block, j) => {
+            if (block.type === "text" && block.text) {
+              return (
+                <Box key={j}>
+                  <Text color="magenta">▎ </Text>
+                  <Text>{block.text}</Text>
+                </Box>
+              );
+            }
+            if (block.type === "tool_use") {
+              return (
+                <Box key={j} marginLeft={2}>
+                  <Text color="yellow">⚡ Using tool: {block.name}</Text>
+                </Box>
+              );
+            }
+            return null;
+          },
+        )}
       </Box>
     );
   }

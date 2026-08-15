@@ -41,10 +41,19 @@ async function main(): Promise<void> {
 
   const crystalReceptor = await inspectScientificFile(crystalPdbPath, "receptor");
   console.log(`  ➔ Ingested Crystal PDB:`, crystalReceptor.summary);
-  assert(crystalReceptor.format === "pdb_experimental", "Crystal structure identified as pdb_experimental");
+  assert(
+    crystalReceptor.format === "pdb_experimental",
+    "Crystal structure identified as pdb_experimental",
+  );
   assert(crystalReceptor.tags?.provenance === "experimental", "Provenance tag is 'experimental'");
-  assert(crystalReceptor.tags?.resolution === 2.60, "Exact X-ray resolution 2.60 Å parsed from REMARK 2");
-  assert(crystalReceptor.tags?.has_metal_cofactors === true, "Identified Mg2+ metal cofactor in HETATM");
+  assert(
+    crystalReceptor.tags?.resolution === 2.6,
+    "Exact X-ray resolution 2.60 Å parsed from REMARK 2",
+  );
+  assert(
+    crystalReceptor.tags?.has_metal_cofactors === true,
+    "Identified Mg2+ metal cofactor in HETATM",
+  );
 
   const af2Receptor = await inspectScientificFile(af2PdbPath, "receptor");
   console.log(`  ➔ Ingested AF2 PDB:`, af2Receptor.summary);
@@ -54,7 +63,10 @@ async function main(): Promise<void> {
   const smilesLigand = await inspectScientificFile(smilesPath, "ligand");
   console.log(`  ➔ Ingested SMILES Ligand:`, smilesLigand.summary);
   assert(smilesLigand.format === "smiles_2d", "SMILES identified as smiles_2d");
-  assert(smilesLigand.atomCount !== undefined && smilesLigand.atomCount > 15, "Heavy atom count calculated");
+  assert(
+    smilesLigand.atomCount !== undefined && smilesLigand.atomCount > 15,
+    "Heavy atom count calculated",
+  );
 
   const sdfLigand = await inspectScientificFile(sdf3dPath, "ligand");
   console.log(`  ➔ Ingested 3D SDF Ligand:`, sdfLigand.summary);
@@ -73,11 +85,26 @@ async function main(): Promise<void> {
   console.log(`  ➔ Loaded ${bootstrapRes.skillCount} skills from disk.`);
 
   const dockingSkills = getSkillsByGroups(["docking"]);
-  console.log(`  ➔ Available skills in 'docking' group:`, dockingSkills.map((s) => s.name));
-  assert(dockingSkills.some((s) => s.name === "diffdock"), "diffdock loaded");
-  assert(dockingSkills.some((s) => s.name === "autodock-vina"), "autodock-vina loaded");
-  assert(dockingSkills.some((s) => s.name === "rdkit-ligand-prep"), "rdkit-ligand-prep loaded");
-  assert(dockingSkills.some((s) => s.name === "fpocket"), "fpocket loaded");
+  console.log(
+    `  ➔ Available skills in 'docking' group:`,
+    dockingSkills.map((s) => s.name),
+  );
+  assert(
+    dockingSkills.some((s) => s.name === "diffdock"),
+    "diffdock loaded",
+  );
+  assert(
+    dockingSkills.some((s) => s.name === "autodock-vina"),
+    "autodock-vina loaded",
+  );
+  assert(
+    dockingSkills.some((s) => s.name === "rdkit-ligand-prep"),
+    "rdkit-ligand-prep loaded",
+  );
+  assert(
+    dockingSkills.some((s) => s.name === "fpocket"),
+    "fpocket loaded",
+  );
 
   // ─── Step 3: Turn 1 (Raw Crystal PDB + 2D SMILES) ─────────────────────
   console.log("\n[3] Turn 1 Dynamic Gating: Raw Crystal PDB + 2D SMILES (Blind Search)");
@@ -100,7 +127,10 @@ async function main(): Promise<void> {
   assert(activeNames1.includes("diffdock"), "DiffDock valid for 2D SMILES blind docking");
   assert(activeNames1.includes("rdkit-ligand-prep"), "RDKit ligand prep valid for 2D SMILES");
   assert(activeNames1.includes("fpocket"), "Fpocket valid for blind pocket finding");
-  assert(!activeNames1.includes("autodock-vina"), "Vina BLOCKED (requires PDBQT format & pocket_defined)");
+  assert(
+    !activeNames1.includes("autodock-vina"),
+    "Vina BLOCKED (requires PDBQT format & pocket_defined)",
+  );
   assert(!activeNames1.includes("covalent-dock"), "CovalentDock BLOCKED (non-covalent task)");
 
   // ─── Step 4: Turn 2 (3D Conformation Generated & Pocket Defined) ──────
@@ -117,7 +147,10 @@ async function main(): Promise<void> {
   console.log(`  ➔ Valid Tools Injected: [${activeNames2.join(", ")}]`);
 
   assert(activeNames2.includes("diffdock"), "DiffDock remains valid for 3D targeted docking");
-  assert(!activeNames2.includes("autodock-vina"), "Vina still BLOCKED (needs PDBQT format & charges)");
+  assert(
+    !activeNames2.includes("autodock-vina"),
+    "Vina still BLOCKED (needs PDBQT format & charges)",
+  );
 
   // ─── Step 5: Turn 3 (PDBQT Converted with Charges & Pocket Box) ───────
   console.log("\n[5] Turn 3 Dynamic Gating: Full PDBQT Format with Pocket Defined");
@@ -131,7 +164,10 @@ async function main(): Promise<void> {
   const activeNames3 = gatedTurn3.skills.map((s) => s.name);
   console.log(`  ➔ Valid Tools Injected: [${activeNames3.join(", ")}]`);
 
-  assert(activeNames3.includes("autodock-vina"), "AutoDock Vina ACTIVATED (PDBQT + charges + pocket satisfied)");
+  assert(
+    activeNames3.includes("autodock-vina"),
+    "AutoDock Vina ACTIVATED (PDBQT + charges + pocket satisfied)",
+  );
 
   // ─── Step 6: Turn 4 (AlphaFold Predicted Model Gating) ────────────────
   console.log("\n[6] Turn 4 Dynamic Gating: AlphaFold Predicted Receptor Target");
@@ -152,10 +188,15 @@ async function main(): Promise<void> {
   console.log(`  ➔ Valid Tools Injected: [${activeNames4.join(", ")}]`);
 
   assert(activeNames4.includes("diffdock"), "DiffDock accepts AlphaFold predicted structures");
-  assert(activeNames4.includes("fpocket"), "Fpocket accepts AlphaFold structures for pocket detection");
-  assert(!activeNames4.includes("mm-gbsa-rescore"), "MM-GBSA rescoring BLOCKED (requires experimental crystal PDB)");
+  assert(
+    activeNames4.includes("fpocket"),
+    "Fpocket accepts AlphaFold structures for pocket detection",
+  );
+  assert(
+    !activeNames4.includes("mm-gbsa-rescore"),
+    "MM-GBSA rescoring BLOCKED (requires experimental crystal PDB)",
+  );
   assert(!activeNames4.includes("autodock-vina"), "Vina BLOCKED on raw AF2 without pocket & PDBQT");
-
 
   console.log("\n==========================================================================");
   console.log(" ✅ Real Scientific File Ingestion & Gating Pipeline PASSED 100%!");

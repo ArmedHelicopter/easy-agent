@@ -27,7 +27,11 @@ import { tokenCountWithEstimation } from "../utils/tokens.js";
 import { fileHistoryTrackEdit } from "../session/fileHistory.js";
 import { setToolStatus } from "../state/toolStatusStore.js";
 import * as path from "node:path";
-import { isAtBlockingLimit, calculateTokenWarningState, type TokenWarningResult } from "../context/autoCompact.js";
+import {
+  isAtBlockingLimit,
+  calculateTokenWarningState,
+  type TokenWarningResult,
+} from "../context/autoCompact.js";
 import type { ContentBlock, TextBlock, ToolUseBlock, Usage } from "../types/message.js";
 import {
   runPreToolUseHooks,
@@ -50,11 +54,7 @@ const MAX_OUTPUT_TOKENS_RECOVERY_PROMPT =
   "Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces.";
 
 export type LoopTerminationReason =
-  | "completed"
-  | "aborted"
-  | "model_error"
-  | "max_turns"
-  | "blocking_limit";
+  "completed" | "aborted" | "model_error" | "max_turns" | "blocking_limit";
 
 export interface LoopState {
   messages: MessageParam[];
@@ -279,9 +279,7 @@ function partitionToolCalls(blocks: ToolUseBlock[]): ToolBatch[] {
   const batches: ToolBatch[] = [];
   for (const block of blocks) {
     const tool = findToolByName(block.name);
-    const safe = !!tool?.isConcurrencySafe?.(
-      (block.input as Record<string, unknown>) ?? {},
-    );
+    const safe = !!tool?.isConcurrencySafe?.((block.input as Record<string, unknown>) ?? {});
     const last = batches[batches.length - 1];
     if (safe && last?.isConcurrencySafe) {
       last.blocks.push(block);
@@ -432,9 +430,10 @@ async function runOneToolBlock(
       }
 
       if (decision === "deny") {
-        const denialMessage = options.shouldAvoidPermissionPrompts === true
-          ? buildHeadlessDenialMessage(block.name)
-          : `Permission denied for ${block.name}.`;
+        const denialMessage =
+          options.shouldAvoidPermissionPrompts === true
+            ? buildHeadlessDenialMessage(block.name)
+            : `Permission denied for ${block.name}.`;
         const result: ToolResult = {
           content: denialMessage,
           isError: true,
@@ -511,9 +510,7 @@ async function runOneToolBlock(
         ...result,
         // On an already-errored result we append the block reason; on a
         // previously-successful result the block reason replaces the output.
-        content: result.isError
-          ? appendTextToContent(result.content, `\n\n${blocked}`)
-          : blocked,
+        content: result.isError ? appendTextToContent(result.content, `\n\n${blocked}`) : blocked,
         isError: true,
       };
     }
@@ -538,9 +535,7 @@ async function runOneToolBlock(
       ...(surfacedRequest ? { permissionRequest: surfacedRequest } : {}),
     };
   } catch (error: unknown) {
-    const errorMessage = error instanceof Error
-      ? (error.stack ?? error.message)
-      : String(error);
+    const errorMessage = error instanceof Error ? (error.stack ?? error.message) : String(error);
     const result: ToolResult = {
       content: `Error: ${errorMessage}`,
       isError: true,
@@ -573,9 +568,7 @@ async function runBlocksConcurrently(
   const out: RunOneToolReturn[] = [];
   for (let i = 0; i < blocks.length; i += MAX_TOOL_USE_CONCURRENCY) {
     const chunk = blocks.slice(i, i + MAX_TOOL_USE_CONCURRENCY);
-    const settled = await Promise.all(
-      chunk.map((b) => runOneToolBlock(b, context, options)),
-    );
+    const settled = await Promise.all(chunk.map((b) => runOneToolBlock(b, context, options)));
     out.push(...settled);
   }
   return out;
@@ -598,9 +591,10 @@ export async function runTools(
   const permissionRequests: PermissionRequest[] = [];
 
   for (const batch of partitionToolCalls(toolUseBlocks)) {
-    const results = batch.isConcurrencySafe && batch.blocks.length > 1
-      ? await runBlocksConcurrently(batch.blocks, context, options)
-      : await runBlocksSerially(batch.blocks, context, options);
+    const results =
+      batch.isConcurrencySafe && batch.blocks.length > 1
+        ? await runBlocksConcurrently(batch.blocks, context, options)
+        : await runBlocksSerially(batch.blocks, context, options);
     for (const r of results) {
       executions.push(r.execution);
       if (r.permissionRequest) permissionRequests.push(r.permissionRequest);
@@ -701,11 +695,16 @@ export async function* query(
           type: "error",
           error: new Error(
             `Context window limit reached (${estimatedTokens} tokens estimated, blocking limit ${warningState.blockingLimit}, window ${warningState.contextWindow}). ` +
-            `Use /compact to free space.`,
+              `Use /compact to free space.`,
           ),
         };
         yield { type: "turn_complete", reason: "blocking_limit", turnCount: nextTurnCount };
-        return { state: { ...state, turnCount: nextTurnCount }, usage: totalUsage, lastCallUsage, reason: "blocking_limit" };
+        return {
+          state: { ...state, turnCount: nextTurnCount },
+          usage: totalUsage,
+          lastCallUsage,
+          reason: "blocking_limit",
+        };
       }
     }
 
@@ -745,9 +744,11 @@ export async function* query(
         totalUsage.input_tokens += streamResult.usage.input_tokens;
         totalUsage.output_tokens += streamResult.usage.output_tokens;
         totalUsage.cache_creation_input_tokens =
-          (totalUsage.cache_creation_input_tokens ?? 0) + (streamResult.usage.cache_creation_input_tokens ?? 0);
+          (totalUsage.cache_creation_input_tokens ?? 0) +
+          (streamResult.usage.cache_creation_input_tokens ?? 0);
         totalUsage.cache_read_input_tokens =
-          (totalUsage.cache_read_input_tokens ?? 0) + (streamResult.usage.cache_read_input_tokens ?? 0);
+          (totalUsage.cache_read_input_tokens ?? 0) +
+          (streamResult.usage.cache_read_input_tokens ?? 0);
         assistantContent = streamResult.assistantMessage.content as ContentBlock[];
         stopReason = streamResult.stopReason;
         break;
@@ -932,8 +933,7 @@ export async function* query(
               signal: params.abortSignal,
             });
 
-        const continuationText =
-          stopOutcome.blockingError || stopOutcome.additionalContext;
+        const continuationText = stopOutcome.blockingError || stopOutcome.additionalContext;
         if (continuationText) {
           stopHookFired = true;
           const continuationMessage: MessageParam = {

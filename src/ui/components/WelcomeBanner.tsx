@@ -37,7 +37,11 @@ function gradientHex(i: number, n: number): string {
  * gradient) followed by a compact info block and getting-started tips. Printed
  * once at the very top of the session via <Static>.
  */
-export function WelcomeBanner({ model, version, permissionMode }: WelcomeBannerProps): React.ReactNode {
+export function WelcomeBanner({
+  model,
+  version,
+  permissionMode,
+}: WelcomeBannerProps): React.ReactNode {
   const tips: string[] = [
     "Type a message to start, or /help to list commands.",
     "/clear resets the conversation · /mode switches permissions.",

@@ -49,7 +49,9 @@ export const globTool: Tool = {
 
     // respectGitignore (default true): when explicitly false, surface files
     // that .gitignore would otherwise hide by passing rg's --no-ignore.
-    const respectGitignore = (await readMergedBooleanSetting(context.cwd, "respectGitignore").catch(() => undefined)) !== false;
+    const respectGitignore =
+      (await readMergedBooleanSetting(context.cwd, "respectGitignore").catch(() => undefined)) !==
+      false;
 
     try {
       if (await hasCommand("rg")) {
@@ -61,16 +63,24 @@ export const globTool: Tool = {
         });
         const output = stdout.trim();
         return {
-          content: output ? `Matched files under ${basePath}:\n${output}` : `No files matched ${input.pattern}`,
+          content: output
+            ? `Matched files under ${basePath}:\n${output}`
+            : `No files matched ${input.pattern}`,
         };
       }
 
-      const { stdout } = await execFileAsync("find", [basePath, "-path", `*${input.pattern.replace(/\*\*/g, "*")}`], {
-        maxBuffer: 1024 * 1024,
-      });
+      const { stdout } = await execFileAsync(
+        "find",
+        [basePath, "-path", `*${input.pattern.replace(/\*\*/g, "*")}`],
+        {
+          maxBuffer: 1024 * 1024,
+        },
+      );
       const output = stdout.trim();
       return {
-        content: output ? `Matched files under ${basePath}:\n${output}` : `No files matched ${input.pattern}`,
+        content: output
+          ? `Matched files under ${basePath}:\n${output}`
+          : `No files matched ${input.pattern}`,
       };
     } catch (error: unknown) {
       return {

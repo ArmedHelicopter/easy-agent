@@ -85,11 +85,7 @@ function check(label: string, condition: boolean): void {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function PromptPaletteHarness({
-  onSubmit,
-}: {
-  onSubmit: (text: string) => void;
-}): React.ReactNode {
+function PromptPaletteHarness({ onSubmit }: { onSubmit: (text: string) => void }): React.ReactNode {
   const prompt = usePromptInput({
     isLoading: false,
     hasPermissionPrompt: false,
@@ -108,11 +104,7 @@ function PromptPaletteHarness({
   });
   return (
     <>
-      <InputPrompt
-        isLoading={false}
-        inputValue={prompt.inputValue}
-        cursor={prompt.cursor}
-      />
+      <InputPrompt isLoading={false} inputValue={prompt.inputValue} cursor={prompt.cursor} />
       <CommandSuggestions items={prompt.commandSuggestions} />
     </>
   );
@@ -124,21 +116,20 @@ async function main(): Promise<void> {
     "/plugin opens a second-level command palette",
     Boolean(
       pluginActions?.some((item) => item.name === "/plugin install") &&
-        pluginActions.some((item) => item.name === "/plugin marketplace"),
+      pluginActions.some((item) => item.name === "/plugin marketplace"),
     ),
   );
   const filteredPluginActions = getNestedCommandSuggestions("/plugin ma");
   check(
     "second-level palette filters incrementally",
-    filteredPluginActions?.length === 1 &&
-      filteredPluginActions[0]?.name === "/plugin marketplace",
+    filteredPluginActions?.length === 1 && filteredPluginActions[0]?.name === "/plugin marketplace",
   );
   const marketplaceActions = getNestedCommandSuggestions("/plugin marketplace ");
   check(
     "/plugin marketplace opens a third-level palette",
     Boolean(
       marketplaceActions?.some((item) => item.name === "/plugin marketplace add") &&
-        marketplaceActions.some((item) => item.name === "/plugin marketplace update"),
+      marketplaceActions.some((item) => item.name === "/plugin marketplace update"),
     ),
   );
   check(
@@ -184,8 +175,7 @@ async function main(): Promise<void> {
   await sleep(30);
   check(
     "Enter drills down and completes marketplace add without premature submit",
-    paletteCaptured.includes("/plugin marketplace add ") &&
-      submitted.length === 0,
+    paletteCaptured.includes("/plugin marketplace add ") && submitted.length === 0,
   );
   paletteInstance.unmount();
   paletteInstance.cleanup();
@@ -237,12 +227,21 @@ async function main(): Promise<void> {
   );
 
   await sleep(50);
-  check("renders tabbed plugin manager", captured.includes("Installed 1") && captured.includes("Marketplaces 1"));
-  check("shows executable/trust state", captured.includes("project untrusted") && captured.includes("⚡"));
+  check(
+    "renders tabbed plugin manager",
+    captured.includes("Installed 1") && captured.includes("Marketplaces 1"),
+  );
+  check(
+    "shows executable/trust state",
+    captured.includes("project untrusted") && captured.includes("⚡"),
+  );
 
   stdin.write("i");
   await sleep(40);
-  check("opens component details", captured.includes("demo:greet") && captured.includes("plugin:demo:local"));
+  check(
+    "opens component details",
+    captured.includes("demo:greet") && captured.includes("plugin:demo:local"),
+  );
 
   stdin.write("\u001b");
   await sleep(30);

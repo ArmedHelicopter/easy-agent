@@ -100,9 +100,7 @@ export async function readJsonSettingsFile<T = unknown>(
  *     That's all the current callers need.
  *   - Creates `~/.easy-agent/` if it doesn't exist yet.
  */
-export async function updateUserSettings(
-  patch: Record<string, unknown>,
-): Promise<void> {
+export async function updateUserSettings(patch: Record<string, unknown>): Promise<void> {
   await writeSettingsPatch(getUserSettingsPath(), patch);
 }
 
@@ -138,10 +136,7 @@ export async function updateLocalSettings(
  * directory if needed and never throws on a missing/garbled source file (the
  * bad content is overwritten by the merged result).
  */
-async function writeSettingsPatch(
-  filePath: string,
-  patch: Record<string, unknown>,
-): Promise<void> {
+async function writeSettingsPatch(filePath: string, patch: Record<string, unknown>): Promise<void> {
   const { raw } = await readJsonSettingsFile<Record<string, unknown>>(filePath);
   const merged: Record<string, unknown> = { ...(raw ?? {}) };
   for (const [key, value] of Object.entries(patch)) {
@@ -173,7 +168,8 @@ async function ensureLocalSettingsGitignored(cwd: string): Promise<void> {
     }
     const lines = existing.split("\n").map((l) => l.trim());
     if (lines.includes(entry)) return;
-    const next = existing && !existing.endsWith("\n") ? `${existing}\n${entry}\n` : `${existing}${entry}\n`;
+    const next =
+      existing && !existing.endsWith("\n") ? `${existing}\n${entry}\n` : `${existing}${entry}\n`;
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(gitignorePath, next, "utf-8");
   } catch {
@@ -198,9 +194,7 @@ export interface StatusLineCommandConfig {
  *   - an object       → { type?: "command", command: string, padding?: number }
  * Returns null when unset or malformed (the UI then shows its default line).
  */
-export async function readStatusLineConfig(
-  cwd: string,
-): Promise<StatusLineCommandConfig | null> {
+export async function readStatusLineConfig(cwd: string): Promise<StatusLineCommandConfig | null> {
   // `disableAllHooks` also kills the statusLine (it runs a shell command every
   // turn, same execution surface as hooks) — mirrors source's behavior.
   if (await isAllHooksDisabled(cwd)) return null;
@@ -338,10 +332,7 @@ export async function readMergedEnv(cwd: string): Promise<Record<string, string>
  * Used by `additionalDirectories`, which widens the filesystem access boundary
  * — so an untrusted repo must not be able to grant itself extra directories.
  */
-export async function readTrustedStringArraySetting(
-  cwd: string,
-  key: string,
-): Promise<string[]> {
+export async function readTrustedStringArraySetting(cwd: string, key: string): Promise<string[]> {
   const sources = await loadTrustedSettingSources(cwd);
   const seen = new Set<string>();
   const out: string[] = [];

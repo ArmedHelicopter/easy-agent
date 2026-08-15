@@ -82,9 +82,7 @@ export interface ToolContext {
    * user cancels or no interactive frontend is attached (headless). Tools
    * other than AskUserQuestion ignore it.
    */
-  requestUserQuestion?: (
-    request: UserQuestionRequest,
-  ) => Promise<UserQuestionResponse | null>;
+  requestUserQuestion?: (request: UserQuestionRequest) => Promise<UserQuestionResponse | null>;
 
   // ─── Sub-agent spawning support (stage 19) ────────────────────────
   //

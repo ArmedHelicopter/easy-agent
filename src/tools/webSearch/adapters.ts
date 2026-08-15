@@ -92,7 +92,8 @@ export class AnthropicApiSearchAdapter implements WebSearchAdapter {
       {
         model: profile.model,
         max_tokens: 2048,
-        system: "You are an assistant performing a web search. Use the web_search tool to answer the query.",
+        system:
+          "You are an assistant performing a web search. Use the web_search tool to answer the query.",
         messages: [{ role: "user", content: `Perform a web search for the query: ${query}` }],
         tools: [webSearchTool] as unknown as Anthropic.MessageCreateParamsNonStreaming["tools"],
       },
@@ -170,7 +171,9 @@ export function extractBingResults(html: string): SearchResult[] {
 function extractBingSnippet(block: string): string | undefined {
   const lineclamp = /<p[^>]*class="b_lineclamp[^"]*"[^>]*>([\s\S]*?)<\/p>/i.exec(block);
   if (lineclamp) return he.decode(lineclamp[1].replace(/<[^>]+>/g, "").trim());
-  const captionP = /<div[^>]*class="b_caption[^"]*"[^>]*>[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/i.exec(block);
+  const captionP = /<div[^>]*class="b_caption[^"]*"[^>]*>[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/i.exec(
+    block,
+  );
   if (captionP) return he.decode(captionP[1].replace(/<[^>]+>/g, "").trim());
   return undefined;
 }

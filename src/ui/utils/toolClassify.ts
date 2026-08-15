@@ -164,7 +164,10 @@ function isMcpToolName(name: string): boolean {
 }
 
 /** Extract the MCP server name from a tool use, when discoverable. */
-export function mcpServerNameOf(name: string, input: Record<string, unknown> | undefined): string | undefined {
+export function mcpServerNameOf(
+  name: string,
+  input: Record<string, unknown> | undefined,
+): string | undefined {
   if (name.startsWith("mcp__")) {
     const parts = name.split("__");
     return parts[1];
@@ -241,7 +244,9 @@ export function getCollapsedSummaryText(counts: CollapsedCounts, isActive = fals
   const v = (active: string, done: string): string => (isActive ? active : done);
   const parts: string[] = [];
   if (counts.searchCount > 0) {
-    parts.push(`${v("Searching", "Searched")} ${plural(counts.searchCount, "pattern", "patterns")}`);
+    parts.push(
+      `${v("Searching", "Searched")} ${plural(counts.searchCount, "pattern", "patterns")}`,
+    );
   }
   if (counts.readCount > 0) {
     parts.push(`${v("Reading", "Read")} ${plural(counts.readCount, "file", "files")}`);
@@ -251,7 +256,9 @@ export function getCollapsedSummaryText(counts: CollapsedCounts, isActive = fals
   }
   if (counts.mcpCount > 0) {
     const who = counts.mcpServerName ?? "MCP";
-    parts.push(`${v("Querying", "Queried")} ${who} ${counts.mcpCount === 1 ? "1 time" : `${counts.mcpCount} times`}`);
+    parts.push(
+      `${v("Querying", "Queried")} ${who} ${counts.mcpCount === 1 ? "1 time" : `${counts.mcpCount} times`}`,
+    );
   }
   if (counts.memoryWriteCount > 0) {
     parts.push(`${v("Writing", "Wrote")} ${plural(counts.memoryWriteCount, "memory", "memories")}`);

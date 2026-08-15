@@ -32,8 +32,8 @@ const messages: MessageParam[] = [
         name: "Edit",
         input: {
           file_path: "src/ui/theme.ts",
-          old_string: "  brand: \"#D77757\",\n  brandLight: \"#F59575\",",
-          new_string: "  brand: \"#E07A5F\",\n  brandLight: \"#F2A07B\",",
+          old_string: '  brand: "#D77757",\n  brandLight: "#F59575",',
+          new_string: '  brand: "#E07A5F",\n  brandLight: "#F2A07B",',
         },
       },
       { type: "tool_use", id: "t2", name: "Read", input: { file_path: "src/ui/theme.ts" } },
@@ -44,7 +44,11 @@ const messages: MessageParam[] = [
     role: "user",
     content: [
       { type: "tool_result", tool_use_id: "t1", content: "Updated file: /abs/src/ui/theme.ts" },
-      { type: "tool_result", tool_use_id: "t2", content: "src/ui/theme.ts (42 lines)\n  1\texport const theme = {" },
+      {
+        type: "tool_result",
+        tool_use_id: "t2",
+        content: "src/ui/theme.ts (42 lines)\n  1\texport const theme = {",
+      },
       {
         type: "tool_result",
         tool_use_id: "t3",
@@ -62,7 +66,8 @@ async function main(): Promise<void> {
   const lines = buildTranscriptLines(messages, cols - 2);
   const viewport = Math.max(1, rows - 2);
   const maxScroll = Math.max(0, lines.length - viewport);
-  const scroll = process.env.SMOKE_SCROLL !== undefined ? Number(process.env.SMOKE_SCROLL) : maxScroll;
+  const scroll =
+    process.env.SMOKE_SCROLL !== undefined ? Number(process.env.SMOKE_SCROLL) : maxScroll;
 
   const fakeStdout = new PassThrough() as unknown as NodeJS.WriteStream;
   let captured = "";
@@ -80,7 +85,9 @@ async function main(): Promise<void> {
   instance.unmount();
   instance.cleanup();
 
-  process.stdout.write(`[total lines: ${lines.length}, viewport: ${viewport}, scroll: ${scroll}]\n`);
+  process.stdout.write(
+    `[total lines: ${lines.length}, viewport: ${viewport}, scroll: ${scroll}]\n`,
+  );
   process.stdout.write(captured + "\n");
 }
 

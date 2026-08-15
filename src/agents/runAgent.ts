@@ -37,16 +37,12 @@ import type {
 import { resolveAgentTools } from "./resolveAgentTools.js";
 import type { AgentDefinition, AgentRunResult } from "./types.js";
 import type { ContentBlock, Usage } from "../types/message.js";
-import {
-  drainUnreadMessages,
-  formatMailboxAttachment,
-} from "../utils/teammateMailbox.js";
+import { drainUnreadMessages, formatMailboxAttachment } from "../utils/teammateMailbox.js";
 import { formatSkillsSystemReminder } from "../services/skills/budget.js";
 import { getGatedSkills, getSkillsByGroups } from "../services/skills/registry.js";
 import type { SessionScientificState } from "../services/skills/types/scientificTypes.js";
 
 export const DEFAULT_AGENT_MAX_TURNS = 30;
-
 
 /** Streamed progress events forwarded to the parent's onProgress callback. */
 export type AgentProgressEvent =
@@ -147,7 +143,10 @@ function extractFinalAssistantText(messages: MessageParam[]): string {
     const textBlocks = (content as ContentBlock[]).filter(
       (b): b is Extract<ContentBlock, { type: "text" }> => b.type === "text",
     );
-    const joined = textBlocks.map((b) => b.text).join("\n").trim();
+    const joined = textBlocks
+      .map((b) => b.text)
+      .join("\n")
+      .trim();
     if (joined) return joined;
   }
   return "(Sub-agent completed but produced no text output.)";
@@ -198,9 +197,7 @@ export async function runChildAgent(params: RunChildAgentParams): Promise<AgentR
     getPermissionMode: () => subPermissionMode,
     // Stage 21: thread teammate identity into the sub-agent's tool
     // context so SendMessage's `from` resolves correctly.
-    ...(params.teammateIdentity
-      ? { teammateIdentity: params.teammateIdentity }
-      : {}),
+    ...(params.teammateIdentity ? { teammateIdentity: params.teammateIdentity } : {}),
   };
 
   // Stage 21: pre-loop mailbox drain.
@@ -244,14 +241,14 @@ export async function runChildAgent(params: RunChildAgentParams): Promise<AgentR
 
   let effectiveSystemPrompt = def.getSystemPrompt();
   if (def.skillGroups !== undefined) {
-    const sessionState = (subToolContext as any)?.sessionScientificState as SessionScientificState | undefined;
+    const sessionState = (subToolContext as any)?.sessionScientificState as
+      SessionScientificState | undefined;
     const { skills: scopedSkills } = getGatedSkills(def.skillGroups, sessionState);
     const scopedReminder = formatSkillsSystemReminder(scopedSkills);
     if (scopedReminder) {
       effectiveSystemPrompt = `${effectiveSystemPrompt}\n\n${scopedReminder}`;
     }
   }
-
 
   const loop = query({
     messages: initialMessages,

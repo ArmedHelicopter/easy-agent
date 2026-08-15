@@ -19,11 +19,7 @@ export function getAdditionalAllowedRoots(): string[] {
 }
 
 export function getToolAllowedRoots(cwd: string): string[] {
-  return [
-    path.resolve(cwd),
-    path.resolve(getEasyAgentHome()),
-    ...additionalAllowedRoots,
-  ];
+  return [path.resolve(cwd), path.resolve(getEasyAgentHome()), ...additionalAllowedRoots];
 }
 
 export function describeAllowedRoots(cwd: string): string {
@@ -31,9 +27,7 @@ export function describeAllowedRoots(cwd: string): string {
 }
 
 export function expandHome(filePath: string): string {
-  return filePath.startsWith("~")
-    ? filePath.replace("~", process.env.HOME || "")
-    : filePath;
+  return filePath.startsWith("~") ? filePath.replace("~", process.env.HOME || "") : filePath;
 }
 
 export function resolveSafePath(filePath: string, cwd: string): string {

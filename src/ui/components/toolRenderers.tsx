@@ -91,7 +91,9 @@ function OutputBody({
   return (
     <>
       {shown.map((line, i) => (
-        <Text key={i} color={color ?? theme.muted}>{line || " "}</Text>
+        <Text key={i} color={color ?? theme.muted}>
+          {line || " "}
+        </Text>
       ))}
       {hidden > 0 ? (
         <Text color={theme.muted}>{`… +${hidden} more line${hidden === 1 ? "" : "s"}`}</Text>
@@ -120,7 +122,9 @@ function CappedLines({
   return (
     <>
       {shown.map((line, i) => (
-        <Text key={i} color={color} wrap="truncate-end">{line || " "}</Text>
+        <Text key={i} color={color} wrap="truncate-end">
+          {line || " "}
+        </Text>
       ))}
       {hidden > 0 ? (
         <Text key="more" color={theme.muted}>
@@ -191,7 +195,8 @@ function BashResultBody({ result, verbose }: ToolRenderContext): React.ReactNode
  */
 function summarizeAgentInput(input: Input): { agentType: string; description?: string } | null {
   if (!input || typeof input !== "object") return null;
-  const subagent = typeof input["subagent_type"] === "string" ? input["subagent_type"] : "general-purpose";
+  const subagent =
+    typeof input["subagent_type"] === "string" ? input["subagent_type"] : "general-purpose";
   const description = typeof input["description"] === "string" ? input["description"] : undefined;
   return { agentType: subagent || "general-purpose", description };
 }
@@ -362,7 +367,8 @@ export function renderInlineToolCard({
   // Whole-card override (Agent).
   if (renderer?.renderCard) return renderer.renderCard(ctx);
 
-  const line = renderer?.renderToolUse?.(input, result.content) ?? summarizeTool(name, input, result.content);
+  const line =
+    renderer?.renderToolUse?.(input, result.content) ?? summarizeTool(name, input, result.content);
   const tag = toolUseTag(name, input, result.content);
 
   // Errors: unless the tool renders its own error body (Bash), use the

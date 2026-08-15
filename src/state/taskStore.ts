@@ -156,8 +156,12 @@ function parseTask(raw: unknown): Task | null {
   if (typeof obj.id !== "string" || typeof obj.subject !== "string") return null;
   if (typeof obj.description !== "string") return null;
   if (!isTaskStatus(obj.status)) return null;
-  const blocks = Array.isArray(obj.blocks) ? obj.blocks.filter((x): x is string => typeof x === "string") : [];
-  const blockedBy = Array.isArray(obj.blockedBy) ? obj.blockedBy.filter((x): x is string => typeof x === "string") : [];
+  const blocks = Array.isArray(obj.blocks)
+    ? obj.blocks.filter((x): x is string => typeof x === "string")
+    : [];
+  const blockedBy = Array.isArray(obj.blockedBy)
+    ? obj.blockedBy.filter((x): x is string => typeof x === "string")
+    : [];
   return {
     id: obj.id,
     subject: obj.subject,
@@ -207,10 +211,7 @@ function notifyTasksUpdated(taskListId: string): void {
  * Create a new task. Uses a list-level lock so concurrent creators
  * can't collide on the same id.
  */
-export async function createTask(
-  taskListId: string,
-  data: Omit<Task, "id">,
-): Promise<string> {
+export async function createTask(taskListId: string, data: Omit<Task, "id">): Promise<string> {
   const lockPath = await ensureTaskListLockFile(taskListId);
   const release = await lockfile.lock(lockPath, LOCK_OPTIONS);
   try {
@@ -243,7 +244,9 @@ export async function listTasks(taskListId: string): Promise<Task[]> {
   } catch {
     return [];
   }
-  const ids = files.filter((f) => f.endsWith(".json") && !f.startsWith(".")).map((f) => f.replace(".json", ""));
+  const ids = files
+    .filter((f) => f.endsWith(".json") && !f.startsWith("."))
+    .map((f) => f.replace(".json", ""));
   const tasks = await Promise.all(ids.map((id) => getTask(taskListId, id)));
   return tasks.filter((t): t is Task => t !== null);
 }

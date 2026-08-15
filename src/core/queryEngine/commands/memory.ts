@@ -8,11 +8,7 @@
  */
 
 import { writeFile, stat as fsStat, mkdir } from "node:fs/promises";
-import {
-  join as joinPath,
-  dirname as dirnamePath,
-  relative as relativePath,
-} from "node:path";
+import { join as joinPath, dirname as dirnamePath, relative as relativePath } from "node:path";
 import { getAgentMdFiles } from "../../../context/claudeMd.js";
 import {
   loadMemoryHeaders,
@@ -107,8 +103,7 @@ export async function* handleMemoryCommand(
   const cwd = ctx.cwd;
   const first = (args[0] ?? "").toLowerCase();
 
-  const formatSize = (n: number): string =>
-    n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`;
+  const formatSize = (n: number): string => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`);
 
   // Resolve a selection index from either `/memory edit <n>` or `/memory <n>`.
   let editArg: string | undefined;
@@ -132,11 +127,9 @@ export async function* handleMemoryCommand(
     if (!target.exists) {
       try {
         await mkdir(dirnamePath(target.path), { recursive: true });
-        await writeFile(target.path, "", { encoding: "utf-8", flag: "wx" }).catch(
-          (e: unknown) => {
-            if ((e as NodeJS.ErrnoException)?.code !== "EEXIST") throw e;
-          },
-        );
+        await writeFile(target.path, "", { encoding: "utf-8", flag: "wx" }).catch((e: unknown) => {
+          if ((e as NodeJS.ErrnoException)?.code !== "EEXIST") throw e;
+        });
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
         yield { type: "command", kind: "error", message: `Cannot create ${target.path}: ${msg}` };
@@ -164,10 +157,7 @@ export async function* handleMemoryCommand(
         lines.push(`     ${shown}  (${meta})`);
       });
     }
-    lines.push(
-      "",
-      "Usage: /memory edit <n>   open a file in $EDITOR (set $EDITOR or $VISUAL)",
-    );
+    lines.push("", "Usage: /memory edit <n>   open a file in $EDITOR (set $EDITOR or $VISUAL)");
     yield { type: "command", kind: "info", message: lines.join("\n") };
     return { handled: true };
   }

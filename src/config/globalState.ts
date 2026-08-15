@@ -88,8 +88,7 @@ export async function getGlobalState(): Promise<GlobalState> {
     cache = {
       version: typeof parsed.version === "number" ? parsed.version : CURRENT_VERSION,
       prefs: parsed.prefs && typeof parsed.prefs === "object" ? parsed.prefs : {},
-      projects:
-        parsed.projects && typeof parsed.projects === "object" ? parsed.projects : {},
+      projects: parsed.projects && typeof parsed.projects === "object" ? parsed.projects : {},
     };
   } catch {
     // Missing or unparseable → start from empty state (fail-soft).
@@ -103,9 +102,7 @@ export async function getGlobalState(): Promise<GlobalState> {
  * receives a mutable draft; return value is ignored (mutate in place or
  * reassign fields). The in-memory cache is updated to the written value.
  */
-export async function saveGlobalState(
-  update: (draft: GlobalState) => void,
-): Promise<void> {
+export async function saveGlobalState(update: (draft: GlobalState) => void): Promise<void> {
   const current = await getGlobalState();
   const draft: GlobalState = {
     version: CURRENT_VERSION,

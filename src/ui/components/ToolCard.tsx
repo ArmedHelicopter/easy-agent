@@ -26,17 +26,16 @@ import type { ToolLine } from "../utils/toolCardFormat.js";
  *   - ok / error         → resolved (solid green / red dot)
  */
 export type ToolState =
-  | "queued"
-  | "pending"
-  | "running"
-  | "waiting-permission"
-  | "classifier"
-  | "ok"
-  | "error";
+  "queued" | "pending" | "running" | "waiting-permission" | "classifier" | "ok" | "error";
 
 /** The three "in flight, working" states whose dot blinks. */
 function isActive(state: ToolState): boolean {
-  return state === "pending" || state === "running" || state === "waiting-permission" || state === "classifier";
+  return (
+    state === "pending" ||
+    state === "running" ||
+    state === "waiting-permission" ||
+    state === "classifier"
+  );
 }
 
 function dotColor(state: ToolState): string {
@@ -133,12 +132,13 @@ export function ToolResultSummary({
       <Text>
         {hasDiff ? (
           <Text>
-            <Text color={theme.ok}>{`+${line.added ?? 0}`}</Text>
-            {" "}
+            <Text color={theme.ok}>{`+${line.added ?? 0}`}</Text>{" "}
             <Text color={theme.error}>{`-${line.removed ?? 0}`}</Text>
           </Text>
         ) : (
-          <Text color={theme.muted} wrap="truncate-end">{line.stat ?? "done"}</Text>
+          <Text color={theme.muted} wrap="truncate-end">
+            {line.stat ?? "done"}
+          </Text>
         )}
         {expandable ? <Text color={theme.muted}>{"  (ctrl+o to expand)"}</Text> : null}
       </Text>

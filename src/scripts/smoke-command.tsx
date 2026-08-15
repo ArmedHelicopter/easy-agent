@@ -88,7 +88,11 @@ function App(): React.ReactNode {
         <Text dimColor>— error panel —</Text>
       </Box>
       <SystemPanel
-        notice={{ tone: "error", title: "Invalid mode: foo", body: "Must be default, plan, or auto." }}
+        notice={{
+          tone: "error",
+          title: "Invalid mode: foo",
+          body: "Must be default, plan, or auto.",
+        }}
       />
     </Box>
   );

@@ -22,27 +22,16 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { bootstrapAgents } from "../agents/bootstrap.js";
-import {
-  clearAgents,
-  findAgent,
-  getAllAgents,
-  setAgents,
-} from "../agents/registry.js";
+import { clearAgents, findAgent, getAllAgents, setAgents } from "../agents/registry.js";
 import { getBuiltInAgents } from "../agents/builtIn/index.js";
 import { loadAllCustomAgents } from "../agents/loadAgentsDir.js";
-import {
-  AGENT_TOOL_NAME,
-  resolveAgentTools,
-} from "../agents/resolveAgentTools.js";
+import { AGENT_TOOL_NAME, resolveAgentTools } from "../agents/resolveAgentTools.js";
 import { formatAgentsSystemReminder } from "../agents/promptInjection.js";
 import { agentTool } from "../tools/agentTool.js";
 import { toolResultText } from "../tools/Tool.js";
 import { getAllTools } from "../tools/index.js";
 import { checkPermission } from "../permissions/permissions.js";
-import {
-  buildSystemPrompt,
-  renderSystemPrompt,
-} from "../context/systemPrompt.js";
+import { buildSystemPrompt, renderSystemPrompt } from "../context/systemPrompt.js";
 
 const failures: string[] = [];
 function assert(condition: unknown, label: string): void {
@@ -54,9 +43,7 @@ function assert(condition: unknown, label: string): void {
   }
 }
 
-async function withTempProject(
-  fn: (cwd: string) => Promise<void>,
-): Promise<void> {
+async function withTempProject(fn: (cwd: string) => Promise<void>): Promise<void> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "easy-agent-agents-"));
   try {
     await fn(tmp);
@@ -78,19 +65,10 @@ async function main(): Promise<void> {
     "Explore agent is built-in",
   );
   const explore = builtIns.find((a) => a.agentType === "Explore");
-  assert(
-    explore?.disallowedTools?.includes("Write"),
-    "Explore agent disallows Write",
-  );
-  assert(
-    explore?.disallowedTools?.includes("Edit"),
-    "Explore agent disallows Edit",
-  );
+  assert(explore?.disallowedTools?.includes("Write"), "Explore agent disallows Write");
+  assert(explore?.disallowedTools?.includes("Edit"), "Explore agent disallows Edit");
   const exploreSP = explore?.getSystemPrompt() ?? "";
-  assert(
-    exploreSP.includes("READ-ONLY"),
-    "Explore system prompt enforces read-only mode",
-  );
+  assert(exploreSP.includes("READ-ONLY"), "Explore system prompt enforces read-only mode");
   const generalPurpose = builtIns.find((a) => a.agentType === "general-purpose");
   assert(
     !generalPurpose?.tools && !generalPurpose?.disallowedTools,
@@ -117,10 +95,7 @@ async function main(): Promise<void> {
     { disallowedTools: ["Write", "Edit", "MemoryWrite"] },
     allTools,
   );
-  assert(
-    exploreResolved.hasWildcard,
-    "Explore-style resolution still wildcard",
-  );
+  assert(exploreResolved.hasWildcard, "Explore-style resolution still wildcard");
   assert(
     !exploreResolved.resolvedTools.some((t) => t.name === "Write"),
     "Write is removed by disallowedTools",
@@ -140,10 +115,7 @@ async function main(): Promise<void> {
     allTools,
   );
   assert(!reviewerResolved.hasWildcard, "explicit `tools` → not wildcard");
-  assert(
-    reviewerResolved.resolvedTools.length === 4,
-    "explicit allow-list produces 4 valid tools",
-  );
+  assert(reviewerResolved.resolvedTools.length === 4, "explicit allow-list produces 4 valid tools");
   assert(
     reviewerResolved.invalidTools.includes("Bogus"),
     "unknown tool name surfaces in invalidTools",
@@ -167,7 +139,7 @@ async function main(): Promise<void> {
         'description: "Code review specialist"',
         'tools: "Read,Glob,Grep,Bash"',
         'disallowedTools: "Write,Edit"',
-        'maxTurns: 12',
+        "maxTurns: 12",
         "---",
         "You are a code review specialist. Review the diff and report findings.",
       ].join("\n"),
@@ -188,12 +160,7 @@ async function main(): Promise<void> {
     // (c) An invalid file — missing description. Should be skipped with warning.
     await fs.writeFile(
       path.join(agentsDir, "broken.md"),
-      [
-        "---",
-        'name: "broken"',
-        "---",
-        "missing description, should be skipped",
-      ].join("\n"),
+      ["---", 'name: "broken"', "---", "missing description, should be skipped"].join("\n"),
     );
 
     const result = await bootstrapAgents(cwd);
@@ -216,8 +183,7 @@ async function main(): Promise<void> {
       "reviewer parses CSV `tools` field correctly",
     );
     assert(
-      reviewer?.disallowedTools?.includes("Write") &&
-        reviewer.disallowedTools.includes("Edit"),
+      reviewer?.disallowedTools?.includes("Write") && reviewer.disallowedTools.includes("Edit"),
       "reviewer parses CSV `disallowedTools` field correctly",
     );
     assert(reviewer?.maxTurns === 12, "reviewer maxTurns parsed as 12");
@@ -238,14 +204,8 @@ async function main(): Promise<void> {
     // wildcard with NO write protection. This intentionally mirrors source
     // — overriding the built-in means you take responsibility for the
     // safeguards too. Verify the resolver reflects that.
-    const overrideResolved = resolveAgentTools(
-      exploreAfter ?? {},
-      allTools,
-    );
-    assert(
-      overrideResolved.hasWildcard,
-      "custom Explore (no tools field) is wildcard",
-    );
+    const overrideResolved = resolveAgentTools(exploreAfter ?? {}, allTools);
+    assert(overrideResolved.hasWildcard, "custom Explore (no tools field) is wildcard");
     assert(
       overrideResolved.resolvedTools.some((t) => t.name === "Write"),
       "custom Explore can use Write — overrides drop the built-in's safeguards",
@@ -266,10 +226,7 @@ async function main(): Promise<void> {
       rendered.includes("- Explore [project]"),
       "system prompt lists Explore as project (override took effect)",
     );
-    assert(
-      rendered.includes("- reviewer [project]"),
-      "system prompt lists reviewer as project",
-    );
+    assert(rendered.includes("- reviewer [project]"), "system prompt lists reviewer as project");
 
     console.log("\n[8] AgentTool — input validation + lookup errors");
     const cwdContext = { cwd, sessionId: "test-session" };
@@ -330,10 +287,7 @@ async function main(): Promise<void> {
       mode: "auto",
       settings: { allow: [], deny: [], mode: "auto" },
     });
-    assert(
-      autoDecision.behavior === "allow",
-      "Agent in auto mode → allow",
-    );
+    assert(autoDecision.behavior === "allow", "Agent in auto mode → allow");
 
     // Reset registry so subsequent test runs in this process don't see the
     // tmpdir-loaded agents (probably no callers, but cheap insurance).
@@ -370,10 +324,7 @@ async function main(): Promise<void> {
   const idxZ = sortedReminder.indexOf("z-custom [project]");
   assert(idxBuiltIn !== -1, "Explore appears in sortedReminder");
   assert(idxA !== -1 && idxZ !== -1, "custom agents appear in sortedReminder");
-  assert(
-    idxBuiltIn < idxA && idxA < idxZ,
-    "built-in sorted first, then alphabetical",
-  );
+  assert(idxBuiltIn < idxA && idxA < idxZ, "built-in sorted first, then alphabetical");
   clearAgents();
 
   console.log("\n[11] loadAllCustomAgents — empty / missing dir is silent");
@@ -431,35 +382,85 @@ async function main(): Promise<void> {
     assert(done?.totalTokens === 99, "complete → totalTokens mirrored");
     assert(done?.durationMs === 1234, "complete → durationMs mirrored");
 
-    completeSubAgentProgress("tool-2", { // missing entry → no-op
-      reason: "completed", durationMs: 1, totalTokens: 0, inputTokens: 0, outputTokens: 0, toolUseCount: 0,
+    completeSubAgentProgress("tool-2", {
+      // missing entry → no-op
+      reason: "completed",
+      durationMs: 1,
+      totalTokens: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      toolUseCount: 0,
     });
     assert(getSubAgentProgress("tool-2") === undefined, "complete on unknown id is a no-op");
 
     // max_turns + abort + error mapping
     startSubAgentProgress("tool-3", { agentType: "general-purpose" });
-    completeSubAgentProgress("tool-3", { reason: "max_turns", durationMs: 1, totalTokens: 0, inputTokens: 0, outputTokens: 0, toolUseCount: 0 });
-    assert(getSubAgentProgress("tool-3")?.status === "max_turns", "reason max_turns → status max_turns");
+    completeSubAgentProgress("tool-3", {
+      reason: "max_turns",
+      durationMs: 1,
+      totalTokens: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      toolUseCount: 0,
+    });
+    assert(
+      getSubAgentProgress("tool-3")?.status === "max_turns",
+      "reason max_turns → status max_turns",
+    );
 
     startSubAgentProgress("tool-4", { agentType: "general-purpose" });
-    completeSubAgentProgress("tool-4", { reason: "aborted", durationMs: 1, totalTokens: 0, inputTokens: 0, outputTokens: 0, toolUseCount: 0 });
+    completeSubAgentProgress("tool-4", {
+      reason: "aborted",
+      durationMs: 1,
+      totalTokens: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      toolUseCount: 0,
+    });
     assert(getSubAgentProgress("tool-4")?.status === "aborted", "reason aborted → status aborted");
 
     startSubAgentProgress("tool-5", { agentType: "general-purpose" });
-    completeSubAgentProgress("tool-5", { reason: "model_error", durationMs: 1, totalTokens: 0, inputTokens: 0, outputTokens: 0, toolUseCount: 0 });
+    completeSubAgentProgress("tool-5", {
+      reason: "model_error",
+      durationMs: 1,
+      totalTokens: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      toolUseCount: 0,
+    });
     assert(getSubAgentProgress("tool-5")?.status === "error", "reason model_error → status error");
 
     startSubAgentProgress("tool-6", { agentType: "general-purpose" });
-    completeSubAgentProgress("tool-6", { reason: "completed", durationMs: 1, totalTokens: 0, inputTokens: 0, outputTokens: 0, toolUseCount: 0, isError: true });
-    assert(getSubAgentProgress("tool-6")?.status === "error", "isError flag → status error even on completed reason");
+    completeSubAgentProgress("tool-6", {
+      reason: "completed",
+      durationMs: 1,
+      totalTokens: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      toolUseCount: 0,
+      isError: true,
+    });
+    assert(
+      getSubAgentProgress("tool-6")?.status === "error",
+      "isError flag → status error even on completed reason",
+    );
 
     // Subscriber received: 4 starts + 1 update + 4 completes (we counted above)
-    assert(events.some((e) => e.id === "tool-1" && e.status === "running"), "subscriber saw running event");
-    assert(events.some((e) => e.id === "tool-1" && e.status === "completed" && e.tools === 5), "subscriber saw completed event with final tools");
+    assert(
+      events.some((e) => e.id === "tool-1" && e.status === "running"),
+      "subscriber saw running event",
+    );
+    assert(
+      events.some((e) => e.id === "tool-1" && e.status === "completed" && e.tools === 5),
+      "subscriber saw completed event with final tools",
+    );
 
     clearSubAgentProgress("tool-1");
     assert(getSubAgentProgress("tool-1") === undefined, "clear drops the entry");
-    assert(events.some((e) => e.id === "tool-1" && e.status === undefined), "subscriber notified of clear with null snapshot");
+    assert(
+      events.some((e) => e.id === "tool-1" && e.status === undefined),
+      "subscriber notified of clear with null snapshot",
+    );
 
     clearAllSubAgentProgress();
     assert(getSubAgentProgress("tool-3") === undefined, "clearAll drops every entry");
@@ -545,18 +546,9 @@ async function main(): Promise<void> {
       findTool("Agent")?.isConcurrencySafe?.() === true,
       "Agent tool isConcurrencySafe → true (parallel sub-agent fan-out)",
     );
-    assert(
-      findTool("Read")?.isConcurrencySafe?.() === true,
-      "Read tool isConcurrencySafe → true",
-    );
-    assert(
-      findTool("Grep")?.isConcurrencySafe?.() === true,
-      "Grep tool isConcurrencySafe → true",
-    );
-    assert(
-      findTool("Glob")?.isConcurrencySafe?.() === true,
-      "Glob tool isConcurrencySafe → true",
-    );
+    assert(findTool("Read")?.isConcurrencySafe?.() === true, "Read tool isConcurrencySafe → true");
+    assert(findTool("Grep")?.isConcurrencySafe?.() === true, "Grep tool isConcurrencySafe → true");
+    assert(findTool("Glob")?.isConcurrencySafe?.() === true, "Glob tool isConcurrencySafe → true");
     // Mutating tools must remain serial.
     const writeUnsafe = findTool("Write")?.isConcurrencySafe?.() ?? false;
     const editUnsafe = findTool("Edit")?.isConcurrencySafe?.() ?? false;
@@ -627,7 +619,11 @@ async function main(): Promise<void> {
       const safeResult = await runTools(
         safeBlocks,
         { cwd: process.cwd(), sessionId: "concurrency-test" },
-        { permissionMode: "auto", permissionSettings: { allow: [], deny: [], mode: "auto" }, sessionPermissionRules: { allow: [], deny: [] } },
+        {
+          permissionMode: "auto",
+          permissionSettings: { allow: [], deny: [], mode: "auto" },
+          sessionPermissionRules: { allow: [], deny: [] },
+        },
       );
       const safeElapsed = Date.now() - safeStart;
       assert(safeResult.executions.length === 4, "all 4 safe blocks executed");
@@ -651,7 +647,11 @@ async function main(): Promise<void> {
       await runTools(
         unsafeBlocks,
         { cwd: process.cwd(), sessionId: "concurrency-test" },
-        { permissionMode: "auto", permissionSettings: { allow: [], deny: [], mode: "auto" }, sessionPermissionRules: { allow: [], deny: [] } },
+        {
+          permissionMode: "auto",
+          permissionSettings: { allow: [], deny: [], mode: "auto" },
+          sessionPermissionRules: { allow: [], deny: [] },
+        },
       );
       assert(unsafePeak === 1, `unsafe tools serialized (peak=${unsafePeak})`);
 
@@ -670,7 +670,11 @@ async function main(): Promise<void> {
       const mixed = await runTools(
         mixedBlocks,
         { cwd: process.cwd(), sessionId: "concurrency-test" },
-        { permissionMode: "auto", permissionSettings: { allow: [], deny: [], mode: "auto" }, sessionPermissionRules: { allow: [], deny: [] } },
+        {
+          permissionMode: "auto",
+          permissionSettings: { allow: [], deny: [], mode: "auto" },
+          sessionPermissionRules: { allow: [], deny: [] },
+        },
       );
       assert(mixed.executions.length === 5, "mixed batch: all 5 executed");
       assert(

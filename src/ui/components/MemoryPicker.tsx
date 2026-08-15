@@ -73,7 +73,9 @@ export function MemoryPicker({ items, index, cwd }: MemoryPickerProps): React.Re
         <Text color={theme.info} bold>
           Edit memory
         </Text>
-        <Text color={theme.muted}>{`  ↑↓ navigate · 1-9 quick · Enter open in $EDITOR · Esc cancel`}</Text>
+        <Text
+          color={theme.muted}
+        >{`  ↑↓ navigate · 1-9 quick · Enter open in $EDITOR · Esc cancel`}</Text>
       </Box>
 
       {above > 0 ? (

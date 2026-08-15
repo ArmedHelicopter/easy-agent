@@ -31,10 +31,7 @@
 
 import { isAgentTeamsEnabled } from "../utils/agentTeamsEnabled.js";
 import { getActiveTeam } from "../state/teamContext.js";
-import {
-  readTeamFile,
-  TEAM_LEAD_NAME,
-} from "../utils/teamHelpers.js";
+import { readTeamFile, TEAM_LEAD_NAME } from "../utils/teamHelpers.js";
 
 /**
  * Render the Agent Teams system-reminder block. Returns `""` when the
@@ -50,7 +47,7 @@ export function formatTeamSystemReminder(): string {
     // apply until a team is created).
     return [
       "<system-reminder>",
-      "Agent Teams is enabled. You can call `TeamCreate({ team_name: \"...\" })` to start a team-coordinated session for tasks that split naturally into long-running parallel roles (e.g. backend + frontend + reviewer).",
+      'Agent Teams is enabled. You can call `TeamCreate({ team_name: "..." })` to start a team-coordinated session for tasks that split naturally into long-running parallel roles (e.g. backend + frontend + reviewer).',
       "For a single short subtask, prefer plain `Agent(...)` — no team needed.",
       "</system-reminder>",
     ].join("\n");
@@ -68,15 +65,13 @@ export function formatTeamSystemReminder(): string {
   const memberLines: string[] = [];
   if (teammates.length === 0) {
     memberLines.push(
-      "- (No teammates yet — spawn one with `Agent({ name: \"<short-name>\", team_name: \"" +
+      '- (No teammates yet — spawn one with `Agent({ name: "<short-name>", team_name: "' +
         active.teamName +
-        "\", run_in_background: true, prompt: \"...\", description: \"...\" })`.)",
+        '", run_in_background: true, prompt: "...", description: "..." })`.)',
     );
   } else {
     for (const t of activeTeammates) {
-      memberLines.push(
-        `- ${t.name} [active] — agent_type=${t.agentType ?? "general-purpose"}`,
-      );
+      memberLines.push(`- ${t.name} [active] — agent_type=${t.agentType ?? "general-purpose"}`);
     }
     for (const t of idleTeammates) {
       memberLines.push(
@@ -94,8 +89,8 @@ export function formatTeamSystemReminder(): string {
     "",
     "Workflow rules:",
     "- Spawn teammates with `Agent({ name, team_name, run_in_background: true, ... })`. They run in the background and the lead's loop keeps going — same anti-polling discipline as a regular background sub-agent (no sleep, no Read on the output_file, wait for the `<task-notification>`).",
-    "- Coordinate with `SendMessage({ to: \"<name>\", summary, message })`. Use `to: \"*\"` to broadcast to every active teammate (not yourself).",
-    "- A teammate sees mailbox messages at the start of their next spawn; SendMessage to an already-finished (`[idle]`) teammate sits in their inbox until you respawn them with another `Agent({ name: \"<same-name>\", ... })` call.",
+    '- Coordinate with `SendMessage({ to: "<name>", summary, message })`. Use `to: "*"` to broadcast to every active teammate (not yourself).',
+    '- A teammate sees mailbox messages at the start of their next spawn; SendMessage to an already-finished (`[idle]`) teammate sits in their inbox until you respawn them with another `Agent({ name: "<same-name>", ... })` call.',
     "- Run `TeamDelete()` when the team's mission is done. It refuses while any teammate is still `[active]` — wait for the relevant `<task-notification>` first.",
     "- Only ONE team can be active at a time; you cannot nest teams or spawn sub-teams from inside a teammate.",
     "</system-reminder>",

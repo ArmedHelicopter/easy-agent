@@ -59,13 +59,9 @@ function pickSandbox(value: unknown): SandboxSettings {
   return {
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : undefined,
     autoAllowBashIfSandboxed:
-      typeof raw.autoAllowBashIfSandboxed === "boolean"
-        ? raw.autoAllowBashIfSandboxed
-        : undefined,
+      typeof raw.autoAllowBashIfSandboxed === "boolean" ? raw.autoAllowBashIfSandboxed : undefined,
     allowUnsandboxedCommands:
-      typeof raw.allowUnsandboxedCommands === "boolean"
-        ? raw.allowUnsandboxedCommands
-        : undefined,
+      typeof raw.allowUnsandboxedCommands === "boolean" ? raw.allowUnsandboxedCommands : undefined,
     excludedCommands: asStringArray(raw.excludedCommands),
     filesystem: pickFilesystem(raw.filesystem),
     network: pickNetwork(raw.network),
@@ -143,9 +139,7 @@ export function resolveSandboxSettings(
   return resolveSandboxList([user, project]);
 }
 
-export async function loadSandboxSettings(
-  cwd: string,
-): Promise<ResolvedSandboxSettings> {
+export async function loadSandboxSettings(cwd: string): Promise<ResolvedSandboxSettings> {
   const sources = await loadSettingSources(cwd);
   const list = sources.map((src) =>
     src.raw ? pickSandbox((src.raw as RawRootSettings).sandbox) : {},

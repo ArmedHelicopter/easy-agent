@@ -135,7 +135,10 @@ async function runTests(): Promise<void> {
   };
   const resSoftScale = evaluateSkillPreconditions(scaleSkill, stateSoftScale);
   assert(resSoftScale.isValid === true, "Scale within soft boundary still passes");
-  assert(resSoftScale.softWarnings.some((w) => w.includes("soft boundary range")), "Soft boundary warning emitted");
+  assert(
+    resSoftScale.softWarnings.some((w) => w.includes("soft boundary range")),
+    "Soft boundary warning emitted",
+  );
 
   // Case C: Exceeding hard max (35 rotatable bonds > 30)
   const stateOverScale: SessionScientificState = {
@@ -145,7 +148,10 @@ async function runTests(): Promise<void> {
   };
   const resOverScale = evaluateSkillPreconditions(scaleSkill, stateOverScale);
   assert(resOverScale.isValid === false, "Scale exceeding hard limit is rejected");
-  assert(resOverScale.rejectionReasons.some((r) => r.includes("Scale limit exceeded")), "Rejection mentions scale limit");
+  assert(
+    resOverScale.rejectionReasons.some((r) => r.includes("Scale limit exceeded")),
+    "Rejection mentions scale limit",
+  );
 
   // ─── Test 4: 'requires_tag' Predicate (Provenance / Crystal vs AF2) ─
   console.log("\n[4] Testing 'requires_tag' Provenance Tag Predicates");

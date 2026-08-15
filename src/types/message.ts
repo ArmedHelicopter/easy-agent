@@ -70,18 +70,11 @@ export interface RedactedThinkingBlock {
  */
 export interface ImageBlock {
   type: "image";
-  source:
-    | { type: "base64"; media_type: string; data: string }
-    | { type: "url"; url: string };
+  source: { type: "base64"; media_type: string; data: string } | { type: "url"; url: string };
 }
 
 export type ContentBlock =
-  | TextBlock
-  | ToolUseBlock
-  | ToolResultBlock
-  | ThinkingBlock
-  | RedactedThinkingBlock
-  | ImageBlock;
+  TextBlock | ToolUseBlock | ToolResultBlock | ThinkingBlock | RedactedThinkingBlock | ImageBlock;
 
 // ─── Message Types ─────────────────────────────────────────────────
 

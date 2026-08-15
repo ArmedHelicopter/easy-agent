@@ -25,7 +25,10 @@ export function CommandSuggestions({ items }: CommandSuggestionsProps): React.Re
   }
 
   const columns = stdout?.columns ?? 80;
-  const selected = Math.max(0, items.findIndex((i) => i.isSelected));
+  const selected = Math.max(
+    0,
+    items.findIndex((i) => i.isSelected),
+  );
 
   // Window the list, keeping the selection roughly centered.
   const start = Math.max(
@@ -56,7 +59,11 @@ export function CommandSuggestions({ items }: CommandSuggestionsProps): React.Re
             <Text color={isSelected ? theme.brand : theme.muted} bold={isSelected}>
               {isSelected ? `${glyph.promptCaret} ` : "  "}
             </Text>
-            <Text color={isSelected ? theme.brandLight : undefined} dimColor={!isSelected} bold={isSelected}>
+            <Text
+              color={isSelected ? theme.brandLight : undefined}
+              dimColor={!isSelected}
+              bold={isSelected}
+            >
               {paddedName}
             </Text>
             {tagText ? (

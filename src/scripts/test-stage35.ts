@@ -33,7 +33,8 @@ const SANDBOX_HOME = await fs.mkdtemp(path.join(os.tmpdir(), "ea-stage35-home-")
 process.env.HOME = SANDBOX_HOME;
 
 const { PluginManifestSchema, MarketplaceManifestSchema } = await import("../plugins/schemas.js");
-const { applyNamespace, splitNamespace, mcpServerNamespace } = await import("../plugins/namespace.js");
+const { applyNamespace, splitNamespace, mcpServerNamespace } =
+  await import("../plugins/namespace.js");
 const { resolveInsidePlugin } = await import("../plugins/pathSafety.js");
 const { loadPlugin } = await import("../plugins/loader.js");
 const {
@@ -44,12 +45,8 @@ const {
   safePathSegment,
 } = await import("../plugins/paths.js");
 const marketplace = await import("../plugins/marketplace.js");
-const {
-  installPlugin,
-  inspectPlugin,
-  uninstallPlugin,
-  isManagedPluginPath,
-} = await import("../plugins/install.js");
+const { installPlugin, inspectPlugin, uninstallPlugin, isManagedPluginPath } =
+  await import("../plugins/install.js");
 const { setPluginEnabled, getEnabledPluginIds } = await import("../plugins/enable.js");
 const { readInstalledPlugins } = await import("../plugins/state.js");
 const runtime = await import("../plugins/runtime.js");
@@ -59,11 +56,8 @@ const { skillTool } = await import("../tools/skillTool.js");
 const { matchesPermissionRule } = await import("../permissions/permissions.js");
 const { findAgent } = await import("../agents/registry.js");
 const { getAllUserCommands } = await import("../commands/userCommands/registry.js");
-const {
-  resolveOutputStyle,
-  setActiveOutputStyle,
-  getActiveOutputStyleName,
-} = await import("../styles/registry.js");
+const { resolveOutputStyle, setActiveOutputStyle, getActiveOutputStyleName } =
+  await import("../styles/registry.js");
 const { setMcpRegistryEntry, getMcpRegistryEntry } = await import("../services/mcp/registry.js");
 const { trustProject, resetGlobalStateCache } = await import("../config/globalState.js");
 const { detectRisks } = await import("../ui/trustGate.js");
@@ -163,7 +157,16 @@ async function buildFixtures(root: string): Promise<Fixtures> {
   await write(
     path.join(demoRoot, "hooks", "hooks.json"),
     JSON.stringify(
-      { hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "echo ${EASY_AGENT_PLUGIN_ROOT}" }] }] } },
+      {
+        hooks: {
+          PreToolUse: [
+            {
+              matcher: "Bash",
+              hooks: [{ type: "command", command: "echo ${EASY_AGENT_PLUGIN_ROOT}" }],
+            },
+          ],
+        },
+      },
       null,
       2,
     ),
@@ -206,7 +209,11 @@ async function buildFixtures(root: string): Promise<Fixtures> {
   );
   await write(
     path.join(claudeDemoRoot, ".claude-plugin", "plugin.json"),
-    JSON.stringify({ name: "cdemo", version: "2.0.0", description: "claude-style plugin" }, null, 2),
+    JSON.stringify(
+      { name: "cdemo", version: "2.0.0", description: "claude-style plugin" },
+      null,
+      2,
+    ),
   );
   await write(
     path.join(claudeDemoRoot, "skills", "wave", "SKILL.md"),
@@ -220,9 +227,7 @@ async function buildFixtures(root: string): Promise<Fixtures> {
     JSON.stringify(
       {
         name: "barepack",
-        plugins: [
-          { name: "bare-pack", source: "./skills/solo", strict: false, skills: ["./"] },
-        ],
+        plugins: [{ name: "bare-pack", source: "./skills/solo", strict: false, skills: ["./"] }],
       },
       null,
       2,
@@ -252,12 +257,27 @@ async function main(): Promise<void> {
 
   // [1] schemas
   section("[1] schema validation");
-  assert(PluginManifestSchema.safeParse({ name: "ok", version: "1.0.0" }).success, "valid plugin.json parses");
+  assert(
+    PluginManifestSchema.safeParse({ name: "ok", version: "1.0.0" }).success,
+    "valid plugin.json parses",
+  );
   assert(!PluginManifestSchema.safeParse({}).success, "plugin.json missing name rejected");
-  assert(!PluginManifestSchema.safeParse({ name: "x", skills: "../evil" }).success, "'..' in component path rejected");
-  assert(!PluginManifestSchema.safeParse({ name: "x", skills: "/abs" }).success, "absolute component path rejected");
-  assert(MarketplaceManifestSchema.safeParse({ name: "m", plugins: [] }).success, "valid marketplace.json parses");
-  assert(!MarketplaceManifestSchema.safeParse({ plugins: [] }).success, "marketplace.json missing name rejected");
+  assert(
+    !PluginManifestSchema.safeParse({ name: "x", skills: "../evil" }).success,
+    "'..' in component path rejected",
+  );
+  assert(
+    !PluginManifestSchema.safeParse({ name: "x", skills: "/abs" }).success,
+    "absolute component path rejected",
+  );
+  assert(
+    MarketplaceManifestSchema.safeParse({ name: "m", plugins: [] }).success,
+    "valid marketplace.json parses",
+  );
+  assert(
+    !MarketplaceManifestSchema.safeParse({ plugins: [] }).success,
+    "marketplace.json missing name rejected",
+  );
 
   // [2] namespace helpers
   section("[2] namespace helpers");
@@ -269,8 +289,14 @@ async function main(): Promise<void> {
     mcpServerNamespace("demo", "local") === "plugin:demo:local",
     "mcpServerNamespace uses plugin:<plugin>:<server>",
   );
-  assert(substitutePluginVars("a/${EASY_AGENT_PLUGIN_ROOT}/b", { root: "/R", data: "/D" }) === "a//R/b", "var substitution");
-  assert(safePathSegment("../../escape") !== "../../escape", "unsafe version/path segment is sanitized");
+  assert(
+    substitutePluginVars("a/${EASY_AGENT_PLUGIN_ROOT}/b", { root: "/R", data: "/D" }) === "a//R/b",
+    "var substitution",
+  );
+  assert(
+    safePathSegment("../../escape") !== "../../escape",
+    "unsafe version/path segment is sanitized",
+  );
   const hostileCache = getPluginCacheDir("team", "demo", "../../escape");
   assert(
     path.relative(getPluginCacheRoot(), hostileCache).split(path.sep).length === 3,
@@ -297,7 +323,10 @@ async function main(): Promise<void> {
   const loaded = await loadPlugin({ root: fx.demoRoot, pluginId: "demo@testmp", strict: true });
   assert(loaded.errors.length === 0, "demo plugin loads with no errors");
   assert(loaded.skills[0]?.name === "demo:greet", "skill namespaced → demo:greet");
-  assert(loaded.skills[0]?.source === "plugin" && loaded.skills[0]?.pluginId === "demo@testmp", "skill provenance stamped");
+  assert(
+    loaded.skills[0]?.source === "plugin" && loaded.skills[0]?.pluginId === "demo@testmp",
+    "skill provenance stamped",
+  );
   assert(
     loaded.skills[0]?.body.includes(fx.demoRoot) &&
       loaded.skills[0]?.body.includes(getPluginDataDir("demo@testmp")),
@@ -321,12 +350,14 @@ async function main(): Promise<void> {
       loaded.warnings.some((warning) => warning.includes("mcpServers")),
     "ignored plugin-agent executable/permission fields emit warnings",
   );
-  assert(loaded.outputStyles.some((s) => s.name === "demo:fancy"), "output style namespaced → demo:fancy");
+  assert(
+    loaded.outputStyles.some((s) => s.name === "demo:fancy"),
+    "output style namespaced → demo:fancy",
+  );
   assert(
     loaded.outputStyles.some(
       (style) =>
-        style.name === "demo:fancy" &&
-        style.prompt.includes(getPluginDataDir("demo@testmp")),
+        style.name === "demo:fancy" && style.prompt.includes(getPluginDataDir("demo@testmp")),
     ),
     "output style prompt substitutes DATA",
   );
@@ -334,8 +365,7 @@ async function main(): Promise<void> {
   assert(loaded.hooks[0].hooks[0].command === `echo ${fx.demoRoot}`, "hook ${ROOT} substituted");
   assert(
     loaded.hooks[0].hooks[0].env?.EASY_AGENT_PLUGIN_ROOT === fx.demoRoot &&
-      loaded.hooks[0].hooks[0].env?.EASY_AGENT_PLUGIN_DATA ===
-        getPluginDataDir("demo@testmp"),
+      loaded.hooks[0].hooks[0].env?.EASY_AGENT_PLUGIN_DATA === getPluginDataDir("demo@testmp"),
     "hook subprocess receives ROOT + DATA env",
   );
   assert(
@@ -344,8 +374,7 @@ async function main(): Promise<void> {
   );
   const mcpArgs = (loaded.mcpServers[0]?.config as { args?: string[] }).args ?? [];
   assert(mcpArgs[0] === `${fx.demoRoot}/server.js`, "mcp ${ROOT} substituted");
-  const mcpEnv =
-    (loaded.mcpServers[0]?.config as { env?: Record<string, string> }).env ?? {};
+  const mcpEnv = (loaded.mcpServers[0]?.config as { env?: Record<string, string> }).env ?? {};
   assert(
     mcpEnv.EASY_AGENT_PLUGIN_ROOT === fx.demoRoot &&
       mcpEnv.EASY_AGENT_PLUGIN_DATA === getPluginDataDir("demo@testmp"),
@@ -353,8 +382,15 @@ async function main(): Promise<void> {
   );
   assert(loaded.hasExecutableComponents, "hooks/mcp flagged as executable");
 
-  const escapeLoaded = await loadPlugin({ root: fx.escapeRoot, pluginId: "escape@testmp", strict: true });
-  assert(escapeLoaded.errors.some((e) => e.scope === "manifest"), "escape plugin flagged (invalid manifest path)");
+  const escapeLoaded = await loadPlugin({
+    root: fx.escapeRoot,
+    pluginId: "escape@testmp",
+    strict: true,
+  });
+  assert(
+    escapeLoaded.errors.some((e) => e.scope === "manifest"),
+    "escape plugin flagged (invalid manifest path)",
+  );
 
   // [5] marketplace
   section("[5] marketplace add / list / resolve");
@@ -364,7 +400,10 @@ async function main(): Promise<void> {
   assert(list.length === 1 && list[0].name === "testmp", "listMarketplaces shows one");
   const resolved = await marketplace.resolvePlugin("demo@testmp");
   assert(resolved.pluginSource.kind === "local", "resolvePlugin → local source");
-  await assertThrows(() => marketplace.resolvePlugin("nope@testmp"), "resolve unknown plugin throws");
+  await assertThrows(
+    () => marketplace.resolvePlugin("nope@testmp"),
+    "resolve unknown plugin throws",
+  );
 
   const commandContext: CommandContext = {
     cwd: projectCwd,
@@ -381,10 +420,11 @@ async function main(): Promise<void> {
     getSessionPermissionRules: () => ({ allow: [], deny: [] }),
     reloadPermissionSettings: async () => {},
   };
-  const marketplaceUpdateRun = handlePluginCommand(
-    commandContext,
-    ["marketplace", "update", "testmp"],
-  );
+  const marketplaceUpdateRun = handlePluginCommand(commandContext, [
+    "marketplace",
+    "update",
+    "testmp",
+  ]);
   const progressEvent = await marketplaceUpdateRun.next();
   assert(
     !progressEvent.done && progressEvent.value.type === "command_progress",
@@ -412,9 +452,14 @@ async function main(): Promise<void> {
     ["-c", "user.name=Stage35", "-c", "user.email=stage35@example.invalid", "commit", "-m", "one"],
     { cwd: gitOrigin },
   );
-  const sha1 = (await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: gitOrigin })).stdout.trim();
+  const sha1 = (
+    await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: gitOrigin })
+  ).stdout.trim();
   await gitClone(gitOrigin, gitCloneDir, sha1);
-  assert((await gitHeadCommit(gitCloneDir)) === sha1.slice(0, 12), "gitClone accepts a raw commit SHA");
+  assert(
+    (await gitHeadCommit(gitCloneDir)) === sha1.slice(0, 12),
+    "gitClone accepts a raw commit SHA",
+  );
 
   await write(path.join(gitOrigin, "version.txt"), "two\n");
   await execFileAsync("git", ["add", "version.txt"], { cwd: gitOrigin });
@@ -423,15 +468,28 @@ async function main(): Promise<void> {
     ["-c", "user.name=Stage35", "-c", "user.email=stage35@example.invalid", "commit", "-m", "two"],
     { cwd: gitOrigin },
   );
-  const sha2 = (await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: gitOrigin })).stdout.trim();
+  const sha2 = (
+    await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: gitOrigin })
+  ).stdout.trim();
   await gitUpdate(gitCloneDir, sha2);
-  assert((await gitHeadCommit(gitCloneDir)) === sha2.slice(0, 12), "gitUpdate accepts a raw commit SHA");
+  assert(
+    (await gitHeadCommit(gitCloneDir)) === sha2.slice(0, 12),
+    "gitUpdate accepts a raw commit SHA",
+  );
 
   await execFileAsync("git", ["init"], { cwd: fx.claudeMarketplaceRoot });
   await execFileAsync("git", ["add", "."], { cwd: fx.claudeMarketplaceRoot });
   await execFileAsync(
     "git",
-    ["-c", "user.name=Stage35", "-c", "user.email=stage35@example.invalid", "commit", "-m", "marketplace"],
+    [
+      "-c",
+      "user.name=Stage35",
+      "-c",
+      "user.email=stage35@example.invalid",
+      "commit",
+      "-m",
+      "marketplace",
+    ],
     { cwd: fx.claudeMarketplaceRoot },
   );
   const marketplaceSha = (
@@ -461,7 +519,10 @@ async function main(): Promise<void> {
     "installed Git plugin reloads from cache after its marketplace is removed",
   );
   assert(
-    await fs.stat(fx.claudeMarketplaceRoot).then(() => true).catch(() => false),
+    await fs
+      .stat(fx.claudeMarketplaceRoot)
+      .then(() => true)
+      .catch(() => false),
     "removing a Git marketplace never deletes its source repository",
   );
   await uninstallPlugin("cdemo@claudemp", { scope: "user", cwd: projectCwd });
@@ -493,15 +554,30 @@ async function main(): Promise<void> {
   const install = await installPlugin("demo@testmp", "user", process.cwd(), {
     allowExecutableComponents: true,
   });
-  assert(install.record.pluginId === "demo@testmp" && install.record.version === "1.0.0", "install record correct");
+  assert(
+    install.record.pluginId === "demo@testmp" && install.record.version === "1.0.0",
+    "install record correct",
+  );
   assert(isManagedPluginPath(install.record.installPath), "install path is under managed cache");
-  const cacheExists = await fs.stat(install.record.installPath).then(() => true).catch(() => false);
+  const cacheExists = await fs
+    .stat(install.record.installPath)
+    .then(() => true)
+    .catch(() => false);
   assert(cacheExists, "version-locked cache dir created");
-  assert((await getEnabledPluginIds(projectCwd)).has("demo@testmp"), "user-scope enable is visible from any cwd");
-  assert((await readInstalledPlugins()).plugins["demo@testmp"] !== undefined, "installed record persisted");
+  assert(
+    (await getEnabledPluginIds(projectCwd)).has("demo@testmp"),
+    "user-scope enable is visible from any cwd",
+  );
+  assert(
+    (await readInstalledPlugins()).plugins["demo@testmp"] !== undefined,
+    "installed record persisted",
+  );
 
   await assertThrows(() => installPlugin("bad@testmp", "user"), "installing invalid plugin throws");
-  assert((await readInstalledPlugins()).plugins["bad@testmp"] === undefined, "ROLLBACK: bad plugin left no install record");
+  assert(
+    (await readInstalledPlugins()).plugins["bad@testmp"] === undefined,
+    "ROLLBACK: bad plugin left no install record",
+  );
 
   // [7] enable scope + live reload into registries
   section("[7] per-scope enable + live reload");
@@ -525,7 +601,10 @@ async function main(): Promise<void> {
     'Skill(skill="plugin:name") executes through SkillTool',
   );
   assert(findAgent("demo:helper") !== undefined, "agent registry has demo:helper");
-  assert(getAllUserCommands().some((c) => c.name === "demo:hello"), "command registry has demo:hello");
+  assert(
+    getAllUserCommands().some((c) => c.name === "demo:hello"),
+    "command registry has demo:hello",
+  );
   assert(resolveOutputStyle("demo:fancy") !== undefined, "style registry has demo:fancy");
 
   assert(setActiveOutputStyle("demo:fancy"), "plugin output style can become active");
@@ -533,7 +612,10 @@ async function main(): Promise<void> {
   res = await runtime.refreshActivePlugins(projectCwd, { applyMcp: false });
   assert(res.plugins.length === 0, "disable removes the plugin");
   assert(findSkill("demo:greet") === undefined, "skill registry no longer has demo:greet");
-  assert(getAllUserCommands().every((c) => c.name !== "demo:hello"), "command registry no longer has demo:hello");
+  assert(
+    getAllUserCommands().every((c) => c.name !== "demo:hello"),
+    "command registry no longer has demo:hello",
+  );
   assert(
     getActiveOutputStyleName() === "default",
     "disabled plugin's active output style falls back to default",
@@ -541,7 +623,10 @@ async function main(): Promise<void> {
 
   await setPluginEnabled(projectCwd, "demo@testmp", true, "user");
   res = await runtime.refreshActivePlugins(projectCwd, { applyMcp: false });
-  assert(res.plugins.length === 1 && findSkill("demo:greet") !== undefined, "re-enable restores the plugin");
+  assert(
+    res.plugins.length === 1 && findSkill("demo:greet") !== undefined,
+    "re-enable restores the plugin",
+  );
 
   const devRoot = path.join(workRoot, "dev-demo");
   await write(
@@ -588,12 +673,18 @@ async function main(): Promise<void> {
   resetGlobalStateCache();
   res = await runtime.refreshActivePlugins(projectCwd, { applyMcp: false });
   assert(res.plugins.length === 1, "project-enabled plugin still loads its prompt components");
-  assert(Object.keys(runtime.getActivePluginHooks()).length === 0, "UNTRUSTED: plugin hooks NOT applied");
+  assert(
+    Object.keys(runtime.getActivePluginHooks()).length === 0,
+    "UNTRUSTED: plugin hooks NOT applied",
+  );
 
   await trustProject(projectCwd);
   resetGlobalStateCache();
   res = await runtime.refreshActivePlugins(projectCwd, { applyMcp: false });
-  assert((runtime.getActivePluginHooks().PreToolUse?.length ?? 0) === 1, "TRUSTED: plugin hooks applied");
+  assert(
+    (runtime.getActivePluginHooks().PreToolUse?.length ?? 0) === 1,
+    "TRUSTED: plugin hooks applied",
+  );
 
   // [8b] deterministic manifest-name conflict
   section("[8b] duplicate plugin-name conflict");
@@ -628,10 +719,19 @@ async function main(): Promise<void> {
 
   // [9] MCP diff purity + cleanup
   section("[9] MCP diff + cleanup");
-  const a = new Map([["plugin:demo:local", { type: "stdio", command: "node", scope: "project" } as never]]);
-  const b = new Map([["plugin:demo:local", { type: "stdio", command: "node", scope: "project" } as never]]);
-  const c = new Map([["plugin:demo:other", { type: "stdio", command: "node", scope: "project" } as never]]);
-  assert(diffMcpServers(a, b).added.length === 0 && diffMcpServers(a, b).removed.length === 0, "identical maps → no churn");
+  const a = new Map([
+    ["plugin:demo:local", { type: "stdio", command: "node", scope: "project" } as never],
+  ]);
+  const b = new Map([
+    ["plugin:demo:local", { type: "stdio", command: "node", scope: "project" } as never],
+  ]);
+  const c = new Map([
+    ["plugin:demo:other", { type: "stdio", command: "node", scope: "project" } as never],
+  ]);
+  assert(
+    diffMcpServers(a, b).added.length === 0 && diffMcpServers(a, b).removed.length === 0,
+    "identical maps → no churn",
+  );
   assert(
     diffMcpServers(a, c).added[0] === "plugin:demo:other" &&
       diffMcpServers(a, c).removed[0] === "plugin:demo:local",
@@ -640,20 +740,29 @@ async function main(): Promise<void> {
 
   // Seed a fake registry entry, then reconcile to empty → it must be torn down.
   const fakeCfg = { type: "stdio", command: "node", scope: "project" } as never;
-  setMcpRegistryEntry("plugin:demo:local", { name: "plugin:demo:local", type: "failed", error: "seeded", config: fakeCfg } as never, []);
+  setMcpRegistryEntry(
+    "plugin:demo:local",
+    { name: "plugin:demo:local", type: "failed", error: "seeded", config: fakeCfg } as never,
+    [],
+  );
   const staleChurn = await applyPluginMcpDiff(
     new Map([["plugin:demo:local", fakeCfg]]),
     new Map(),
     { generation: 1, isCurrent: () => false },
   );
   assert(
-    staleChurn.stopped.length === 0 &&
-      getMcpRegistryEntry("plugin:demo:local") !== undefined,
+    staleChurn.stopped.length === 0 && getMcpRegistryEntry("plugin:demo:local") !== undefined,
     "stale MCP generation cannot remove a newer registry entry",
   );
   const churn = await applyPluginMcpDiff(new Map([["plugin:demo:local", fakeCfg]]), new Map());
-  assert(churn.stopped.includes("plugin:demo:local"), "reconcile-to-empty reports plugin:demo:local stopped");
-  assert(getMcpRegistryEntry("plugin:demo:local") === undefined, "MCP cleanup removed the registry entry");
+  assert(
+    churn.stopped.includes("plugin:demo:local"),
+    "reconcile-to-empty reports plugin:demo:local stopped",
+  );
+  assert(
+    getMcpRegistryEntry("plugin:demo:local") === undefined,
+    "MCP cleanup removed the registry entry",
+  );
 
   // [10] uninstall + delete safety
   section("[10] uninstall + delete safety");
@@ -663,16 +772,25 @@ async function main(): Promise<void> {
     (await readInstalledPlugins()).plugins["demo@testmp"] !== undefined,
     "project uninstall preserves a user-scope installation",
   );
-  const cacheStillPresent = await fs.stat(installPathBefore).then(() => true).catch(() => false);
+  const cacheStillPresent = await fs
+    .stat(installPathBefore)
+    .then(() => true)
+    .catch(() => false);
   assert(cacheStillPresent, "shared cache remains while another scope owns the install");
   await uninstallPlugin("demo@testmp", { scope: "user" });
   assert(
     (await readInstalledPlugins()).plugins["demo@testmp"] === undefined,
     "last-scope uninstall drops the install record",
   );
-  const cacheGone = await fs.stat(installPathBefore).then(() => false).catch(() => true);
+  const cacheGone = await fs
+    .stat(installPathBefore)
+    .then(() => false)
+    .catch(() => true);
   assert(cacheGone, "managed cache dir deleted after the last owner uninstalls");
-  const fixtureIntact = await fs.stat(fx.demoRoot).then(() => true).catch(() => false);
+  const fixtureIntact = await fs
+    .stat(fx.demoRoot)
+    .then(() => true)
+    .catch(() => false);
   assert(fixtureIntact, "SAFETY: source fixture dir NOT deleted");
   assert(!isManagedPluginPath(fx.demoRoot), "fixture dir correctly classified as unmanaged");
 
@@ -680,22 +798,41 @@ async function main(): Promise<void> {
   section("[11] .claude-plugin directory compatibility");
   const claudeRead = await marketplace.readMarketplaceManifest(fx.claudeMarketplaceRoot);
   assert(claudeRead.manifest.name === "claudemp", "reads marketplace.json from .claude-plugin/");
-  assert(claudeRead.root === fx.claudeMarketplaceRoot, "marketplace root resolves to the fixture dir");
-  const claudeLoaded = await loadPlugin({ root: fx.claudeDemoRoot, pluginId: "cdemo@claudemp", strict: true });
+  assert(
+    claudeRead.root === fx.claudeMarketplaceRoot,
+    "marketplace root resolves to the fixture dir",
+  );
+  const claudeLoaded = await loadPlugin({
+    root: fx.claudeDemoRoot,
+    pluginId: "cdemo@claudemp",
+    strict: true,
+  });
   assert(claudeLoaded.errors.length === 0, "loads plugin.json from .claude-plugin/");
   assert(claudeLoaded.version === "2.0.0", "manifest version read from .claude-plugin/");
-  assert(claudeLoaded.skills.some((s) => s.name === "cdemo:wave"), "namespaces skill from a .claude-plugin plugin");
-  const claudeAdded = await marketplace.addMarketplace({ kind: "local", path: fx.claudeMarketplaceRoot });
+  assert(
+    claudeLoaded.skills.some((s) => s.name === "cdemo:wave"),
+    "namespaces skill from a .claude-plugin plugin",
+  );
+  const claudeAdded = await marketplace.addMarketplace({
+    kind: "local",
+    path: fx.claudeMarketplaceRoot,
+  });
   assert(claudeAdded.name === "claudemp", "addMarketplace accepts a .claude-plugin marketplace");
   const claudeResolved = await marketplace.resolvePlugin("cdemo@claudemp");
-  assert(claudeResolved.pluginSource.kind === "local", "resolvePlugin works across .claude-plugin marketplace");
+  assert(
+    claudeResolved.pluginSource.kind === "local",
+    "resolvePlugin works across .claude-plugin marketplace",
+  );
   await marketplace.removeMarketplace("claudemp");
 
   // [12] catalog-described plugin: no plugin.json + inline component paths
   section("[12] manifest-less plugin described by its catalog entry");
   await marketplace.addMarketplace({ kind: "local", path: fx.bareMarketplaceRoot });
   const bareInstall = await installPlugin("bare-pack@barepack", "user");
-  assert(bareInstall.loaded.errors.length === 0, "strict:false entry installs without a plugin.json");
+  assert(
+    bareInstall.loaded.errors.length === 0,
+    "strict:false entry installs without a plugin.json",
+  );
   assert(
     bareInstall.loaded.skills.some((s) => s.name === "bare-pack:solo"),
     "inline skills:['./'] loads the dir's own SKILL.md",
@@ -718,7 +855,10 @@ async function main(): Promise<void> {
     bareRes.plugins.some((p) => p.pluginId === "bare-pack@barepack"),
     "catalog-described plugin is active after a cold reload",
   );
-  assert(findSkill("bare-pack:solo") !== undefined, "its skill survives the reload (overlay replayed)");
+  assert(
+    findSkill("bare-pack:solo") !== undefined,
+    "its skill survives the reload (overlay replayed)",
+  );
 
   // ── teardown ──
   await fs.rm(workRoot, { recursive: true, force: true }).catch(() => {});

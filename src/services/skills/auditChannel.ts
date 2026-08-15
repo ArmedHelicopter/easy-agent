@@ -67,16 +67,15 @@ class GatingAuditChannel {
       return "Audit Channel: No tools currently gated out.";
     }
 
-    const lines: string[] = [
-      `Audit Channel (${this.records.size} tools excluded by type-gating):`,
-    ];
+    const lines: string[] = [`Audit Channel (${this.records.size} tools excluded by type-gating):`];
     for (const record of this.records.values()) {
       const provenanceTag = record.pluginId ? `[Plugin: ${record.pluginId}] ` : "";
-      lines.push(`  - [GATED] ${provenanceTag}${record.toolName}: ${record.rejectionReasons.join("; ")}`);
+      lines.push(
+        `  - [GATED] ${provenanceTag}${record.toolName}: ${record.rejectionReasons.join("; ")}`,
+      );
     }
     return lines.join("\n");
   }
 }
-
 
 export const auditChannel = new GatingAuditChannel();

@@ -42,11 +42,7 @@ import {
 } from "../state/subAgentProgressStore.js";
 import { registerAsyncAgent } from "../state/asyncAgentStore.js";
 import { ensureTaskOutputFile } from "../utils/taskOutput.js";
-import {
-  createAgentWorktree,
-  isInsideGitRepo,
-  type WorktreeInfo,
-} from "../utils/worktree.js";
+import { createAgentWorktree, isInsideGitRepo, type WorktreeInfo } from "../utils/worktree.js";
 import { isAgentTeamsEnabled } from "../utils/agentTeamsEnabled.js";
 import { getActiveTeam } from "../state/teamContext.js";
 import {
@@ -79,14 +75,14 @@ async function loadAllTools(): Promise<Tool[]> {
 }
 
 async function loadRunChildAgent(): Promise<
-  typeof import("../agents/runAgent.js")["runChildAgent"]
+  (typeof import("../agents/runAgent.js"))["runChildAgent"]
 > {
   const mod = await import("../agents/runAgent.js");
   return mod.runChildAgent;
 }
 
 async function loadRunAsyncAgentLifecycle(): Promise<
-  typeof import("../agents/runAsyncAgent.js")["runAsyncAgentLifecycle"]
+  (typeof import("../agents/runAsyncAgent.js"))["runAsyncAgentLifecycle"]
 > {
   const mod = await import("../agents/runAsyncAgent.js");
   return mod.runAsyncAgentLifecycle;
@@ -132,8 +128,7 @@ function readInput(raw: Record<string, unknown>): AgentInput {
   const isolation: AgentIsolation | undefined =
     rawIsolation === "worktree" || rawIsolation === "none" ? rawIsolation : undefined;
   const name = typeof raw["name"] === "string" ? raw["name"].trim() : undefined;
-  const team_name =
-    typeof raw["team_name"] === "string" ? raw["team_name"].trim() : undefined;
+  const team_name = typeof raw["team_name"] === "string" ? raw["team_name"].trim() : undefined;
   return {
     prompt,
     description,
@@ -220,8 +215,8 @@ export const agentTool: Tool = {
       name: {
         type: "string",
         description:
-          "Agent Teams only — register this sub-agent as a named teammate under the active team. The name becomes the address other members use in `SendMessage({ to: \"<name>\", ... })`. " +
-          "Must be a short alphanumeric handle (e.g. \"backend\", \"reviewer\"). Requires `team_name` to also be set and forces `run_in_background: true` (a named teammate that runs in the foreground would never be reachable by a message). " +
+          'Agent Teams only — register this sub-agent as a named teammate under the active team. The name becomes the address other members use in `SendMessage({ to: "<name>", ... })`. ' +
+          'Must be a short alphanumeric handle (e.g. "backend", "reviewer"). Requires `team_name` to also be set and forces `run_in_background: true` (a named teammate that runs in the foreground would never be reachable by a message). ' +
           "Available only when the Agent Teams feature flag is on; omit otherwise.",
       },
       team_name: {
@@ -278,9 +273,7 @@ export const agentTool: Tool = {
     //   3. `team_name` doesn't match the active team → wrong session.
     //   4. Teammate trying to spawn another teammate (sub-team) → source
     //      forbids this; we do too. Detect via context.teammateIdentity.
-    let teammateIdentity:
-      | { agentId: string; agentName: string; teamName: string }
-      | undefined;
+    let teammateIdentity: { agentId: string; agentName: string; teamName: string } | undefined;
     if (name || team_name) {
       if (!isAgentTeamsEnabled()) {
         return {
@@ -321,9 +314,11 @@ export const agentTool: Tool = {
       // visible (it's still useful for in-context delegation) but
       // refuse the named-teammate variant.
       if (
-        (context as ToolContext & {
-          teammateIdentity?: { teamName: string };
-        }).teammateIdentity
+        (
+          context as ToolContext & {
+            teammateIdentity?: { teamName: string };
+          }
+        ).teammateIdentity
       ) {
         return {
           content:
@@ -362,24 +357,18 @@ export const agentTool: Tool = {
       });
     }
 
-
-
     // Model resolution (most specific wins):
     //   1. Per-call override (input.model)
     //   2. Agent definition's `model` field
     //   3. Parent's active model (set by QueryEngine on the context)
     //   4. DEFAULT_MODEL (env or hard-coded fallback)
-    const resolvedModel =
-      model || def.model || context.defaultModel || DEFAULT_MODEL;
+    const resolvedModel = model || def.model || context.defaultModel || DEFAULT_MODEL;
 
     const permissionMode = context.getPermissionMode?.() as PermissionMode | undefined;
     const permissionSettings = context.permissionSettings as PermissionSettings | undefined;
-    const sessionPermissionRules = context.sessionPermissionRules as
-      | PermissionRuleSet
-      | undefined;
+    const sessionPermissionRules = context.sessionPermissionRules as PermissionRuleSet | undefined;
     const onPermissionRequest = context.onPermissionRequest as
-      | ((request: PermissionRequest) => Promise<PermissionDecision>)
-      | undefined;
+      ((request: PermissionRequest) => Promise<PermissionDecision>) | undefined;
 
     // Stage 20: resolve isolation. Per-call > definition > "none".
     //
@@ -397,8 +386,7 @@ export const agentTool: Tool = {
     //     visible signal that isolation was skipped).
     // We could enforce a strict floor here, but diverging from source's
     // semantics would surprise readers cross-referencing the two repos.
-    const effectiveIsolation: AgentIsolation =
-      isolation ?? def.isolation ?? "none";
+    const effectiveIsolation: AgentIsolation = isolation ?? def.isolation ?? "none";
 
     let worktreeInfo: WorktreeInfo | undefined;
     let isolationWarning: string | undefined;
@@ -476,9 +464,7 @@ export const agentTool: Tool = {
       const entry = registerAsyncAgent({
         agentId,
         agentType,
-        ...(teammateIdentity
-          ? { teammateName: teammateIdentity.agentName }
-          : {}),
+        ...(teammateIdentity ? { teammateName: teammateIdentity.agentName } : {}),
         ...(description ? { description } : {}),
         prompt,
         outputFile,
@@ -603,9 +589,7 @@ export const agentTool: Tool = {
     if (progressKey) {
       startSubAgentProgress(progressKey, {
         agentType,
-        ...(teammateIdentity
-          ? { teammateName: teammateIdentity.agentName }
-          : {}),
+        ...(teammateIdentity ? { teammateName: teammateIdentity.agentName } : {}),
         ...(description ? { description } : {}),
       });
     }
@@ -685,15 +669,10 @@ export const agentTool: Tool = {
       // payload so the model knows where the work landed.
       let worktreeFinal: { worktreePath?: string; worktreeBranch?: string } = {};
       if (worktreeInfo) {
-        const { hasWorktreeChanges, removeAgentWorktree } = await import(
-          "../utils/worktree.js"
-        );
+        const { hasWorktreeChanges, removeAgentWorktree } = await import("../utils/worktree.js");
         let dirty = true;
         try {
-          dirty = await hasWorktreeChanges(
-            worktreeInfo.worktreePath,
-            worktreeInfo.headCommit,
-          );
+          dirty = await hasWorktreeChanges(worktreeInfo.worktreePath, worktreeInfo.headCommit);
         } catch {
           dirty = true;
         }
@@ -727,8 +706,7 @@ export const agentTool: Tool = {
         );
       }
       return {
-        content:
-          extras.length > 0 ? `${formatted}\n\n${extras.join("\n")}` : formatted,
+        content: extras.length > 0 ? `${formatted}\n\n${extras.join("\n")}` : formatted,
       };
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -736,15 +714,10 @@ export const agentTool: Tool = {
       // Stage 20: even on failure, run the same cleanup pass. If the
       // sub-agent crashed mid-edit we want to keep the worktree.
       if (worktreeInfo) {
-        const { hasWorktreeChanges, removeAgentWorktree } = await import(
-          "../utils/worktree.js"
-        );
+        const { hasWorktreeChanges, removeAgentWorktree } = await import("../utils/worktree.js");
         let dirty = true;
         try {
-          dirty = await hasWorktreeChanges(
-            worktreeInfo.worktreePath,
-            worktreeInfo.headCommit,
-          );
+          dirty = await hasWorktreeChanges(worktreeInfo.worktreePath, worktreeInfo.headCommit);
         } catch {
           dirty = true;
         }

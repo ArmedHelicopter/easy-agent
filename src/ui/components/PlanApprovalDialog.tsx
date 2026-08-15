@@ -25,7 +25,10 @@ interface PlanApprovalDialogProps {
 
 const OPTIONS = [
   { label: "Yes, auto-accept edits (clear context)", hint: "auto-approve writes, fresh start" },
-  { label: "Yes, auto-accept edits (keep context)", hint: "auto-approve writes, keep conversation" },
+  {
+    label: "Yes, auto-accept edits (keep context)",
+    hint: "auto-approve writes, keep conversation",
+  },
   { label: "Yes, manually approve edits", hint: "each write requires y/n approval" },
   { label: "No, keep planning", hint: "type feedback below" },
 ] as const;
@@ -87,7 +90,9 @@ export function PlanApprovalDialog({
     <Box flexDirection="column" marginTop={1}>
       {/* Header */}
       <Box borderStyle="round" borderColor="green" paddingX={1} flexDirection="column">
-        <Text color="green" bold>Ready to code?</Text>
+        <Text color="green" bold>
+          Ready to code?
+        </Text>
         <Text dimColor>Here is the plan:</Text>
       </Box>
 
@@ -114,7 +119,10 @@ export function PlanApprovalDialog({
                 {isFocused ? "> " : "  "}
                 {opt.label}
               </Text>
-              <Text dimColor>{"  "}{opt.hint}</Text>
+              <Text dimColor>
+                {"  "}
+                {opt.hint}
+              </Text>
             </Box>
           );
         })}

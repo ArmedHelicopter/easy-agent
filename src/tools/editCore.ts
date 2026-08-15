@@ -25,9 +25,7 @@ export interface SingleEdit {
 export class EditError extends Error {}
 
 export function normalizeQuotes(value: string): string {
-  return value
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"');
+  return value.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
 }
 
 export function countOccurrences(haystack: string, needle: string): number {

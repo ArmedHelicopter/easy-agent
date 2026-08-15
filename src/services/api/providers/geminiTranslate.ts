@@ -68,7 +68,8 @@ export function buildGeminiContents(messages: StreamRequestParams["messages"]): 
           source?: { type?: string; media_type?: string; data?: string; url?: string };
         };
         if (block.type === "text") {
-          if (typeof block.text === "string" && block.text.length > 0) parts.push({ text: block.text });
+          if (typeof block.text === "string" && block.text.length > 0)
+            parts.push({ text: block.text });
         } else if (block.type === "image") {
           // Gemini takes inline base64 bytes. URL-sourced images are not
           // inlined here (our local image paths always produce base64).
@@ -79,7 +80,11 @@ export function buildGeminiContents(messages: StreamRequestParams["messages"]): 
         } else if (block.type === "tool_use" && typeof block.name === "string") {
           if (block.id) idToName.set(block.id, block.name);
           const part: GeminiPart = {
-            functionCall: { name: block.name, args: block.input ?? {}, ...(block.id ? { id: block.id } : {}) },
+            functionCall: {
+              name: block.name,
+              args: block.input ?? {},
+              ...(block.id ? { id: block.id } : {}),
+            },
           };
           // Echo back the exact signature Gemini gave for THIS call (if any).
           if (block.thoughtSignature) part.thoughtSignature = block.thoughtSignature;
@@ -142,7 +147,9 @@ export function flattenGeminiToolHistory(body: Record<string, unknown>): void {
         text?: string;
       };
       if (part.functionCall) {
-        return { text: `[Called ${part.functionCall.name ?? "tool"}(${safeJson(part.functionCall.args ?? {})})]` };
+        return {
+          text: `[Called ${part.functionCall.name ?? "tool"}(${safeJson(part.functionCall.args ?? {})})]`,
+        };
       }
       if (part.functionResponse) {
         const output = part.functionResponse.response?.output ?? part.functionResponse.response;
@@ -164,8 +171,18 @@ type GeminiNativeEvent =
   | { type: "message_start"; id: string }
   | { type: "text"; text: string }
   | { type: "thinking"; text: string }
-  | { type: "tool_call"; id: string; name: string; args: Record<string, unknown>; thoughtSignature?: string }
-  | { type: "message_end"; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number } };
+  | {
+      type: "tool_call";
+      id: string;
+      name: string;
+      args: Record<string, unknown>;
+      thoughtSignature?: string;
+    }
+  | {
+      type: "message_end";
+      stop_reason?: string;
+      usage?: { input_tokens?: number; output_tokens?: number };
+    };
 
 /**
  * Parse a Gemini `streamGenerateContent?alt=sse` stream. Unlike llm-bridge's
@@ -199,22 +216,28 @@ async function* parseGeminiNative(
       yield { type: "message_start", id };
     }
     const candidate = (json.candidates as Array<Record<string, unknown>> | undefined)?.[0];
-    const parts = ((candidate?.content as Record<string, unknown> | undefined)?.parts) as
-      | Array<Record<string, unknown>>
-      | undefined;
+    const parts = (candidate?.content as Record<string, unknown> | undefined)?.parts as
+      Array<Record<string, unknown>> | undefined;
     if (Array.isArray(parts)) {
       for (const part of parts) {
-        const fc = part.functionCall as { name?: string; args?: Record<string, unknown>; id?: string } | undefined;
+        const fc = part.functionCall as
+          { name?: string; args?: Record<string, unknown>; id?: string } | undefined;
         if (fc && typeof fc.name === "string") {
           yield {
             type: "tool_call",
-            id: typeof fc.id === "string" && fc.id ? fc.id : `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            id:
+              typeof fc.id === "string" && fc.id
+                ? fc.id
+                : `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
             name: fc.name,
             args: fc.args ?? {},
-            thoughtSignature: typeof part.thoughtSignature === "string" ? part.thoughtSignature : undefined,
+            thoughtSignature:
+              typeof part.thoughtSignature === "string" ? part.thoughtSignature : undefined,
           };
         } else if (typeof part.text === "string" && part.text.length > 0) {
-          yield part.thought === true ? { type: "thinking", text: part.text } : { type: "text", text: part.text };
+          yield part.thought === true
+            ? { type: "thinking", text: part.text }
+            : { type: "text", text: part.text };
         }
       }
     }
@@ -222,8 +245,12 @@ async function* parseGeminiNative(
     const um = json.usageMetadata as Record<string, unknown> | undefined;
     if (um) {
       usage = {
-        input_tokens: typeof um.promptTokenCount === "number" ? um.promptTokenCount : usage?.input_tokens,
-        output_tokens: typeof um.candidatesTokenCount === "number" ? um.candidatesTokenCount : usage?.output_tokens,
+        input_tokens:
+          typeof um.promptTokenCount === "number" ? um.promptTokenCount : usage?.input_tokens,
+        output_tokens:
+          typeof um.candidatesTokenCount === "number"
+            ? um.candidatesTokenCount
+            : usage?.output_tokens,
       };
     }
   };
@@ -305,7 +332,11 @@ export async function* assembleGemini(
         if (event.thoughtSignature) block.thoughtSignature = event.thoughtSignature;
         contentBlocks.push(block);
         yield { type: "tool_use_start", id: event.id, name: event.name };
-        yield { type: "tool_use_input", id: event.id, partial_json: JSON.stringify(event.args ?? {}) };
+        yield {
+          type: "tool_use_input",
+          id: event.id,
+          partial_json: JSON.stringify(event.args ?? {}),
+        };
         break;
       }
       case "message_end": {
@@ -319,8 +350,10 @@ export async function* assembleGemini(
         }
         rawStopReason = event.stop_reason;
         if (event.usage) {
-          if (typeof event.usage.input_tokens === "number") usage.input_tokens = event.usage.input_tokens;
-          if (typeof event.usage.output_tokens === "number") usage.output_tokens = event.usage.output_tokens;
+          if (typeof event.usage.input_tokens === "number")
+            usage.input_tokens = event.usage.input_tokens;
+          if (typeof event.usage.output_tokens === "number")
+            usage.output_tokens = event.usage.output_tokens;
         }
         break;
       }

@@ -1,12 +1,7 @@
 import * as fs from "node:fs/promises";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { resolveWorkspacePath } from "./pathUtils.js";
-import {
-  applyEditToContent,
-  buildEditPreview,
-  EditError,
-  normalizeQuotes,
-} from "./editCore.js";
+import { applyEditToContent, buildEditPreview, EditError, normalizeQuotes } from "./editCore.js";
 
 interface FileEditInput {
   file_path: string;
@@ -28,19 +23,30 @@ export const fileEditTool: Tool = {
     type: "object" as const,
     properties: {
       file_path: { type: "string", description: "File path to edit" },
-      old_string: { type: "string", description: "Existing text to replace; must match uniquely unless replace_all is true" },
+      old_string: {
+        type: "string",
+        description: "Existing text to replace; must match uniquely unless replace_all is true",
+      },
       new_string: { type: "string", description: "Replacement text" },
       replace_all: {
         type: "boolean",
-        description: "Replace all occurrences of old_string (default false). Use for renaming a symbol across a file.",
+        description:
+          "Replace all occurrences of old_string (default false). Use for renaming a symbol across a file.",
       },
     },
     required: ["file_path", "old_string", "new_string"],
   },
   async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
     const input = rawInput as unknown as FileEditInput;
-    if (!input.file_path || typeof input.old_string !== "string" || typeof input.new_string !== "string") {
-      return { content: "Error: file_path, old_string, and new_string are required", isError: true };
+    if (
+      !input.file_path ||
+      typeof input.old_string !== "string" ||
+      typeof input.new_string !== "string"
+    ) {
+      return {
+        content: "Error: file_path, old_string, and new_string are required",
+        isError: true,
+      };
     }
 
     let resolvedPath: string;

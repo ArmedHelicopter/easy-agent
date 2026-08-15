@@ -15,10 +15,7 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import {
-  getEasyAgentPath,
-  getProjectEasyAgentDir,
-} from "../../utils/paths.js";
+import { getEasyAgentPath, getProjectEasyAgentDir } from "../../utils/paths.js";
 import {
   extractFallbackDescription,
   normalizeFrontmatter,
@@ -134,8 +131,7 @@ async function loadFromOneDir(dir: string, source: SkillSource): Promise<LoadedF
     const name = frontmatter.name ?? dirName;
     const description = frontmatter.description ?? extractFallbackDescription(split.body) ?? name;
     const effectiveGroup = frontmatter.group ?? inferredGroup;
-    const effectiveGroups =
-      frontmatter.groups ?? (effectiveGroup ? [effectiveGroup] : undefined);
+    const effectiveGroups = frontmatter.groups ?? (effectiveGroup ? [effectiveGroup] : undefined);
 
     out.push({
       name,
@@ -159,8 +155,6 @@ async function loadFromOneDir(dir: string, source: SkillSource): Promise<LoadedF
 
   return { skills: out, warnings };
 }
-
-
 
 export interface LoadAllSkillsResult {
   skills: Skill[];

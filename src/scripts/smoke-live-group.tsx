@@ -30,7 +30,12 @@ const active: ToolCallInfo[] = [
   { id: "a1", name: "Grep", input: { pattern: "useAgentSession" }, status: "running" },
   { id: "a2", name: "Read", input: { file_path: "src/ui/App.tsx" }, status: "running" },
   { id: "a3", name: "Read", input: { file_path: "src/core/agenticLoop.ts" }, status: "running" },
-  { id: "a4", name: "Read", input: { file_path: "src/ui/hooks/useAgentSession.ts" }, status: "running" },
+  {
+    id: "a4",
+    name: "Read",
+    input: { file_path: "src/ui/hooks/useAgentSession.ts" },
+    status: "running",
+  },
   { id: "a5", name: "Glob", input: { pattern: "src/**/*.tsx" }, status: "running" },
 ];
 
@@ -74,7 +79,12 @@ async function frame(label: string, toolCalls: ToolCallInfo[]): Promise<void> {
   instance.unmount();
   instance.cleanup();
   // Print only the first stable frame.
-  process.stdout.write(captured.split("\n").slice(0, toolCalls.length + 4).join("\n") + "\n\n");
+  process.stdout.write(
+    captured
+      .split("\n")
+      .slice(0, toolCalls.length + 4)
+      .join("\n") + "\n\n",
+  );
 }
 
 async function main(): Promise<void> {

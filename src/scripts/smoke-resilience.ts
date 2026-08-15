@@ -67,7 +67,10 @@ function abortError(): Error {
 async function main(): Promise<void> {
   section("[1] Error classification");
   assert(classifyAPIError(apiError(429, "rate limited")) === "rate_limit", "429 → rate_limit");
-  assert(classifyAPIError(apiError(529, "overloaded")) === "server_overload", "529 → server_overload");
+  assert(
+    classifyAPIError(apiError(529, "overloaded")) === "server_overload",
+    "529 → server_overload",
+  );
   assert(
     classifyAPIError(apiError(500, '{"type":"overloaded_error"}')) === "server_overload",
     "overloaded_error body → server_overload (even with 500)",
@@ -78,7 +81,10 @@ async function main(): Promise<void> {
     classifyAPIError(apiError(403, "Your request was blocked.")) === "permission_denied",
     "403 → permission_denied",
   );
-  assert(classifyAPIError(apiError(404, "no model")) === "model_not_found", "404 → model_not_found");
+  assert(
+    classifyAPIError(apiError(404, "no model")) === "model_not_found",
+    "404 → model_not_found",
+  );
   assert(
     classifyAPIError(apiError(413, "request too large")) === "prompt_too_long",
     "413 → prompt_too_long",
@@ -92,7 +98,10 @@ async function main(): Promise<void> {
     classifyAPIError(new Error("Your credit balance is too low")) === "credit_balance",
     "credit balance → credit_balance",
   );
-  assert(classifyAPIError(new APIConnectionError({ message: "ECONNRESET" })) === "connection_error", "conn error → connection_error");
+  assert(
+    classifyAPIError(new APIConnectionError({ message: "ECONNRESET" })) === "connection_error",
+    "conn error → connection_error",
+  );
   assert(classifyAPIError(abortError()) === "aborted", "AbortError → aborted");
   assert(classifyAPIError(new Error("weird")) === "unknown", "unknown → unknown");
 
@@ -102,11 +111,17 @@ async function main(): Promise<void> {
   assert(isRetryableError(apiError(500, "x")) === true, "500 retryable");
   assert(isRetryableError(apiError(408, "x")) === true, "408 retryable");
   assert(isRetryableError(apiError(409, "x")) === true, "409 retryable");
-  assert(isRetryableError(new APIConnectionError({ message: "down" })) === true, "connection retryable");
+  assert(
+    isRetryableError(new APIConnectionError({ message: "down" })) === true,
+    "connection retryable",
+  );
   assert(isRetryableError(apiError(401, "x")) === false, "401 NOT retryable");
   assert(isRetryableError(apiError(400, "bad")) === false, "400 NOT retryable");
   assert(isRetryableError(apiError(404, "x")) === false, "404 NOT retryable");
-  assert(isRetryableError(apiError(413, "prompt is too long")) === false, "413 prompt-too-long NOT retryable");
+  assert(
+    isRetryableError(apiError(413, "prompt is too long")) === false,
+    "413 prompt-too-long NOT retryable",
+  );
   assert(isRetryableError(abortError()) === false, "abort NEVER retryable");
 
   section("[3] Backoff (exponential + jitter, Retry-After override)");
@@ -133,7 +148,10 @@ async function main(): Promise<void> {
   assert(capped, `attempt 20 delay capped near MAX_DELAY_MS (${MAX_DELAY_MS})`);
   // Retry-After header wins verbatim
   assert(getRetryDelay(1, 7000) === 7000, "Retry-After (7000ms) overrides backoff");
-  assert(getRetryAfterMs(apiError(429, "x", { "retry-after": "3" })) === 3000, "getRetryAfterMs parses '3' → 3000ms");
+  assert(
+    getRetryAfterMs(apiError(429, "x", { "retry-after": "3" })) === 3000,
+    "getRetryAfterMs parses '3' → 3000ms",
+  );
   assert(getRetryAfterMs(apiError(429, "x")) === null, "no Retry-After → null");
 
   section("[4] Foreground / background 529 split");
@@ -141,7 +159,10 @@ async function main(): Promise<void> {
   assert(shouldRetry529("background") === false, "background drops 529");
   assert(shouldRetry529(undefined) === true, "undefined defaults to retry (foreground)");
   // decideRetry: background 529 → no retry immediately
-  const bg = decideRetry(apiError(529, "overloaded"), 1, { maxRetries: 10, querySource: "background" });
+  const bg = decideRetry(apiError(529, "overloaded"), 1, {
+    maxRetries: 10,
+    querySource: "background",
+  });
   assert(bg.retry === false, "decideRetry: background 529 → retry=false");
   // foreground 529 → retries until MAX_529_RETRIES consecutive
   let consec = 0;
@@ -157,31 +178,69 @@ async function main(): Promise<void> {
   }
   // first (MAX_529_RETRIES - 1) retry true, then false once count hits the cap
   const trueCount = fgDecisions.filter(Boolean).length;
-  assert(trueCount === MAX_529_RETRIES - 1, `foreground 529 retries ${MAX_529_RETRIES - 1}× then bails (cap ${MAX_529_RETRIES})`);
+  assert(
+    trueCount === MAX_529_RETRIES - 1,
+    `foreground 529 retries ${MAX_529_RETRIES - 1}× then bails (cap ${MAX_529_RETRIES})`,
+  );
   // deterministic error → never retried regardless of source
-  assert(decideRetry(apiError(401, "x"), 1, { maxRetries: 10 }).retry === false, "decideRetry: 401 → no retry");
+  assert(
+    decideRetry(apiError(401, "x"), 1, { maxRetries: 10 }).retry === false,
+    "decideRetry: 401 → no retry",
+  );
   // exhausted attempts
-  assert(decideRetry(apiError(500, "x"), 11, { maxRetries: 10 }).retry === false, "decideRetry: attempt > maxRetries → no retry");
-  assert(decideRetry(apiError(500, "x"), 1, { maxRetries: 10 }).retry === true, "decideRetry: 500 within budget → retry");
+  assert(
+    decideRetry(apiError(500, "x"), 11, { maxRetries: 10 }).retry === false,
+    "decideRetry: attempt > maxRetries → no retry",
+  );
+  assert(
+    decideRetry(apiError(500, "x"), 1, { maxRetries: 10 }).retry === true,
+    "decideRetry: 500 within budget → retry",
+  );
 
   section("[5] prompt-too-long parsing");
-  assert(isPromptTooLongError(apiError(400, "prompt is too long: 5 tokens > 4 maximum")), "isPromptTooLongError true for 400 msg");
+  assert(
+    isPromptTooLongError(apiError(400, "prompt is too long: 5 tokens > 4 maximum")),
+    "isPromptTooLongError true for 400 msg",
+  );
   assert(isPromptTooLongError(apiError(413, "too big")), "isPromptTooLongError true for 413");
-  const parsed = parsePromptTooLongTokenCounts("prompt is too long: 137500 tokens > 135000 maximum");
-  assert(parsed.actualTokens === 137500 && parsed.limitTokens === 135000, "parse token counts 137500 > 135000");
+  const parsed = parsePromptTooLongTokenCounts(
+    "prompt is too long: 137500 tokens > 135000 maximum",
+  );
+  assert(
+    parsed.actualTokens === 137500 && parsed.limitTokens === 135000,
+    "parse token counts 137500 > 135000",
+  );
   const unparsed = parsePromptTooLongTokenCounts("prompt is too long");
   assert(unparsed.actualTokens === undefined, "unparseable → undefined token counts");
 
   section("[6] is529 helpers + friendly messages");
   assert(is529Error(apiError(529, "x")) === true, "is529Error true for status 529");
-  assert(is529Error(apiError(500, '{"type":"overloaded_error"}')) === true, "is529Error true for overloaded body");
+  assert(
+    is529Error(apiError(500, '{"type":"overloaded_error"}')) === true,
+    "is529Error true for overloaded body",
+  );
   assert(is529Error(apiError(429, "x")) === false, "is529Error false for 429");
-  assert(getUserFacingErrorMessage(apiError(401, "x-api-key")).includes("API key"), "auth message mentions API key");
+  assert(
+    getUserFacingErrorMessage(apiError(401, "x-api-key")).includes("API key"),
+    "auth message mentions API key",
+  );
   const forbiddenMessage = getUserFacingErrorMessage(apiError(403, "Your request was blocked."));
-  assert(forbiddenMessage.includes("Your request was blocked."), "403 message preserves upstream block reason");
-  assert(!forbiddenMessage.includes("API key"), "403 message is not mislabeled as an API-key failure");
-  assert(getUserFacingErrorMessage(apiError(404, "x"), "claude-foo").includes("claude-foo"), "model_not_found message includes model");
-  assert(getUserFacingErrorMessage(apiError(529, "x")).includes("overloaded"), "529 message mentions overloaded");
+  assert(
+    forbiddenMessage.includes("Your request was blocked."),
+    "403 message preserves upstream block reason",
+  );
+  assert(
+    !forbiddenMessage.includes("API key"),
+    "403 message is not mislabeled as an API-key failure",
+  );
+  assert(
+    getUserFacingErrorMessage(apiError(404, "x"), "claude-foo").includes("claude-foo"),
+    "model_not_found message includes model",
+  );
+  assert(
+    getUserFacingErrorMessage(apiError(529, "x")).includes("overloaded"),
+    "529 message mentions overloaded",
+  );
 
   section("[7] callWithRetry — real re-invocation behavior");
   process.env.EASY_AGENT_MAX_RETRIES = "5"; // fast + deterministic
@@ -197,7 +256,10 @@ async function main(): Promise<void> {
       },
       { onRetry: (info) => retries.push(info.attempt) },
     );
-    assert(result === "ok" && calls === 3, "callWithRetry: succeeds on 3rd attempt after 2 transient failures");
+    assert(
+      result === "ok" && calls === 3,
+      "callWithRetry: succeeds on 3rd attempt after 2 transient failures",
+    );
     assert(retries.length === 2, "callWithRetry: fired onRetry twice");
   }
   // (b) deterministic 401 → throws immediately, no retry

@@ -11,10 +11,7 @@ import { readClipboardImage } from "../utils/screenshotClipboard.js";
 import { parsePastedImagePath, readImageAsBlock } from "../../tools/imageUtils.js";
 import { addPastedImage, imageRefToken } from "../../core/pastedImages.js";
 import type { ImageBlock } from "../../types/message.js";
-import {
-  buildDefaultThinkingConfig,
-  getSessionEffortLevel,
-} from "../../utils/thinking.js";
+import { buildDefaultThinkingConfig, getSessionEffortLevel } from "../../utils/thinking.js";
 import { getNestedCommandSuggestions } from "../commandPalette.js";
 
 export interface ModeSuggestion {
@@ -80,20 +77,32 @@ interface UsePromptInputOptions {
 const BUILTIN_COMMANDS: CommandSuggestion[] = [
   { name: "/help", description: "Show available commands" },
   { name: "/clear", description: "Clear conversation history" },
-  { name: "/config", description: "Inspect or change settings (list/get/set, --user/--project/--local)" },
+  {
+    name: "/config",
+    description: "Inspect or change settings (list/get/set, --user/--project/--local)",
+  },
   { name: "/cost", description: "Show session token usage" },
   { name: "/model", description: "Inspect current model or override it for this session" },
   { name: "/mode", description: "Inspect or switch permission mode (default/plan/auto)" },
   { name: "/think", description: "Control extended thinking (on/off/<budget>)" },
   { name: "/effort", description: "Set reasoning effort (low/medium/high/max, Anthropic)" },
-  { name: "/tasks", description: "Switch task tracking system (task=persistent V2, todo=session V1)" },
+  {
+    name: "/tasks",
+    description: "Switch task tracking system (task=persistent V2, todo=session V1)",
+  },
   { name: "/mcp", description: "Inspect / reconnect MCP servers" },
-  { name: "/plugin", description: "Manage plugins & marketplaces (install/enable/disable/marketplace ...)" },
+  {
+    name: "/plugin",
+    description: "Manage plugins & marketplaces (install/enable/disable/marketplace ...)",
+  },
   { name: "/reload-plugins", description: "Atomically reload plugins and extension registries" },
   { name: "/skills", description: "List loaded skills or reload extensions (/skills reload)" },
   { name: "/agents", description: "List built-in + custom sub-agent definitions" },
   { name: "/hooks", description: "Show configured lifecycle hooks (user + project scope)" },
-  { name: "/output-style", description: "Inspect or switch the answer style (default/Explanatory/Learning)" },
+  {
+    name: "/output-style",
+    description: "Inspect or switch the answer style (default/Explanatory/Learning)",
+  },
   { name: "/history", description: "Show saved sessions for this project" },
   { name: "/compact", description: "Compact the conversation context" },
   { name: "/rewind", description: "Restore files to a previous turn (alias: /checkpoint)" },
@@ -105,8 +114,14 @@ const BUILTIN_COMMANDS: CommandSuggestion[] = [
   { name: "/resume", description: "List and switch to a saved session (/resume [n|id])" },
   { name: "/diff", description: "Show uncommitted git changes + recent agent edits (/diff [n])" },
   { name: "/init", description: "Analyze the repo and draft an AGENT.md (runs a model turn)" },
-  { name: "/permissions", description: "List/add/remove allow & deny rules by layer (alias: /allowed-tools)" },
-  { name: "/memory", description: "List AGENT.md + project memory files; edit one in $EDITOR (/memory edit <n>)" },
+  {
+    name: "/permissions",
+    description: "List/add/remove allow & deny rules by layer (alias: /allowed-tools)",
+  },
+  {
+    name: "/memory",
+    description: "List AGENT.md + project memory files; edit one in $EDITOR (/memory edit <n>)",
+  },
   { name: "/exit", description: "Exit the session" },
 ];
 
@@ -161,10 +176,7 @@ function isLargePaste(input: string): boolean {
  * only when it starts with `@`. Returns the token's start offset and the query
  * (everything after the `@`), or null when the cursor isn't on a reference.
  */
-function findFileToken(
-  value: string,
-  cursor: number,
-): { start: number; query: string } | null {
+function findFileToken(value: string, cursor: number): { start: number; query: string } | null {
   let start = cursor;
   while (start > 0 && !/\s/.test(value[start - 1] ?? "")) start--;
   const token = value.slice(start, cursor);
@@ -337,10 +349,7 @@ export function usePromptInput({
 
   // `@` file-reference typeahead. Recomputed whenever the buffer or cursor
   // moves; a fresh readdir per keystroke is cheap for a local CLI.
-  const fileToken = useMemo(
-    () => findFileToken(inputValue, cursorPos),
-    [inputValue, cursorPos],
-  );
+  const fileToken = useMemo(() => findFileToken(inputValue, cursorPos), [inputValue, cursorPos]);
   const fileSuggestionsRaw = useMemo(() => {
     if (!fileToken) return [];
     return computeFileSuggestions(fileToken.query, cwd ?? process.cwd());
@@ -396,9 +405,18 @@ export function usePromptInput({
     snapshot: string,
     filename: string,
   ) => {
-    const id = addPastedImage({ block: img.block, mediaType: img.mediaType, bytes: img.bytes, filename });
+    const id = addPastedImage({
+      block: img.block,
+      mediaType: img.mediaType,
+      bytes: img.bytes,
+      filename,
+    });
     spliceTokenInto(at, snapshot, `${imageRefToken(id)} `);
-    onNotice?.({ tone: "info", title: "Image", body: `${filename} attached — press Enter to send.` });
+    onNotice?.({
+      tone: "info",
+      title: "Image",
+      body: `${filename} attached — press Enter to send.`,
+    });
   };
 
   // Read an image *file* (pasted path) into the registry and chip it in.
@@ -412,7 +430,11 @@ export function usePromptInput({
         }
       })
       .catch((err: unknown) => {
-        onNotice?.({ tone: "error", title: "Image", body: err instanceof Error ? err.message : String(err) });
+        onNotice?.({
+          tone: "error",
+          title: "Image",
+          body: err instanceof Error ? err.message : String(err),
+        });
       });
   };
 
@@ -458,7 +480,13 @@ export function usePromptInput({
   // "go read the image off the clipboard" — exactly how Claude Code does it.
   usePaste((text: string) => {
     // Overlays own the keyboard; don't leak pastes into the hidden buffer.
-    if (hasCommandPanel || hasTranscript || hasPermissionPrompt || hasQuestionPrompt || hasResumePicker) {
+    if (
+      hasCommandPanel ||
+      hasTranscript ||
+      hasPermissionPrompt ||
+      hasQuestionPrompt ||
+      hasResumePicker
+    ) {
       return;
     }
 
@@ -512,13 +540,7 @@ export function usePromptInput({
     }
     // Esc interrupts the running turn (Claude's "esc to interrupt"). Only while
     // loading and when no overlay owns the keyboard — those handle Esc first.
-    if (
-      key.escape &&
-      isLoading &&
-      !hasPermissionPrompt &&
-      !hasQuestionPrompt &&
-      !hasTranscript
-    ) {
+    if (key.escape && isLoading && !hasPermissionPrompt && !hasQuestionPrompt && !hasTranscript) {
       onInterrupt();
       return;
     }
@@ -1017,8 +1039,7 @@ export function usePromptInput({
       if (selectedFileIndex !== 0) setSelectedFileIndex(0);
       return [];
     }
-    const clamped =
-      selectedFileIndex >= fileSuggestionsRaw.length ? 0 : selectedFileIndex;
+    const clamped = selectedFileIndex >= fileSuggestionsRaw.length ? 0 : selectedFileIndex;
     return fileSuggestionsRaw.map((item, i) => ({ ...item, isSelected: i === clamped }));
   }, [showFileSuggestions, fileSuggestionsRaw, selectedFileIndex]);
 

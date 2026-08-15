@@ -98,9 +98,7 @@ export function TeammateViewer({ agent }: TeammateViewerProps): React.ReactNode 
   const isRunning = agent.status === "running";
   const [records, isLoading] = useTaskOutputLive(agent.outputFile, isRunning);
 
-  const label = agent.teammateName
-    ? `${agent.teammateName} · ${agent.agentType}`
-    : agent.agentType;
+  const label = agent.teammateName ? `${agent.teammateName} · ${agent.agentType}` : agent.agentType;
 
   const statusColor =
     agent.status === "completed"
@@ -121,9 +119,7 @@ export function TeammateViewer({ agent }: TeammateViewerProps): React.ReactNode 
         <Text color={statusColor}>{agent.status}</Text>
         {` (Esc to return) `.padEnd(Math.max(0, 80 - 60 - label.length), "─")}
       </Text>
-      {agent.description ? (
-        <Text dimColor>{`  task: ${agent.description}`}</Text>
-      ) : null}
+      {agent.description ? <Text dimColor>{`  task: ${agent.description}`}</Text> : null}
       <Text dimColor>{`  output: ${agent.outputFile}`}</Text>
 
       {droppedCount > 0 ? (
@@ -131,9 +127,7 @@ export function TeammateViewer({ agent }: TeammateViewerProps): React.ReactNode 
       ) : null}
 
       {records.length === 0 ? (
-        <Text dimColor>
-          {isLoading ? "  Waiting for first event…" : "  (no events yet)"}
-        </Text>
+        <Text dimColor>{isLoading ? "  Waiting for first event…" : "  (no events yet)"}</Text>
       ) : (
         visible.map((r, i) => (
           // Index key is OK: this list is append-only and we slice from

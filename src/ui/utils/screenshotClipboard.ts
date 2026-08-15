@@ -19,9 +19,7 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
-export type ClipboardImageResult =
-  | { ok: true; path: string }
-  | { ok: false; error: string };
+export type ClipboardImageResult = { ok: true; path: string } | { ok: false; error: string };
 
 function tempImagePath(): string {
   const name = `easy-agent-clip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
@@ -61,7 +59,10 @@ async function readMacViaOsascript(out: string): Promise<ClipboardImageResult> {
   try {
     const { stdout } = await execFileAsync("osascript", args);
     if (stdout.includes("ok") && (await hasBytes(out))) return { ok: true, path: out };
-    return { ok: false, error: "No image on the clipboard (copy an image or take a screenshot first)." };
+    return {
+      ok: false,
+      error: "No image on the clipboard (copy an image or take a screenshot first).",
+    };
   } catch {
     return { ok: false, error: "Could not read the clipboard via osascript." };
   }

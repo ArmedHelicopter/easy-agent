@@ -30,7 +30,9 @@ function PermissionTitle({
 }): React.ReactNode {
   return (
     <Box paddingX={1}>
-      <Text bold color={theme.info}>{title}</Text>
+      <Text bold color={theme.info}>
+        {title}
+      </Text>
       {subtitle ? <Text color={theme.muted}>{`  ${displayPath(subtitle)}`}</Text> : null}
     </Box>
   );
@@ -148,7 +150,9 @@ function PermissionPreview({
           if (oldStr === undefined || newStr === undefined) return null;
           return (
             <Box key={i} flexDirection="column" marginTop={i === 0 ? 0 : 1}>
-              <Text color={theme.muted}>{`  edit ${i + 1}/${edits.length}${e.replace_all === true ? " (all)" : ""}`}</Text>
+              <Text
+                color={theme.muted}
+              >{`  edit ${i + 1}/${edits.length}${e.replace_all === true ? " (all)" : ""}`}</Text>
               <DiffPreview oldText={oldStr} newText={newStr} maxLines={perEdit} />
             </Box>
           );
@@ -175,7 +179,9 @@ function PermissionPreview({
   // Anything else: fall back to the one-line argument summary.
   return (
     <Box flexDirection="column" paddingX={1}>
-      <Text bold color={theme.info}>{toolName}</Text>
+      <Text bold color={theme.info}>
+        {toolName}
+      </Text>
       <Text color={theme.muted}>{summary}</Text>
     </Box>
   );
@@ -204,9 +210,10 @@ function PermissionOptions({
   toolName: string;
   selectedIndex: number;
 }): React.ReactNode {
-  const sessionLabel = toolName === "WebFetch"
-    ? "Yes, allow this domain during this session"
-    : "Yes, allow this tool during this session";
+  const sessionLabel =
+    toolName === "WebFetch"
+      ? "Yes, allow this domain during this session"
+      : "Yes, allow this tool during this session";
   const options = [
     { label: "Yes", shortcut: "y" },
     { label: sessionLabel, shortcut: "a" },
@@ -250,7 +257,11 @@ export function PermissionRequestCard({
         borderRight={false}
         borderBottom={false}
       >
-        <PermissionPreview toolName={prompt.toolName} input={prompt.input} summary={prompt.summary} />
+        <PermissionPreview
+          toolName={prompt.toolName}
+          input={prompt.input}
+          summary={prompt.summary}
+        />
 
         <Box marginTop={1} flexDirection="column" paddingX={1}>
           <Text>{actionQuestion(prompt.toolName)}</Text>

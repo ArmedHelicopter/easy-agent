@@ -83,7 +83,10 @@ export const fileReadTool: Tool = {
         }
         return {
           content: [
-            { type: "text", text: `Read image ${input.file_path} (${img.mediaType}, ${img.bytes} bytes)` },
+            {
+              type: "text",
+              text: `Read image ${input.file_path} (${img.mediaType}, ${img.bytes} bytes)`,
+            },
             img.block,
           ],
         };

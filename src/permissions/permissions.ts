@@ -4,11 +4,7 @@ import type { Tool } from "../tools/Tool.js";
 import { isReadOnlyCommand } from "../tools/bashTool.js";
 import { getPlanFilePath } from "../context/plans.js";
 import { loadSettingSources, isTrustedScopeForSensitiveKeys } from "../config/sources.js";
-import {
-  loadSandboxSettings,
-  shouldUseSandbox,
-  splitCommand,
-} from "../sandbox/index.js";
+import { loadSandboxSettings, shouldUseSandbox, splitCommand } from "../sandbox/index.js";
 import { classifyAutoModeAction } from "./autoClassifier.js";
 import { stripDangerousAllowRules } from "./dangerousPatterns.js";
 import { isPreapprovedUrl } from "../tools/webFetch/preapproved.js";
@@ -23,7 +19,8 @@ import {
 
 export type PermissionBehavior = "allow" | "ask" | "deny";
 export type PermissionMode = "default" | "plan" | "auto";
-export type PermissionDecision = "allow_once" | "allow_always" | "deny" | "allow_clear_context" | "allow_accept_edits";
+export type PermissionDecision =
+  "allow_once" | "allow_always" | "deny" | "allow_clear_context" | "allow_accept_edits";
 
 export interface PermissionRuleSet {
   allow: string[];
@@ -159,7 +156,10 @@ const DANGEROUS_BASH_PREFIXES = [
 
 function normalizeRuleList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean);
+  return value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 function normalizeMode(value: unknown): PermissionMode | undefined {
@@ -248,7 +248,11 @@ function extractUrlHost(input: Record<string, unknown>): string {
   }
 }
 
-export function matchesPermissionRule(rule: string, toolName: string, input: Record<string, unknown>): boolean {
+export function matchesPermissionRule(
+  rule: string,
+  toolName: string,
+  input: Record<string, unknown>,
+): boolean {
   const normalizedRule = rule.trim();
   if (!normalizedRule) return false;
   if (normalizedRule === toolName) return true;
@@ -302,7 +306,11 @@ export function matchesPermissionRule(rule: string, toolName: string, input: Rec
   return false;
 }
 
-function matchesAnyRule(rules: string[], toolName: string, input: Record<string, unknown>): boolean {
+function matchesAnyRule(
+  rules: string[],
+  toolName: string,
+  input: Record<string, unknown>,
+): boolean {
   return rules.some((rule) => matchesPermissionRule(rule, toolName, input));
 }
 
@@ -396,7 +404,10 @@ function summarizeInput(input: Record<string, unknown>): string {
   return entries.length > 0 ? entries.join(", ") : "No arguments";
 }
 
-export function summarizePermissionRequest(toolName: string, input: Record<string, unknown>): string {
+export function summarizePermissionRequest(
+  toolName: string,
+  input: Record<string, unknown>,
+): string {
   if (toolName === "Bash") {
     const command = extractBashCommand(input);
     return command ? `command=${command}` : "command=<empty>";
@@ -471,7 +482,11 @@ async function resolveAutoModeDecision(
   sessionRules: PermissionRuleSet,
 ): Promise<PermissionResponse> {
   if (isCoordinationTool(params.tool.name)) {
-    return { behavior: "allow", reason: `${params.tool.name} writes coordination-only state`, request };
+    return {
+      behavior: "allow",
+      reason: `${params.tool.name} writes coordination-only state`,
+      request,
+    };
   }
 
   if (params.tool.name === "EnterPlanMode") {
@@ -630,7 +645,11 @@ export async function checkPermission(params: PermissionCheckParams): Promise<Pe
   // `removeAgentWorktree` refuses to delete dirty ones — so the user's
   // uncommitted work is never destroyed without their consent.
   if (isCoordinationTool(params.tool.name)) {
-    return { behavior: "allow", reason: `${params.tool.name} writes coordination-only state`, request };
+    return {
+      behavior: "allow",
+      reason: `${params.tool.name} writes coordination-only state`,
+      request,
+    };
   }
 
   // Plan mode: allow read-only tools, plan mode tools, plan file writes; deny everything else
@@ -644,7 +663,11 @@ export async function checkPermission(params: PermissionCheckParams): Promise<Pe
     if (params.tool.name === "Bash") {
       const command = extractBashCommand(params.input);
       if (isReadOnlyCommand(command)) {
-        return { behavior: "allow", reason: "read-only shell command allowed in plan mode", request };
+        return {
+          behavior: "allow",
+          reason: "read-only shell command allowed in plan mode",
+          request,
+        };
       }
       return { behavior: "deny", reason: "plan mode blocks non-read-only Bash commands", request };
     }
@@ -653,7 +676,11 @@ export async function checkPermission(params: PermissionCheckParams): Promise<Pe
       const filePath = typeof params.input.file_path === "string" ? params.input.file_path : "";
       const planPath = getPlanFilePath();
       if (filePath && path.resolve(filePath) === path.resolve(planPath)) {
-        return { behavior: "allow", reason: "writing to plan file is allowed in plan mode", request };
+        return {
+          behavior: "allow",
+          reason: "writing to plan file is allowed in plan mode",
+          request,
+        };
       }
     }
     return { behavior: "deny", reason: `plan mode blocks ${params.tool.name}`, request };
@@ -673,11 +700,17 @@ export async function checkPermission(params: PermissionCheckParams): Promise<Pe
     return { behavior: "allow", reason: "read-only tool", request };
   }
 
-  if (matchesAnyRule(sessionRules.deny, params.tool.name, params.input) || matchesAnyRule(settings.deny, params.tool.name, params.input)) {
+  if (
+    matchesAnyRule(sessionRules.deny, params.tool.name, params.input) ||
+    matchesAnyRule(settings.deny, params.tool.name, params.input)
+  ) {
     return { behavior: "deny", reason: "matched deny rule", request };
   }
 
-  if (matchesAnyRule(sessionRules.allow, params.tool.name, params.input) || matchesAnyRule(settings.allow, params.tool.name, params.input)) {
+  if (
+    matchesAnyRule(sessionRules.allow, params.tool.name, params.input) ||
+    matchesAnyRule(settings.allow, params.tool.name, params.input)
+  ) {
     return { behavior: "allow", reason: "matched allow rule", request };
   }
 
@@ -699,8 +732,7 @@ export async function checkPermission(params: PermissionCheckParams): Promise<Pe
       shouldUseSandbox(
         {
           command,
-          dangerouslyDisableSandbox:
-            params.input.dangerouslyDisableSandbox === true,
+          dangerouslyDisableSandbox: params.input.dangerouslyDisableSandbox === true,
         },
         sandboxSettings,
       )

@@ -72,17 +72,26 @@ function validateStdioConfig(
   scope: string,
 ): { ok: true; value: McpStdioServerConfig } | { ok: false; error: string } {
   if (typeof obj.command !== "string" || obj.command.trim().length === 0) {
-    return { ok: false, error: `mcpServers.${name} (${scope}): 'command' is required and must be a non-empty string` };
+    return {
+      ok: false,
+      error: `mcpServers.${name} (${scope}): 'command' is required and must be a non-empty string`,
+    };
   }
   if (obj.args !== undefined && !Array.isArray(obj.args)) {
-    return { ok: false, error: `mcpServers.${name} (${scope}): 'args' must be an array of strings` };
+    return {
+      ok: false,
+      error: `mcpServers.${name} (${scope}): 'args' must be an array of strings`,
+    };
   }
   if (Array.isArray(obj.args) && obj.args.some((a) => typeof a !== "string")) {
     return { ok: false, error: `mcpServers.${name} (${scope}): 'args' must contain only strings` };
   }
   if (obj.env !== undefined) {
     if (typeof obj.env !== "object" || obj.env === null || Array.isArray(obj.env)) {
-      return { ok: false, error: `mcpServers.${name} (${scope}): 'env' must be a string→string map` };
+      return {
+        ok: false,
+        error: `mcpServers.${name} (${scope}): 'env' must be a string→string map`,
+      };
     }
     for (const [k, v] of Object.entries(obj.env)) {
       if (typeof v !== "string") {
@@ -106,7 +115,10 @@ function validateRemoteConfig(
   type: "http" | "sse",
 ): { ok: true; value: McpHTTPServerConfig | McpSSEServerConfig } | { ok: false; error: string } {
   if (typeof obj.url !== "string" || obj.url.trim().length === 0) {
-    return { ok: false, error: `mcpServers.${name} (${scope}): '${type}' transport requires 'url'` };
+    return {
+      ok: false,
+      error: `mcpServers.${name} (${scope}): '${type}' transport requires 'url'`,
+    };
   }
   // We accept any URL the SDK can parse. Source only mandates `https://` for
   // OAuth metadata URLs, not for the server URL itself, so localhost http://
@@ -114,11 +126,17 @@ function validateRemoteConfig(
   try {
     new URL(obj.url);
   } catch {
-    return { ok: false, error: `mcpServers.${name} (${scope}): 'url' is not a valid URL: ${obj.url}` };
+    return {
+      ok: false,
+      error: `mcpServers.${name} (${scope}): 'url' is not a valid URL: ${obj.url}`,
+    };
   }
   if (obj.headers !== undefined) {
     if (typeof obj.headers !== "object" || obj.headers === null || Array.isArray(obj.headers)) {
-      return { ok: false, error: `mcpServers.${name} (${scope}): 'headers' must be a string→string map` };
+      return {
+        ok: false,
+        error: `mcpServers.${name} (${scope}): 'headers' must be a string→string map`,
+      };
     }
     for (const [k, v] of Object.entries(obj.headers)) {
       if (typeof v !== "string") {
@@ -144,7 +162,11 @@ function extractScopedServers(
   errors: string[],
 ): Record<string, ScopedMcpServerConfig> {
   if (!raw || raw.mcpServers === undefined) return {};
-  if (typeof raw.mcpServers !== "object" || raw.mcpServers === null || Array.isArray(raw.mcpServers)) {
+  if (
+    typeof raw.mcpServers !== "object" ||
+    raw.mcpServers === null ||
+    Array.isArray(raw.mcpServers)
+  ) {
     errors.push(`${filePath}: 'mcpServers' must be an object`);
     return {};
   }
@@ -162,7 +184,10 @@ function extractScopedServers(
 
 function asStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((v): v is string => typeof v === "string").map((v) => v.trim()).filter(Boolean);
+  return value
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => v.trim())
+    .filter(Boolean);
 }
 
 /**
@@ -242,11 +267,7 @@ export async function loadMcpConfigs(cwd: string): Promise<McpConfigLoadResult> 
   }
 
   // .mcp.json first, so a same-named entry in settings.json overrides it.
-  const projectMcp = await loadProjectMcpJson(
-    cwd,
-    { enableAll, enabled, disabled },
-    errors,
-  );
+  const projectMcp = await loadProjectMcpJson(cwd, { enableAll, enabled, disabled }, errors);
   Object.assign(servers, projectMcp.approved);
 
   for (const src of sources) {

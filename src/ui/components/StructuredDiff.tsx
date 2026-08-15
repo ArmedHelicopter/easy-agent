@@ -32,7 +32,11 @@ function DiffRow({ line }: { line: DiffLine }): React.ReactNode {
   return <Text color={theme.muted}>{`  ${line.text}`}</Text>;
 }
 
-export function StructuredDiff({ oldText, newText, maxLines }: StructuredDiffProps): React.ReactNode {
+export function StructuredDiff({
+  oldText,
+  newText,
+  maxLines,
+}: StructuredDiffProps): React.ReactNode {
   const lines = React.useMemo(() => computeDiffLines(oldText, newText), [oldText, newText]);
   if (lines.length === 0) return null;
 

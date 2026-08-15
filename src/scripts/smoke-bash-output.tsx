@@ -59,7 +59,10 @@ const messages: MessageParam[] = [
   {
     role: "user",
     content: [
-      toolResult("c1", bashResult("cat README.md", 0, "line one\nline two\nline three\nline four\nline five")),
+      toolResult(
+        "c1",
+        bashResult("cat README.md", 0, "line one\nline two\nline three\nline four\nline five"),
+      ),
       toolResult(
         "c2",
         bashResult("npm run build", 0, "> tsc\ncompiling…", "warning: deprecated flag --foo"),

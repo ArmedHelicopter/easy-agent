@@ -60,10 +60,7 @@ import { assembleOpenAIResponses } from "./openaiResponsesNative.js";
 
 // ─── Protocol → llm-bridge provider + endpoint defaults ────────────────────
 
-const LLM_BRIDGE_PROVIDER: Record<
-  Exclude<ModelProfile["protocol"], "anthropic">,
-  ProviderType
-> = {
+const LLM_BRIDGE_PROVIDER: Record<Exclude<ModelProfile["protocol"], "anthropic">, ProviderType> = {
   "openai-chat": "openai",
   "openai-responses": "openai-responses",
   gemini: "google",
@@ -132,7 +129,10 @@ interface PreparedRequest {
 }
 
 /** Translate Anthropic-shaped params into a ready-to-fetch provider request. */
-export function prepareRequest(profile: ModelProfile, params: StreamRequestParams): PreparedRequest {
+export function prepareRequest(
+  profile: ModelProfile,
+  params: StreamRequestParams,
+): PreparedRequest {
   if (profile.protocol === "anthropic") {
     // Defensive: callers route anthropic elsewhere. Keep the type total.
     throw new Error("prepareRequest called with anthropic profile");
@@ -167,8 +167,7 @@ export function prepareRequest(profile: ModelProfile, params: StreamRequestParam
     // Source: doc/CURL_EXAMPLES.md §3.
     const thinkingCfg = params.thinking ?? buildDefaultThinkingConfig();
     if (thinkingCfg.type !== "disabled" && !process.env.CLAUDE_CODE_DISABLE_THINKING) {
-      const genConfig =
-        (translated.generationConfig as Record<string, unknown>) ?? {};
+      const genConfig = (translated.generationConfig as Record<string, unknown>) ?? {};
       const thinkingConfig: Record<string, unknown> = { includeThoughts: true };
       const effort = params.effortLevel ?? getSessionEffortLevel();
       if (effort) {
@@ -246,7 +245,9 @@ function finalizeToolInput(block: ToolUseBlock | undefined, accumulated: string 
   }
 }
 
-function parserFor(provider: ProviderType): (s: ReadableStream) => AsyncGenerator<UniversalStreamEvent> {
+function parserFor(
+  provider: ProviderType,
+): (s: ReadableStream) => AsyncGenerator<UniversalStreamEvent> {
   switch (provider) {
     case "openai":
       return parseOpenAIStream;
@@ -283,7 +284,8 @@ export async function* streamViaProvider(
     // Reasoning/thinking params actually placed on the wire (for /think + /effort verification).
     reasoning_effort: prepared.body.reasoning_effort,
     reasoning: prepared.body.reasoning,
-    thinkingConfig: (prepared.body.generationConfig as Record<string, unknown> | undefined)?.thinkingConfig,
+    thinkingConfig: (prepared.body.generationConfig as Record<string, unknown> | undefined)
+      ?.thinkingConfig,
   });
 
   let response = await fetch(prepared.url, {
@@ -317,7 +319,12 @@ export async function* streamViaProvider(
       } catch {
         /* keep raw text */
       }
-      throw APIError.generate(response.status, parsed, errText || response.statusText, response.headers);
+      throw APIError.generate(
+        response.status,
+        parsed,
+        errText || response.statusText,
+        response.headers,
+      );
     }
   }
 
@@ -465,7 +472,10 @@ export async function* streamViaProvider(
         break;
       }
       case "tool_call_end": {
-        finalizeToolInput(toolBlockById.get(event.tool_call.id), toolInputJsonById.get(event.tool_call.id));
+        finalizeToolInput(
+          toolBlockById.get(event.tool_call.id),
+          toolInputJsonById.get(event.tool_call.id),
+        );
         break;
       }
       case "message_end": {

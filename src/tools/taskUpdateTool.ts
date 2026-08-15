@@ -16,13 +16,7 @@
  * "finished with it, throw it away" flow one call instead of two.
  */
 
-import {
-  blockTask,
-  deleteTask,
-  getTask,
-  getTaskListId,
-  updateTask,
-} from "../state/taskStore.js";
+import { blockTask, deleteTask, getTask, getTaskListId, updateTask } from "../state/taskStore.js";
 import { isTaskModeEnabled } from "../state/taskModeStore.js";
 import type { Task, TaskStatus } from "../types/task.js";
 import { TASK_STATUSES } from "../types/task.js";
@@ -150,7 +144,10 @@ export const taskUpdateTool: Tool = {
       updatedFields.push("status");
     }
     if (input.metadata && typeof input.metadata === "object" && !Array.isArray(input.metadata)) {
-      updates.metadata = mergeMetadata(existing.metadata, input.metadata as Record<string, unknown>);
+      updates.metadata = mergeMetadata(
+        existing.metadata,
+        input.metadata as Record<string, unknown>,
+      );
       updatedFields.push("metadata");
     }
 

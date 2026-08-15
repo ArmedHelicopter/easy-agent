@@ -131,17 +131,16 @@ function extractAssistantText(message: MessageParam): string {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
   return content
-    .filter((block): block is { type: "text"; text: string } =>
-      typeof block === "object" && block !== null && (block as { type?: string }).type === "text",
+    .filter(
+      (block): block is { type: "text"; text: string } =>
+        typeof block === "object" && block !== null && (block as { type?: string }).type === "text",
     )
     .map((block) => block.text)
     .join("");
 }
 
 /** Map how the loop ended to a `result.subtype`. */
-function subtypeForReason(
-  reason: LoopTerminationReason | undefined,
-): ResultMessage["subtype"] {
+function subtypeForReason(reason: LoopTerminationReason | undefined): ResultMessage["subtype"] {
   if (reason === "completed") return "success";
   if (reason === "max_turns") return "error_max_turns";
   // aborted / model_error / blocking_limit / undefined → generic execution error
@@ -163,7 +162,7 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<void> {
 
   if (!input) {
     process.stderr.write(
-      "Error: no input. Provide a prompt via `-p \"...\"` or pipe text on stdin.\n",
+      'Error: no input. Provide a prompt via `-p "..."` or pipe text on stdin.\n',
     );
     process.exit(1);
   }
@@ -222,7 +221,9 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<void> {
   // the init line as message #1.
   if (streaming) {
     installStreamJsonStdoutGuard();
-    writeJsonLine(buildInitMessage({ cwd, sessionId, model: resolvedModel, permissionMode: effectiveMode }));
+    writeJsonLine(
+      buildInitMessage({ cwd, sessionId, model: resolvedModel, permissionMode: effectiveMode }),
+    );
   }
 
   let finalText = "";
@@ -242,11 +243,13 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<void> {
         case "assistant_message": {
           const text = extractAssistantText(value.message);
           if (text.trim()) finalText = text;
-          if (streaming) writeJsonLine({ type: "assistant", session_id: sessionId, message: value.message });
+          if (streaming)
+            writeJsonLine({ type: "assistant", session_id: sessionId, message: value.message });
           break;
         }
         case "tool_result_message":
-          if (streaming) writeJsonLine({ type: "user", session_id: sessionId, message: value.message });
+          if (streaming)
+            writeJsonLine({ type: "user", session_id: sessionId, message: value.message });
           break;
         case "turn_complete":
           numTurns = value.turnCount;

@@ -71,7 +71,7 @@ export function TranscriptOverlay({
         <Box>
           <Text color={theme.brand}>{"/"}</Text>
           <Text>{search.query}</Text>
-          {search.active ? <Text inverse>{" "}</Text> : null}
+          {search.active ? <Text inverse> </Text> : null}
           <Text color={theme.muted}>
             {search.query
               ? search.matchCount > 0

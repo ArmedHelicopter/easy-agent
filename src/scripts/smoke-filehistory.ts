@@ -133,7 +133,13 @@ async function main(): Promise<void> {
   await fs.writeFile(a3, "orig\n", "utf-8");
   const sid = `smoke-resume-${Date.now()}`;
   const nowIso = new Date().toISOString();
-  await initSessionStorage({ sessionId: sid, cwd: tmp3, startedAt: nowIso, updatedAt: nowIso, model: "m" });
+  await initSessionStorage({
+    sessionId: sid,
+    cwd: tmp3,
+    startedAt: nowIso,
+    updatedAt: nowIso,
+    model: "m",
+  });
   await configureFileHistory(tmp3, sid);
 
   await fileHistoryMakeSnapshot("r1");
@@ -160,7 +166,12 @@ async function main(): Promise<void> {
   const paths = await getSessionPaths(tmp3, sid);
   await fs.rm(tmp3, { recursive: true, force: true }).catch(() => {});
   await fs.rm(path.dirname(paths.transcriptPath), { recursive: true, force: true }).catch(() => {});
-  await fs.rm(path.join(os.homedir(), ".easy-agent", "file-history", sid), { recursive: true, force: true }).catch(() => {});
+  await fs
+    .rm(path.join(os.homedir(), ".easy-agent", "file-history", sid), {
+      recursive: true,
+      force: true,
+    })
+    .catch(() => {});
 
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);

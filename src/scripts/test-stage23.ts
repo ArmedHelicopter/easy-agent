@@ -70,9 +70,7 @@ function assert(condition: unknown, label: string): void {
  * sandboxed. Resets the in-memory registries afterwards so tests don't
  * leak state into each other.
  */
-async function withTempEnv(
-  fn: (tmpHome: string, tmpCwd: string) => Promise<void>,
-): Promise<void> {
+async function withTempEnv(fn: (tmpHome: string, tmpCwd: string) => Promise<void>): Promise<void> {
   const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "stage23-home-"));
   const tmpCwd = await fs.mkdtemp(path.join(os.tmpdir(), "stage23-cwd-"));
   const prevHome = process.env["HOME"];
@@ -157,10 +155,7 @@ async function main(): Promise<void> {
     assert(warnings.length === 0, "no warnings for valid styles");
     const byName = new Map(styles.map((s) => [s.name, s]));
     assert(byName.size === 2, "Terse + Pirate loaded (Terse de-duped to one)");
-    assert(
-      byName.get("Terse")?.source === "project",
-      "project Terse overrides user Terse",
-    );
+    assert(byName.get("Terse")?.source === "project", "project Terse overrides user Terse");
     assert(
       byName.get("Terse")?.description === "Project terse",
       "winning Terse carries project description",
@@ -224,10 +219,7 @@ async function main(): Promise<void> {
     // default → no output-style section, coding instructions present
     clearOutputStyles();
     const defaultPrompt = renderSystemPrompt(await buildSystemPrompt({ cwd }));
-    assert(
-      !defaultPrompt.includes("# Output Style:"),
-      "default style → no output-style section",
-    );
+    assert(!defaultPrompt.includes("# Output Style:"), "default style → no output-style section");
     assert(
       defaultPrompt.includes("When solving coding tasks"),
       "default style → coding instructions present",
@@ -240,10 +232,7 @@ async function main(): Promise<void> {
       explanatoryPrompt.includes("# Output Style: Explanatory"),
       "Explanatory → labelled output-style section present",
     );
-    assert(
-      explanatoryPrompt.includes("Insight"),
-      "Explanatory → Insight instruction injected",
-    );
+    assert(explanatoryPrompt.includes("Insight"), "Explanatory → Insight instruction injected");
     assert(
       explanatoryPrompt.includes("When solving coding tasks"),
       "Explanatory (keepCodingInstructions=true) → coding instructions kept",
@@ -261,18 +250,12 @@ async function main(): Promise<void> {
     ]);
     setActiveOutputStyle("Terse");
     const tersePrompt = renderSystemPrompt(await buildSystemPrompt({ cwd }));
-    assert(
-      tersePrompt.includes("# Output Style: Terse"),
-      "Terse → output-style section present",
-    );
+    assert(tersePrompt.includes("# Output Style: Terse"), "Terse → output-style section present");
     assert(
       !tersePrompt.includes("When solving coding tasks"),
       "Terse (keepCodingInstructions=false) → coding instructions dropped",
     );
-    assert(
-      tersePrompt.includes("You are Easy Agent"),
-      "Terse → identity framing still present",
-    );
+    assert(tersePrompt.includes("You are Easy Agent"), "Terse → identity framing still present");
   });
 
   // ─── [5] Argument substitution ─────────────────────────────────
@@ -339,10 +322,7 @@ async function main(): Promise<void> {
     const byName = new Map(commands.map((c) => [c.name, c]));
     assert(byName.has("review"), "review.md → /review");
     assert(byName.has("team:standup"), "team/standup.md → /team:standup");
-    assert(
-      byName.get("review")?.source === "project",
-      "project review overrides user review",
-    );
+    assert(byName.get("review")?.source === "project", "project review overrides user review");
     assert(
       byName.get("review")?.description === "Project review",
       "winning review carries project description",
@@ -363,10 +343,7 @@ async function main(): Promise<void> {
     ]);
     const cmd = findUserCommand("review");
     assert(cmd?.model === "claude-sonnet", "model frontmatter parsed");
-    assert(
-      cmd?.allowedTools.join(",") === "Read,Grep",
-      "allowed-tools CSV parsed into array",
-    );
+    assert(cmd?.allowedTools.join(",") === "Read,Grep", "allowed-tools CSV parsed into array");
     assert(cmd?.argumentHint === "<file>", "argument-hint parsed");
     assert(findUserCommand("nope") === undefined, "missing command → undefined");
 

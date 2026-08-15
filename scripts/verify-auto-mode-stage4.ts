@@ -47,14 +47,24 @@ async function main() {
   console.log(`baseline mode (clean cwd, no flag): ${baseline}\n`);
 
   // 1. Trusted flag scope: autoMode:true → auto.
-  check("flag autoMode:true → mode auto", (await modeWithFlag(tmpDir(), { autoMode: true })) === "auto");
+  check(
+    "flag autoMode:true → mode auto",
+    (await modeWithFlag(tmpDir(), { autoMode: true })) === "auto",
+  );
 
   // 2. Trusted flag scope: explicit mode still works (regression).
-  check("flag mode:'auto' → mode auto", (await modeWithFlag(tmpDir(), { mode: "auto" })) === "auto");
+  check(
+    "flag mode:'auto' → mode auto",
+    (await modeWithFlag(tmpDir(), { mode: "auto" })) === "auto",
+  );
 
   // 3. Project scope autoMode:true → IGNORED (must equal baseline).
   const projAuto = await modeWithFlag(tmpDir("settings.json", { autoMode: true }), null);
-  check("project autoMode:true → IGNORED", projAuto === baseline, `got ${projAuto}, baseline ${baseline}`);
+  check(
+    "project autoMode:true → IGNORED",
+    projAuto === baseline,
+    `got ${projAuto}, baseline ${baseline}`,
+  );
 
   // 4. Local scope autoMode:true → IGNORED.
   const localAuto = await modeWithFlag(tmpDir("settings.local.json", { autoMode: true }), null);
@@ -66,8 +76,14 @@ async function main() {
 
   // 6. Flag explicit mode beats flag autoMode is moot (same source); check that
   //    a project autoMode does NOT override a trusted flag default.
-  const flagDefaultProjAuto = await modeWithFlag(tmpDir("settings.json", { autoMode: true }), { mode: "default" });
-  check("flag mode:'default' + project autoMode:true → default", flagDefaultProjAuto === "default", `got ${flagDefaultProjAuto}`);
+  const flagDefaultProjAuto = await modeWithFlag(tmpDir("settings.json", { autoMode: true }), {
+    mode: "default",
+  });
+  check(
+    "flag mode:'default' + project autoMode:true → default",
+    flagDefaultProjAuto === "default",
+    `got ${flagDefaultProjAuto}`,
+  );
 
   console.log(`\n${passed}/${total} checks passed.`);
   if (passed !== total) process.exitCode = 1;

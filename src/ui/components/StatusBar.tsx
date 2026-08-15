@@ -40,7 +40,10 @@ export function StatusBar({
       )}
 
       {permissionPrompt && !permissionPrompt.isPlanExit && (
-        <PermissionRequestCard prompt={permissionPrompt} selectedOptionIndex={permissionOptionIndex} />
+        <PermissionRequestCard
+          prompt={permissionPrompt}
+          selectedOptionIndex={permissionOptionIndex}
+        />
       )}
 
       {isLoading && !streamingText && !permissionPrompt && (

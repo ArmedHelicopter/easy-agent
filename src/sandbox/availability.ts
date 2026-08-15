@@ -46,9 +46,7 @@ function isSandboxExecAvailable(): boolean {
  * Result is cached after the first call — sandbox availability does
  * not change during a process lifetime.
  */
-export function getSandboxUnavailableReason(
-  enabledInSettings: boolean,
-): string | undefined {
+export function getSandboxUnavailableReason(enabledInSettings: boolean): string | undefined {
   if (!enabledInSettings) return undefined;
 
   if (cachedReason !== undefined) return cachedReason || undefined;
@@ -62,7 +60,8 @@ export function getSandboxUnavailableReason(
 
   if (!isSandboxExecAvailable()) {
     cachedSupported = false;
-    cachedReason = "sandbox.enabled is true but /usr/bin/sandbox-exec is not available on this Mac.";
+    cachedReason =
+      "sandbox.enabled is true but /usr/bin/sandbox-exec is not available on this Mac.";
     return cachedReason;
   }
 

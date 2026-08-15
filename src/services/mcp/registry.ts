@@ -20,7 +20,11 @@ interface Entry {
 
 const entries = new Map<string, Entry>();
 
-export function setMcpRegistryEntry(name: string, connection: McpServerConnection, tools: Tool[]): void {
+export function setMcpRegistryEntry(
+  name: string,
+  connection: McpServerConnection,
+  tools: Tool[],
+): void {
   entries.set(name, { connection, tools });
 }
 

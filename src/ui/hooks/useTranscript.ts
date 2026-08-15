@@ -81,7 +81,12 @@ function computeMatches(lines: string[], query: string): number[] {
   if (!q) return [];
   const out: number[] = [];
   for (let i = 0; i < lines.length; i++) {
-    if (stripAnsi(lines[i] ?? "").toLowerCase().includes(q)) out.push(i);
+    if (
+      stripAnsi(lines[i] ?? "")
+        .toLowerCase()
+        .includes(q)
+    )
+      out.push(i);
   }
   return out;
 }

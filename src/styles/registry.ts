@@ -83,7 +83,8 @@ ${INSIGHT_FEATURE_PROMPT}`,
   },
   {
     name: "Learning",
-    description: "Easy Agent pauses and asks you to write small pieces of code for hands-on practice",
+    description:
+      "Easy Agent pauses and asks you to write small pieces of code for hands-on practice",
     keepCodingInstructions: true,
     source: "built-in",
     prompt: `You help with software engineering tasks while helping the user learn through hands-on practice.

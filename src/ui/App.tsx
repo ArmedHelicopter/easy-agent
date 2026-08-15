@@ -49,7 +49,12 @@ interface AppProps {
   resumeSessionId?: string | null;
 }
 
-export function App({ model, permissionMode, shouldResume, resumeSessionId }: AppProps): React.ReactNode {
+export function App({
+  model,
+  permissionMode,
+  shouldResume,
+  resumeSessionId,
+}: AppProps): React.ReactNode {
   const { exit } = useApp();
   const { setRawMode, isRawModeSupported } = useStdin();
   const { write: writeStdout } = useStdout();
@@ -89,7 +94,14 @@ export function App({ model, permissionMode, shouldResume, resumeSessionId }: Ap
     [isRawModeSupported, setRawMode, writeStdout],
   );
 
-  const { state, actions } = useAgentSession({ model, onExit: exit, permissionMode, shouldResume, resumeSessionId, openEditor });
+  const { state, actions } = useAgentSession({
+    model,
+    onExit: exit,
+    permissionMode,
+    shouldResume,
+    resumeSessionId,
+    openEditor,
+  });
   const isPlanExitActive = Boolean(state.permissionPrompt?.isPlanExit);
 
   // Surface the current in-progress item's activeForm via the global
@@ -104,9 +116,10 @@ export function App({ model, permissionMode, shouldResume, resumeSessionId }: Ap
   // place at a time.
   const inProgressTodo = state.todos.find((t) => t.status === "in_progress");
   const inProgressTask = state.tasks.find((t) => t.status === "in_progress");
-  const effectiveSpinnerLabel = state.taskMode === "task"
-    ? (inProgressTask?.activeForm ?? inProgressTask?.subject ?? state.spinnerLabel)
-    : (inProgressTodo?.activeForm ?? state.spinnerLabel);
+  const effectiveSpinnerLabel =
+    state.taskMode === "task"
+      ? (inProgressTask?.activeForm ?? inProgressTask?.subject ?? state.spinnerLabel)
+      : (inProgressTodo?.activeForm ?? state.spinnerLabel);
   // Pull skill `/<name>` commands from the live registry on every render
   // so newly activated conditional skills (e.g. test-reviewer after the
   // model reads a *.test.ts file) appear in the suggestion list without
@@ -118,9 +131,7 @@ export function App({ model, permissionMode, shouldResume, resumeSessionId }: Ap
         name: `/${skill.name}`,
         tag: "skill",
         description:
-          skill.description.length > 80
-            ? `${skill.description.slice(0, 77)}…`
-            : skill.description,
+          skill.description.length > 80 ? `${skill.description.slice(0, 77)}…` : skill.description,
       })),
     // Re-derive whenever the message log grows — that's our cheap proxy
     // for "something happened that may have activated a skill". The list
@@ -136,9 +147,7 @@ export function App({ model, permissionMode, shouldResume, resumeSessionId }: Ap
         name: `/${cmd.name}`,
         tag: "local",
         description:
-          cmd.description.length > 80
-            ? `${cmd.description.slice(0, 77)}…`
-            : cmd.description,
+          cmd.description.length > 80 ? `${cmd.description.slice(0, 77)}…` : cmd.description,
       })),
     [],
   );
@@ -274,7 +283,7 @@ export function App({ model, permissionMode, shouldResume, resumeSessionId }: Ap
   });
   const viewedAgent =
     view.mode === "viewing" && view.viewingAgentId
-      ? state.asyncAgents.find((a) => a.agentId === view.viewingAgentId) ?? null
+      ? (state.asyncAgents.find((a) => a.agentId === view.viewingAgentId) ?? null)
       : null;
 
   // Stage 24 foundation — committed conversation history, flattened into
@@ -360,9 +369,11 @@ export function App({ model, permissionMode, shouldResume, resumeSessionId }: Ap
             <TeammateViewer agent={viewedAgent} />
           ) : (
             <>
-              {state.taskMode === "task"
-                ? <TaskList tasks={state.tasks} />
-                : <TodoList todos={state.todos} />}
+              {state.taskMode === "task" ? (
+                <TaskList tasks={state.tasks} />
+              ) : (
+                <TodoList todos={state.todos} />
+              )}
               <ToolCallList
                 toolCalls={state.toolCalls}
                 leadingMarginTop={state.toolCalls.length > 0 ? 1 : 0}
@@ -390,16 +401,10 @@ export function App({ model, permissionMode, shouldResume, resumeSessionId }: Ap
             onPlanDecision={actions.resolvePermission}
           />
           {view.mode === "selecting" ? (
-            <TeammatePicker
-              agents={state.asyncAgents}
-              selectedAgentId={view.selectedAgentId}
-            />
+            <TeammatePicker agents={state.asyncAgents} selectedAgentId={view.selectedAgentId} />
           ) : null}
           {state.resumePicker ? (
-            <SessionPicker
-              sessions={state.resumePicker}
-              index={state.resumePickerIndex}
-            />
+            <SessionPicker sessions={state.resumePicker} index={state.resumePickerIndex} />
           ) : null}
           {state.memoryPicker ? (
             <MemoryPicker
@@ -428,7 +433,7 @@ export function App({ model, permissionMode, shouldResume, resumeSessionId }: Ap
           <StartupNotices />
           <BackgroundAgentBar agents={state.asyncAgents} />
           {state.asyncAgents.some((a) => a.status === "running") ? (
-            <Text color={theme.muted}>  Shift+↑/↓ inspect teammates</Text>
+            <Text color={theme.muted}> Shift+↑/↓ inspect teammates</Text>
           ) : null}
           {/* Queued messages typed mid-turn — sent FIFO as the turn(s) end. */}
           {queued.length > 0 ? (
@@ -444,8 +449,19 @@ export function App({ model, permissionMode, shouldResume, resumeSessionId }: Ap
           ) : null}
           {/* Input stays visible during a turn so the user can queue messages;
               a permission / question dialog or a command result panel hides it. */}
-          <InputPrompt isLoading={Boolean(state.permissionPrompt) || Boolean(state.questionPrompt) || commandPanelActive || overlayActive} inputValue={inputValue} cursor={cursor} />
-          <CommandSuggestions items={commandPanelActive || overlayActive ? [] : commandSuggestions} />
+          <InputPrompt
+            isLoading={
+              Boolean(state.permissionPrompt) ||
+              Boolean(state.questionPrompt) ||
+              commandPanelActive ||
+              overlayActive
+            }
+            inputValue={inputValue}
+            cursor={cursor}
+          />
+          <CommandSuggestions
+            items={commandPanelActive || overlayActive ? [] : commandSuggestions}
+          />
           <FileSuggestions items={fileSuggestions} />
           <ModeSelector items={modeSuggestions} />
           <ModeSelector

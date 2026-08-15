@@ -52,8 +52,14 @@ const messages: MessageParam[] = [
       toolResult("t1", "Command: sleep 300\nExit code: 0\n"),
       toolResult("t2", "Command: echo hi\nExit code: 0\n\nSTDOUT:\nhi"),
       toolResult("t3", "Command: ls\nExit code: 0\n\nSTDOUT:\nREADME.md\nsrc"),
-      toolResult("t4", "Fetched https://example.com/docs (200 OK, 5123 bytes, html→markdown)\n\n# Docs\n…"),
-      toolResult("t5", "Fetched https://example.com/missing (404 Not Found, 88 bytes)\n\nNot found"),
+      toolResult(
+        "t4",
+        "Fetched https://example.com/docs (200 OK, 5123 bytes, html→markdown)\n\n# Docs\n…",
+      ),
+      toolResult(
+        "t5",
+        "Fetched https://example.com/missing (404 Not Found, 88 bytes)\n\nNot found",
+      ),
       toolResult("t6", "Message posted to #general"),
       toolResult("t7", "     1\tconst x = 1;"),
     ] as unknown as MessageParam["content"],

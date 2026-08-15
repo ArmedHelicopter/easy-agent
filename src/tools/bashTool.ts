@@ -34,10 +34,7 @@ interface BashInput {
  * Bash command — no restart required (matches source code's
  * settingsChangeDetector + refreshConfig pattern).
  */
-async function buildProfileForCwd(
-  cwd: string,
-  settings: ResolvedSandboxSettings,
-) {
+async function buildProfileForCwd(cwd: string, settings: ResolvedSandboxSettings) {
   // Dynamic import: bashTool ⇄ permissions form a static-import cycle
   // (permissions wants `isReadOnlyCommand` from us). We break it here
   // — this path only runs when sandboxing is on, so the extra import
@@ -230,7 +227,9 @@ export const bashTool: Tool = {
           `Exit code: ${code ?? -1}`,
           stdout ? `\nSTDOUT:\n${truncateOutput(stdout)}` : "",
           annotatedStderr ? `\nSTDERR:\n${truncateOutput(annotatedStderr)}` : "",
-        ].filter(Boolean).join("\n");
+        ]
+          .filter(Boolean)
+          .join("\n");
 
         finish({ content: output, isError: (code ?? 1) !== 0 });
       });

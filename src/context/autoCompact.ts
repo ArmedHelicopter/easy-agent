@@ -55,7 +55,10 @@ export function calculateTokenWarningState(
   const effective = getEffectiveContextWindowSize(model);
   const blockingLimit = getBlockingLimit(model);
   const autoCompactThreshold = getAutoCompactThreshold(model);
-  const warningThreshold = Math.max(0, effective - scaleBuffer(WARNING_THRESHOLD_BUFFER_TOKENS, effective));
+  const warningThreshold = Math.max(
+    0,
+    effective - scaleBuffer(WARNING_THRESHOLD_BUFFER_TOKENS, effective),
+  );
 
   let state: TokenWarningState = "normal";
   if (estimatedTokens >= blockingLimit) {

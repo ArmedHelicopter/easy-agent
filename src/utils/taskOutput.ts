@@ -55,12 +55,7 @@ function encodeSessionDir(sessionId: string): string {
  * that intend to write to the file should call `ensureTaskOutputFile`.
  */
 export function getTaskOutputPath(sessionId: string, agentId: string): string {
-  return path.join(
-    getProjectsRoot(),
-    encodeSessionDir(sessionId),
-    "tasks",
-    `${agentId}.output`,
-  );
+  return path.join(getProjectsRoot(), encodeSessionDir(sessionId), "tasks", `${agentId}.output`);
 }
 
 /**
@@ -71,10 +66,7 @@ export function getTaskOutputPath(sessionId: string, agentId: string): string {
  * with ENOENT during the brief window between `async_launched` returning
  * and the first event being written.
  */
-export async function ensureTaskOutputFile(
-  sessionId: string,
-  agentId: string,
-): Promise<string> {
+export async function ensureTaskOutputFile(sessionId: string, agentId: string): Promise<string> {
   const filePath = getTaskOutputPath(sessionId, agentId);
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   // O_CREAT | O_WRONLY behaviour without truncation — a leftover from
@@ -90,7 +82,13 @@ export type TaskOutputEvent =
   | { type: "text"; text: string }
   | { type: "tool_use"; toolName: string; toolUseId?: string }
   | { type: "tool_result"; toolName: string; isError: boolean; preview: string }
-  | { type: "turn_usage"; inputTokens: number; outputTokens: number; totalTokens: number; turn: number }
+  | {
+      type: "turn_usage";
+      inputTokens: number;
+      outputTokens: number;
+      totalTokens: number;
+      turn: number;
+    }
   | {
       type: "completed";
       reason: string;
@@ -109,10 +107,7 @@ export type TaskOutputEvent =
  * `timestamp` is added automatically (ISO string) so callers don't have
  * to remember.
  */
-export async function appendTaskOutput(
-  filePath: string,
-  event: TaskOutputEvent,
-): Promise<void> {
+export async function appendTaskOutput(filePath: string, event: TaskOutputEvent): Promise<void> {
   const record = {
     timestamp: new Date().toISOString(),
     ...event,

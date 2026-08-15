@@ -1,11 +1,7 @@
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { createMessage } from "../services/api/streaming.js";
 import { debugLog } from "../utils/log.js";
-import {
-  fetchUrlContent,
-  MAX_MARKDOWN_LENGTH,
-  type FetchedContent,
-} from "./webFetch/fetcher.js";
+import { fetchUrlContent, MAX_MARKDOWN_LENGTH, type FetchedContent } from "./webFetch/fetcher.js";
 import { isPreapprovedUrl } from "./webFetch/preapproved.js";
 import { validateFetchUrl } from "./webFetch/urlValidation.js";
 
@@ -128,7 +124,11 @@ export const webFetchTool: Tool = {
     // Preapproved docs returning short markdown are passed through verbatim;
     // everything else goes through the extraction model pass.
     let result: string;
-    if (isPreapproved && page.contentType.includes("markdown") && page.content.length < MAX_MARKDOWN_LENGTH) {
+    if (
+      isPreapproved &&
+      page.contentType.includes("markdown") &&
+      page.content.length < MAX_MARKDOWN_LENGTH
+    ) {
       result = page.content;
     } else {
       result = await applyPromptToContent(input.prompt, page.content, context.defaultModel);

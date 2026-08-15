@@ -11,7 +11,10 @@
  * ignored for now — see DEVELOPMENT-PLAN §17.6.1 for the deferral rationale.
  */
 
-import type { ScientificPreconditions, PreconditionStatus } from "../services/skills/types/scientificTypes.js";
+import type {
+  ScientificPreconditions,
+  PreconditionStatus,
+} from "../services/skills/types/scientificTypes.js";
 
 /** Where a skill was loaded from. Affects override priority and display. */
 export type SkillSource = "user" | "project" | "plugin";
@@ -96,5 +99,3 @@ export interface Skill {
   /** Parsed + normalized frontmatter. */
   frontmatter: SkillFrontmatter;
 }
-
-

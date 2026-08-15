@@ -83,8 +83,7 @@ export const listMcpResourcesTool: Tool = {
 
     if (entries.length === 0) {
       return {
-        content:
-          "No MCP resources found. Servers may still provide tools even with no resources.",
+        content: "No MCP resources found. Servers may still provide tools even with no resources.",
       };
     }
 

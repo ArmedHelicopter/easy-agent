@@ -59,12 +59,20 @@ function toolHeader(line: ToolLine, isError: boolean, tag?: string): string {
 /** Condensed `⎿` summary (`+N -M` or free-text stat). */
 function toolSummary(line: ToolLine): string {
   if (line.added !== undefined || line.removed !== undefined) {
-    return paint.muted(CORNER) + `${paint.ok(`+${line.added ?? 0}`)} ${paint.error(`-${line.removed ?? 0}`)}`;
+    return (
+      paint.muted(CORNER) +
+      `${paint.ok(`+${line.added ?? 0}`)} ${paint.error(`-${line.removed ?? 0}`)}`
+    );
   }
   return paint.muted(CORNER + (line.stat ?? "done"));
 }
 
-function pushToolLines(out: string[], name: string, input: Record<string, unknown> | undefined, result: ToolResultInfo): void {
+function pushToolLines(
+  out: string[],
+  name: string,
+  input: Record<string, unknown> | undefined,
+  result: ToolResultInfo,
+): void {
   const line = summarizeTool(name, input, result.content);
   out.push(toolHeader(line, result.isError, toolUseTag(name, input, result.content)));
 
@@ -118,7 +126,8 @@ function pushToolLines(out: string[], name: string, input: Record<string, unknow
   // Edit / Write → colored diff under the summary. Others → summary only.
   const oldStr = typeof input?.old_string === "string" ? (input.old_string as string) : undefined;
   const newStr = typeof input?.new_string === "string" ? (input.new_string as string) : undefined;
-  const writeContent = name === "Write" && typeof input?.content === "string" ? (input.content as string) : undefined;
+  const writeContent =
+    name === "Write" && typeof input?.content === "string" ? (input.content as string) : undefined;
 
   out.push(toolSummary(line));
   let diff: ReturnType<typeof computeDiffLines> | null = null;
@@ -152,7 +161,8 @@ function buildLogicalLines(messages: MessageParam[]): string[] {
       if (typeof message.content === "string") {
         const marker = extractCommandMarker(message);
         if (marker) {
-          const display = `/${marker.name.replace(/^\//, "")}` + (marker.args ? ` ${marker.args}` : "");
+          const display =
+            `/${marker.name.replace(/^\//, "")}` + (marker.args ? ` ${marker.args}` : "");
           blank();
           out.push(`${paint.brand(glyph.userCaret)} ${paint.brandLight(display)}`);
           return;
@@ -211,7 +221,11 @@ function buildLogicalLines(messages: MessageParam[]): string[] {
             for (let i = 1; i < md.length; i++) out.push(md[i] ?? "");
             continue;
           }
-          if (block?.type === "tool_use" && typeof block.id === "string" && typeof block.name === "string") {
+          if (
+            block?.type === "tool_use" &&
+            typeof block.id === "string" &&
+            typeof block.name === "string"
+          ) {
             const result = toolResults.get(block.id);
             if (!result) continue;
             blank();

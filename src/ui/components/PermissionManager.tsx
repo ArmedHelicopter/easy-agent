@@ -171,7 +171,9 @@ export function PermissionManager({
         <Box>
           <Text color={theme.info}>{glyph.toolDot} </Text>
           <Text color={theme.info} bold>{`Add ${tab} rule`}</Text>
-          <Text color={theme.muted}>{`  → ${addScope} settings · Tab change scope · Enter save · Esc cancel`}</Text>
+          <Text
+            color={theme.muted}
+          >{`  → ${addScope} settings · Tab change scope · Enter save · Esc cancel`}</Text>
         </Box>
         <Box marginLeft={2}>
           <Text>{"rule: "}</Text>
@@ -251,7 +253,9 @@ export function PermissionManager({
             {confirming ? (
               <Text color={theme.error}>{"  delete? y/n"}</Text>
             ) : isSession ? (
-              <Text color={theme.muted} dimColor>{"  (not editable)"}</Text>
+              <Text color={theme.muted} dimColor>
+                {"  (not editable)"}
+              </Text>
             ) : null}
           </Box>
         );

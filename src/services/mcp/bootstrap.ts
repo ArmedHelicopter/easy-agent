@@ -17,11 +17,7 @@
 import type { McpServerConnection, PendingMcpServer } from "../../types/mcp.js";
 import { registerMcpTools } from "../../tools/index.js";
 import { loadMcpConfigs } from "./config.js";
-import {
-  connectToServer,
-  registerMcpProcessCleanup,
-  clearServerCache,
-} from "./client.js";
+import { connectToServer, registerMcpProcessCleanup, clearServerCache } from "./client.js";
 import { fetchToolsForConnection } from "./fetchTools.js";
 import {
   clearMcpRegistry,
@@ -74,9 +70,7 @@ export async function bootstrapMcp(cwd: string): Promise<McpBootstrapResult> {
   // Now connect each server in parallel. Each one independently updates
   // the registry as it resolves, so MCP tools become available
   // incrementally — slow servers don't block fast ones.
-  const tasks = Object.entries(servers).map(([name, config]) =>
-    connectAndRegister(name, config),
-  );
+  const tasks = Object.entries(servers).map(([name, config]) => connectAndRegister(name, config));
   const settled = await Promise.allSettled(tasks);
 
   const connections: McpServerConnection[] = [];

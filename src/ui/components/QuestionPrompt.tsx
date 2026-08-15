@@ -114,9 +114,7 @@ export function QuestionPrompt({
           return (
             <Box key={i} flexDirection="column">
               <Row highlighted={isHighlighted}>
-                {multi ? (
-                  <Text color={isChosen ? theme.brand : theme.muted}>{box}</Text>
-                ) : null}
+                {multi ? <Text color={isChosen ? theme.brand : theme.muted}>{box}</Text> : null}
                 <Text color={labelColor} bold={isHighlighted}>
                   {`${i + 1}. ${opt.label}`}
                 </Text>

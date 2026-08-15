@@ -28,16 +28,7 @@
 
 import { createHash } from "node:crypto";
 import { Stats } from "node:fs";
-import {
-  chmod,
-  copyFile,
-  mkdir,
-  readdir,
-  readFile,
-  rm,
-  stat,
-  unlink,
-} from "node:fs/promises";
+import { chmod, copyFile, mkdir, readdir, readFile, rm, stat, unlink } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { diffLines } from "diff";
 import { getEasyAgentHome } from "../utils/paths.js";
@@ -117,9 +108,7 @@ export async function configureFileHistory(
   } catch {
     setting = undefined;
   }
-  enabled =
-    setting !== false &&
-    !isEnvTruthy(process.env.EASY_AGENT_DISABLE_CHECKPOINTING);
+  enabled = setting !== false && !isEnvTruthy(process.env.EASY_AGENT_DISABLE_CHECKPOINTING);
 }
 
 export function fileHistoryEnabled(): boolean {
@@ -188,9 +177,7 @@ export function setFileHistoryState(next: FileHistoryState): void {
  * Since easy-agent reuses the session id on resume, the backup files already
  * live under the right directory — no migration needed.
  */
-export function restoreFileHistorySnapshots(
-  records: FileHistorySnapshotRecord[],
-): void {
+export function restoreFileHistorySnapshots(records: FileHistorySnapshotRecord[]): void {
   if (!enabled || records.length === 0) return;
   const trackedFiles = new Set<string>();
   const snapshots: FileHistorySnapshot[] = records.map((rec) => {
@@ -213,10 +200,7 @@ export function restoreFileHistorySnapshots(
  * the backup to the most-recent snapshot. No-op if the file is already tracked
  * in that snapshot (so repeat edits in the same turn never clobber v1).
  */
-export async function fileHistoryTrackEdit(
-  filePath: string,
-  messageId: string,
-): Promise<void> {
+export async function fileHistoryTrackEdit(filePath: string, messageId: string): Promise<void> {
   if (!enabled) return;
 
   const trackingPath = maybeShortenFilePath(filePath);
@@ -441,10 +425,7 @@ function resolveBackupPath(backupFileName: string): string {
   return join(getEasyAgentHome(), "file-history", sessionId, backupFileName);
 }
 
-async function createBackup(
-  filePath: string | null,
-  version: number,
-): Promise<FileHistoryBackup> {
+async function createBackup(filePath: string | null, version: number): Promise<FileHistoryBackup> {
   const backupTime = new Date().toISOString();
   if (filePath === null) {
     return { backupFileName: null, version, backupTime };

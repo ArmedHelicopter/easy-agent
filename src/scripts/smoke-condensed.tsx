@@ -44,7 +44,10 @@ const messages: MessageParam[] = [
         new_string: "const a = 10;\nconst b = 2;\nconst c = 3;",
       }),
       { type: "text", text: "Writing." },
-      tu("w1", "Write", { file_path: "src/new.ts", content: "export const x = 1;\nexport const y = 2;" }),
+      tu("w1", "Write", {
+        file_path: "src/new.ts",
+        content: "export const x = 1;\nexport const y = 2;",
+      }),
     ] as unknown as MessageParam["content"],
   },
   {

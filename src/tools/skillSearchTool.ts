@@ -6,10 +6,7 @@
  */
 
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
-import {
-  getAllUserInvocableSkills,
-  getSkillsByGroups,
-} from "../services/skills/registry.js";
+import { getAllUserInvocableSkills, getSkillsByGroups } from "../services/skills/registry.js";
 import { auditChannel } from "../services/skills/auditChannel.js";
 import type { Skill } from "../types/types.js";
 
@@ -54,7 +51,8 @@ export function createSkillSearchTool(authorizedGroups?: string[]): Tool {
         },
         showGated: {
           type: "boolean",
-          description: "If true, includes tools filtered out by type-gating along with rejection reasons.",
+          description:
+            "If true, includes tools filtered out by type-gating along with rejection reasons.",
         },
       },
       required: ["query"],
@@ -62,7 +60,8 @@ export function createSkillSearchTool(authorizedGroups?: string[]): Tool {
     },
 
     async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-      const queryStr = typeof input["query"] === "string" ? input["query"].trim().toLowerCase() : "";
+      const queryStr =
+        typeof input["query"] === "string" ? input["query"].trim().toLowerCase() : "";
       const groupStr = typeof input["group"] === "string" ? input["group"].trim() : undefined;
       const showGated = Boolean(input["showGated"] ?? input["show_gated"]);
 
@@ -99,10 +98,11 @@ export function createSkillSearchTool(authorizedGroups?: string[]): Tool {
             const acc = skill.preconditions.accepts;
             const ligandStr = acc.ligand ? `ligand: [${acc.ligand.join(", ")}]` : "";
             const receptorStr = acc.receptor ? `receptor: [${acc.receptor.join(", ")}]` : "";
-            outputLines.push(`  [Contract: ${[ligandStr, receptorStr].filter(Boolean).join(" | ")}]`);
+            outputLines.push(
+              `  [Contract: ${[ligandStr, receptorStr].filter(Boolean).join(" | ")}]`,
+            );
           }
         }
-
       }
 
       if (showGated) {

@@ -89,7 +89,6 @@ export function getGlobalSkills(): Skill[] {
   return getModelVisibleSkills().filter(isGlobalSkill);
 }
 
-
 import { evaluateSkillPreconditions } from "./typeChecker.js";
 import { auditChannel } from "./auditChannel.js";
 import type { SessionScientificState } from "./types/scientificTypes.js";
@@ -134,8 +133,6 @@ export function getGatedSkills(
     }
   }
 
-
-
   return {
     skills: validSkills,
     unverifiedCount,
@@ -170,7 +167,6 @@ export function activateConditional(name: string): boolean {
   dynamic.set(name, skill);
   return true;
 }
-
 
 /** Iterate over the conditional skills (read-only view). */
 export function listConditionalSkills(): Skill[] {
