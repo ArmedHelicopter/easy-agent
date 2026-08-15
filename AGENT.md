@@ -19,7 +19,7 @@ The code is organized into five broad layers:
 4. **Tooling** — file/shell/search/web/MCP/local tools with permissions and sandboxing (`src/tools/`, `src/permissions/`, `src/sandbox/`, `src/services/mcp/`)
 5. **Model communication** — provider profiles and streaming LLM I/O over `llm-bridge` (`src/services/api/`)
 
-The numbered roadmap is currently **Stage 35 planned / Stage 34 implemented**.
+The numbered roadmap is currently **Stage 36 in progress / Stage 35 implemented**.
 
 ## Commands (the non-obvious ones)
 
@@ -46,7 +46,7 @@ Most `test:*` commands run files under `src/scripts/`, but **`test:stage30` is t
   - `.easy-agent/` (`skills/`, `agents/`, `commands/`, `settings.json`) — Easy Agent's own runtime config
   Do not merge them or move files between them.
 - **`step/` is intentional tutorial code**, not a build artifact. It holds milestone snapshots (`step1.js` … `step34.js`) that mirror implementation stages; do not delete or clean it up.
-- **`dist/` is tracked in git** alongside `node_modules/`. Rebuilding with `npm run build` regenerates it; this is expected.
+- **`dist/` and `node_modules/` are git-ignored** (`.gitignore`), not tracked. Rebuilding with `npm run build` regenerates `dist/`; this is expected and the output stays untracked.
 - **Secrets/config caution:** `.env` and `.easy-agent/settings.json` may contain local provider settings or secret-looking values. Do not copy token values into docs or output.
 - **No `CONTRIBUTING.md`**; per the README, external contributions are not accepted yet, so conventions may shift.
 - **Multi-provider model config** lives in user/project `settings.json`:

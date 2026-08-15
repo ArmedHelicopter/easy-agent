@@ -24,11 +24,11 @@ Core goals:
 
 ## Project Status
 
-**Current stage:** Stage 35 — Plugins and Marketplace, next
+**Current stage:** Stage 36 — Packaging, publishing, and documentation, in progress
 
-The implementation track has completed through Stage 34, including the CLI, streaming communication, tool execution, terminal UI, session orchestration, context management, MCP, skills, sandboxing, sub-agents, background execution, Agent Teams, hooks, output styles, user commands, rendering upgrades, unified configuration, file history, resilience, headless print mode, classifier-driven Auto Mode, multi-provider streaming, the core-tool expansion for Web, MultiEdit, MCP resources, and PowerShell, multimodal image input, the expanded built-in command set, and Extended Thinking controls and display. Stage 35 is the next planned area: Plugins and Marketplace.
+The implementation track has completed through Stage 35, including the CLI, streaming communication, tool execution, terminal UI, session orchestration, context management, MCP, skills, sandboxing, sub-agents, background execution, Agent Teams, hooks, output styles, user commands, rendering upgrades, unified configuration, file history, resilience, headless print mode, classifier-driven Auto Mode, multi-provider streaming, the core-tool expansion for Web, MultiEdit, MCP resources, and PowerShell, multimodal image input, the expanded built-in command set, and Extended Thinking controls and display, and the plugin system and marketplace. Stage 36 is the current area: packaging, publishing, and documentation.
 
-The single-file `step/` snapshots now cover Stages 1–34, so the completed implementation chapters can be studied from focused standalone files as well as from the main source tree.
+The single-file `step/` snapshots now cover Stages 1–35, so the completed implementation chapters can be studied from focused standalone files as well as from the main source tree.
 
 Easy Agent should currently be understood as a serious open-source rebuild in progress rather than a finished end-user product.
 
@@ -128,8 +128,8 @@ The project follows a 37-phase roadmap designed to recreate the full Claude Code
 | 32 | Multimodal input: images and screenshots | [`step/step32.js`](./step/step32.js) | ✅ Done |
 | 33 | Built-in command completion | [`step/step33.js`](./step/step33.js) | ✅ Done |
 | 34 | Extended Thinking control and display | [`step/step34.js`](./step/step34.js) | ✅ Done |
-| 35 | Plugins and marketplace | `planned` | ⏳ Planned |
-| 36 | Packaging, publishing, and documentation | `planned` | ⏳ Planned |
+| 35 | Plugins and marketplace | [`step/step35.js`](./step/step35.js) | ✅ Done |
+| 36 | Packaging, publishing, and documentation | `in progress` | ⏳ In progress |
 
 The [`easy-agent/step/`](./step/) directory contains tutorial-friendly milestone code, so each completed chapter is directly learnable and reproducible from a focused single file.
 
@@ -137,7 +137,8 @@ Current implementation notes:
 
 - Stage 33 is complete in source, article track, and the step snapshot series.
 - Stage 34 is complete with three-state thinking controls, provider-aware requests and events, safe history replay, effort controls, and folded terminal display.
-- Stage 35 Plugins and Marketplace is next; it will unify the existing extension points into installable, distributable packages.
+- Stage 35 is complete with the plugin system, marketplace, and skills-to-plugins migration.
+- Stage 36 (packaging, publishing, and documentation) is in progress.
 
 ## What Easy Agent Is — and Is Not
 
@@ -287,9 +288,8 @@ npm run test:plugin-gating
 
 The next major milestones are:
 
-1. build Plugins and Marketplace in Stage 35
-2. close packaging, publishing, and documentation work in Stage 36
-3. complete the remaining acceptance and release checks across the implementation track
+1. close packaging, publishing, and documentation work in Stage 36
+2. complete the remaining acceptance and release checks across the implementation track
 
 ## Contribution Policy
 
