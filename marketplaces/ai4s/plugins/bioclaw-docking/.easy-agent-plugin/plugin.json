@@ -1,0 +1,31 @@
+{
+  "name": "bioclaw-docking",
+  "version": "1.0.0",
+  "description": "Structure-based drug design and molecular docking suite with deterministic type-gating",
+  "author": "Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": [
+    "./skills"
+  ],
+  "agents": [
+    "./agents"
+  ],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "molecular_docking",
+    "expertGroups": [
+      "docking",
+      "structure_prep",
+      "pocket_finding"
+    ],
+    "predicateTypes": [
+      "accepts",
+      "scale",
+      "requires_tag",
+      "requires_state",
+      "excludes"
+    ],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}

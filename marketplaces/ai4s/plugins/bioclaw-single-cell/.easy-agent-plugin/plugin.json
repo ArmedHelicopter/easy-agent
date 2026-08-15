@@ -1,0 +1,30 @@
+{
+  "name": "bioclaw-single-cell",
+  "version": "1.0.0",
+  "description": "Single-cell RNA-seq and spatial transcriptomics analysis toolkit (Scanpy, AnnData, scVI)",
+  "author": "Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": [
+    "./skills"
+  ],
+  "agents": [
+    "./agents"
+  ],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "single_cell_transcriptomics",
+    "expertGroups": [
+      "single_cell",
+      "spatial_transcriptomics"
+    ],
+    "predicateTypes": [
+      "accepts",
+      "scale",
+      "requires_tag",
+      "requires_state",
+      "excludes"
+    ],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}

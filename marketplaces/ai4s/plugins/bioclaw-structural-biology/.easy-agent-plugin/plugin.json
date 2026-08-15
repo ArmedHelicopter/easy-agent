@@ -1,0 +1,34 @@
+{
+  "name": "bioclaw-structural-biology",
+  "version": "1.0.0",
+  "description": "Macromolecular structural biology, AlphaFold models, PDB processing, and Cryo-EM analysis",
+  "author": "Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": [
+    "./skills"
+  ],
+  "agents": [
+    "./agents"
+  ],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "structural_biology",
+    "expertGroups": [
+      "bioskills",
+      "openclaw",
+      "clawbio",
+      "bioclaw",
+      "adaptyv",
+      "structural_biology"
+    ],
+    "predicateTypes": [
+      "accepts",
+      "scale",
+      "requires_tag",
+      "requires_state",
+      "excludes"
+    ],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}

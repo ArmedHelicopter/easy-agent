@@ -1,0 +1,30 @@
+{
+  "name": "bioclaw-neuroscience",
+  "version": "1.0.0",
+  "description": "Neuroscience, electrophysiology, neural spike sorting, and brain imaging toolkit",
+  "author": "Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": [
+    "./skills"
+  ],
+  "agents": [
+    "./agents"
+  ],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "neuroscience",
+    "expertGroups": [
+      "neuroclaw",
+      "neuroscience"
+    ],
+    "predicateTypes": [
+      "accepts",
+      "scale",
+      "requires_tag",
+      "requires_state",
+      "excludes"
+    ],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "bioclaw-lab-automation",
+  "version": "1.0.0",
+  "description": "Wet-lab automation, Opentrons liquid handling protocols, and CAD hardware drivers",
+  "author": "Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": [
+    "./skills"
+  ],
+  "agents": [
+    "./agents"
+  ],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "lab_automation",
+    "expertGroups": [
+      "labclaw",
+      "automation"
+    ],
+    "predicateTypes": [
+      "accepts",
+      "scale",
+      "requires_tag",
+      "requires_state",
+      "excludes"
+    ],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}

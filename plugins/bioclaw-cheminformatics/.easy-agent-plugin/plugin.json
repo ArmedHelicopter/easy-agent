@@ -1,0 +1,31 @@
+{
+  "name": "bioclaw-cheminformatics",
+  "version": "1.0.0",
+  "description": "Cheminformatics toolkit: RDKit conformer generation, Morgan fingerprints, and MedChem filters",
+  "author": "Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": [
+    "./skills"
+  ],
+  "agents": [
+    "./agents"
+  ],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "cheminformatics",
+    "expertGroups": [
+      "drugclaw",
+      "medgeclaw",
+      "cheminformatics"
+    ],
+    "predicateTypes": [
+      "accepts",
+      "scale",
+      "requires_tag",
+      "requires_state",
+      "excludes"
+    ],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}

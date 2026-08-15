@@ -1,0 +1,131 @@
+{
+  "name": "ai4s",
+  "version": "1.0.0",
+  "description": "Official Easy Agent AI for Science Plugin Marketplace",
+  "author": "Easy Agent Core & AI4S Working Group",
+  "license": "MIT",
+  "homepage": "https://github.com/ConardLi/easy-agent",
+  "plugins": [
+    {
+      "name": "bioclaw-docking",
+      "version": "1.0.0",
+      "description": "Structure-based drug design and molecular docking suite with deterministic type-gating",
+      "source": "./plugins/bioclaw-docking",
+      "category": "molecular_docking",
+      "expertGroups": [
+        "docking",
+        "structure_prep",
+        "pocket_finding"
+      ],
+      "skillCount": 10
+    },
+    {
+      "name": "bioclaw-cheminformatics",
+      "version": "1.0.0",
+      "description": "Cheminformatics toolkit: RDKit conformer generation, Morgan fingerprints, and MedChem filters",
+      "source": "./plugins/bioclaw-cheminformatics",
+      "category": "cheminformatics",
+      "expertGroups": [
+        "drugclaw",
+        "medgeclaw",
+        "cheminformatics"
+      ],
+      "skillCount": 11
+    },
+    {
+      "name": "bioclaw-genomics",
+      "version": "1.0.0",
+      "description": "Genomic sequence alignment, variant calling, and comparative genomics suite",
+      "source": "./plugins/bioclaw-genomics",
+      "category": "genomics",
+      "expertGroups": [
+        "omics",
+        "omicsclaw",
+        "evoskills",
+        "genomics"
+      ],
+      "skillCount": 53
+    },
+    {
+      "name": "bioclaw-single-cell",
+      "version": "1.0.0",
+      "description": "Single-cell RNA-seq and spatial transcriptomics analysis toolkit (Scanpy, AnnData, scVI)",
+      "source": "./plugins/bioclaw-single-cell",
+      "category": "single_cell_transcriptomics",
+      "expertGroups": [
+        "single_cell",
+        "spatial_transcriptomics"
+      ],
+      "skillCount": 81
+    },
+    {
+      "name": "bioclaw-structural-biology",
+      "version": "1.0.0",
+      "description": "Macromolecular structural biology, AlphaFold models, PDB processing, and Cryo-EM analysis",
+      "source": "./plugins/bioclaw-structural-biology",
+      "category": "structural_biology",
+      "expertGroups": [
+        "bioskills",
+        "openclaw",
+        "clawbio",
+        "bioclaw",
+        "adaptyv",
+        "structural_biology"
+      ],
+      "skillCount": 68
+    },
+    {
+      "name": "bioclaw-neuroscience",
+      "version": "1.0.0",
+      "description": "Neuroscience, electrophysiology, neural spike sorting, and brain imaging toolkit",
+      "source": "./plugins/bioclaw-neuroscience",
+      "category": "neuroscience",
+      "expertGroups": [
+        "neuroclaw",
+        "neuroscience"
+      ],
+      "skillCount": 13
+    },
+    {
+      "name": "bioclaw-academic-research",
+      "version": "1.0.0",
+      "description": "Academic literature search, hypothesis synthesis, and scientific paper drafting suite",
+      "source": "./plugins/bioclaw-academic-research",
+      "category": "academic_research",
+      "expertGroups": [
+        "scientific",
+        "sciagent",
+        "kdense",
+        "sragent",
+        "pantheon",
+        "nobel"
+      ],
+      "skillCount": 44
+    },
+    {
+      "name": "bioclaw-lab-automation",
+      "version": "1.0.0",
+      "description": "Wet-lab automation, Opentrons liquid handling protocols, and CAD hardware drivers",
+      "source": "./plugins/bioclaw-lab-automation",
+      "category": "lab_automation",
+      "expertGroups": [
+        "labclaw",
+        "automation"
+      ],
+      "skillCount": 20
+    },
+    {
+      "name": "bioclaw-data-science",
+      "version": "1.0.0",
+      "description": "Scientific data analysis, statistical modeling, machine learning, and visualization toolkit",
+      "source": "./plugins/bioclaw-data-science",
+      "category": "data_science",
+      "expertGroups": [
+        "data_science",
+        "statistics",
+        "machine_learning"
+      ],
+      "skillCount": 1595
+    }
+  ]
+}

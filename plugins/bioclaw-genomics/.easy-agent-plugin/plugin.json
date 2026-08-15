@@ -1,0 +1,32 @@
+{
+  "name": "bioclaw-genomics",
+  "version": "1.0.0",
+  "description": "Genomic sequence alignment, variant calling, and comparative genomics suite",
+  "author": "Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": [
+    "./skills"
+  ],
+  "agents": [
+    "./agents"
+  ],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "genomics",
+    "expertGroups": [
+      "omics",
+      "omicsclaw",
+      "evoskills",
+      "genomics"
+    ],
+    "predicateTypes": [
+      "accepts",
+      "scale",
+      "requires_tag",
+      "requires_state",
+      "excludes"
+    ],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}

@@ -232,6 +232,57 @@ agent --auto
 agent --dump-system-prompt
 ```
 
+## 🧪 AI for Science (AI4S): Structure-Based Drug Discovery & Scientific Gating
+
+Easy Agent features a **Deterministic Precondition Type-Gating System** specifically engineered for computational chemistry, structural biology, and bioinformatics workflows.
+
+### Why Scientific Gating?
+In scientific tool routing, generic LLM semantic matching frequently causes catastrophic physical failures:
+- **Blind vs. Targeted Docking**: Calling AutoDock Vina without a defined binding pocket box produces arbitrary coordinate artifacts.
+- **Crystal vs. Predicted Structures**: Running MM-GBSA free energy rescoring on unrefined AlphaFold models causes severe steric clash blowups.
+- **Covalent vs. Non-Covalent**: Standard scoring functions cannot model covalent linkage chemistry without explicit warhead specification.
+
+### The 5-Predicate Formal Type Checker
+Before each reasoning turn, candidate tools are filtered by a deterministic solver checking 5 physical predicate types:
+1. `accepts`: Modality and format matching (`pdb_experimental`, `sdf_3d`, `pdbqt`, `smiles_2d`).
+2. `scale`: Physical limits with soft warning boundaries (e.g., ligand rotatable bonds $\le 12$, resolution $\le 3.5\text{ Å}$).
+3. `requires_tag`: Experimental provenance matching (`provenance: "experimental"` vs `"predicted"`).
+4. `requires_state`: Accumulated pipeline prerequisites (`pocket_defined`, `charges_assigned`).
+5. `excludes`: Invariant conflicts (`excludes: { binding_mode: ["covalent"] }`).
+
+### Molecular Docking Workflow Example
+
+```text
+[Turn 1: Raw 2D SMILES + 2.6Å Crystal PDB]
+  ├── Input Inspector ➔ Extracts 2.6Å resolution, Mg²⁺ cofactor, 2D coordinates
+  ├── Gating Solver   ➔ Blocks AutoDock Vina (needs PDBQT & pocket), activates DiffDock & RDKit
+  └── Action          ➔ RDKit generates 3D conformer, Fpocket computes pocket box
+
+[Turn 2: 3D SDF Conformer + Pocket Box Defined]
+  ├── State Machine   ➔ Adds 'pocket_defined' and 'sdf_3d' to session
+  ├── Gating Solver   ➔ Blocks Vina (lacks Gasteiger charges & PDBQT format)
+  └── Action          ➔ Prepares PDBQT receptor and ligand coordinates
+
+[Turn 3: PDBQT Conformer + Pocket Defined]
+  ├── Gating Solver   ➔ AutoDock Vina DYNAMICALLY ACTIVATED (all preconditions met)
+  ├── Execution       ➔ Vina grid docking computes binding affinity (-8.4 kcal/mol)
+  └── Downstream      ➔ MM-GBSA rescoring activates for final free energy estimation
+```
+
+### Reproducing Scientific Benchmarks
+
+```bash
+# 1. Decisive 25-tool x 15-task docking gating benchmark (89.2% space reduction, 100% trap elimination)
+npm run test:gating
+
+# 2. Real physical file ingestion test (parses 1M17 crystal PDB, AF2 model, SDF, PDBQT)
+npm run test:real-scientific
+
+# 3. Scientific plugin loading, scoped expert agents, and audit channel provenance
+npm run test:plugin-gating
+```
+
+
 ## Near-Term Priorities
 
 The next major milestones are:

@@ -232,6 +232,57 @@ agent --auto
 agent --dump-system-prompt
 ```
 
+## 🧪 AI for Science (AI4S)：基于物理契约的确定性前置门控与分子对接
+
+Easy Agent 内置了专门面向计算化学、结构生物学与生物信息学流水线的**确定性前置条件类型门控系统（Deterministic Precondition Type-Gating System）**。
+
+### 为什么科学计算需要硬门控？
+在科学工具路由中，通用的语义匹配常常引发致命的物理方法学错误：
+- **盲对接 vs 定向对接**：在未定义口袋坐标盒时直接调用 AutoDock Vina，会导致随机采样伪构象；
+- **晶体结构 vs 预测模型**：在未经动力学弛豫的 AlphaFold 模型上直接运行 MM-GBSA 自由能重打分，会产生严重的范德华立体碰撞伪迹；
+- **共价 vs 非共价结合**：通用经验打分函数无法计算共价弹头（如靶向 Cys797 的共价抑制剂）的化学成键。
+
+### 五类形式化谓词类型检查器
+在模型每轮推理前，系统通过确定性求解器对候选工具进行硬过滤：
+1. `accepts`：模态与文件格式契约匹配（如 `pdb_experimental`, `sdf_3d`, `pdbqt`, `smiles_2d`）；
+2. `scale`：物理数值界限与软警告区间（如配体可旋转键数 $\le 12$、分辨率 $\le 3.5\text{ Å}$）；
+3. `requires_tag`：实验来源标签（如 `provenance: "experimental"` vs `"predicted"`）；
+4. `requires_state`：累积流水线操作前置（如 `pocket_defined`, `charges_assigned`）；
+5. `excludes`：负向不变量排斥（如非共价任务下排除 `covalent` 专用工具）。
+
+### 分子对接流水线流转示例
+
+```text
+[第 1 轮：输入 2D SMILES + 2.6Å 真实晶体 PDB]
+  ├── 物理文件解析器 ➔ 自动识别 2.6Å 分辨率、Mg²⁺ 金属离子、2D SMILES 状态
+  ├── 类型门控求解器 ➔ 拦截 Vina（缺少 3D 构象与口袋），动态激活 DiffDock 与 RDKit
+  └── 执行工具       ➔ RDKit 生成 3D 构象，Fpocket 计算口袋坐标盒
+
+[第 2 轮：生成 3D SDF 构象 + 识别出口袋坐标盒]
+  ├── 状态机流转     ➔ 会话注入 'pocket_defined' 与 'sdf_3d' 状态
+  ├── 类型门控求解器 ➔ 拦截 Vina（缺少 Gasteiger 电荷与 PDBQT 格式）
+  └── 执行工具       ➔ 准备受体与配体 PDBQT 格式
+
+[第 3 轮：输入 PDBQT 格式 + 口袋盒就绪]
+  ├── 类型门控求解器 ➔ AutoDock Vina 动态解禁（所有物理前置条件满足）
+  ├── 执行工具       ➔ Vina 网格对接计算结合亲和力（-8.4 kcal/mol）
+  └── 下游流转       ➔ MM-GBSA 自由能重打分工具动态就绪
+```
+
+### 复现科学计算基准测试
+
+```bash
+# 1. 判决性实验（25 工具 x 15 任务陷阱排除基准，89.2% 空间压缩，100% 物理陷阱拦截）
+npm run test:gating
+
+# 2. 真实物理文件直接解析（PDB X-ray 分辨率、金属离子、AF2 预测模型、PDBQT 旋转键）
+npm run test:real-scientific
+
+# 3. 插件系统 + 科学门控 + 专家 Agent 跨边界集成测试
+npm run test:plugin-gating
+```
+
+
 ## 近期重点
 
 接下来最重要的几个里程碑是：

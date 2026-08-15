@@ -1,0 +1,31 @@
+{
+  "name": "bioclaw-data-science",
+  "version": "1.0.0",
+  "description": "Scientific data analysis, statistical modeling, machine learning, and visualization toolkit",
+  "author": "Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": [
+    "./skills"
+  ],
+  "agents": [
+    "./agents"
+  ],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "data_science",
+    "expertGroups": [
+      "data_science",
+      "statistics",
+      "machine_learning"
+    ],
+    "predicateTypes": [
+      "accepts",
+      "scale",
+      "requires_tag",
+      "requires_state",
+      "excludes"
+    ],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}
