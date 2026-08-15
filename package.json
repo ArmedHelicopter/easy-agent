@@ -11,6 +11,9 @@
     "dev": "tsx src/entrypoint/cli.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "start": "node dist/entrypoint/cli.js",
     "test:queryengine": "tsx src/scripts/test-queryengine-characterization.ts",
     "test:providerstream": "tsx src/scripts/test-providerstream-characterization.ts",
@@ -93,8 +96,13 @@
     "@types/proper-lockfile": "^4.1.4",
     "@types/react": "^19.2.14",
     "@types/turndown": "^5.0.6",
+    "eslint": "^10.8.1",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.9.6",
     "tsx": "^4.21.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.67.0"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.102.0",

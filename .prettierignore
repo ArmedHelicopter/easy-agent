@@ -1,0 +1,9 @@
+dist/
+node_modules/
+step/
+plugins/
+marketplaces/
+docs/
+package-lock.json
+**/__golden__/
+*.md
