@@ -44,12 +44,14 @@ function truncateDesc(desc: string, max: number): string {
 
 function buildLine(skill: Skill, descMax: number): string {
   const cappedMax = Math.min(descMax, MAX_LISTING_DESC_CHARS);
+  const unverifiedTag = skill.preconditionStatus === "unverified" ? "[⚠️ unverified] " : "";
   const fullDesc = skill.whenToUse
-    ? `${skill.description} — ${skill.whenToUse}`
-    : skill.description;
+    ? `${unverifiedTag}${skill.description} — ${skill.whenToUse}`
+    : `${unverifiedTag}${skill.description}`;
   const desc = truncateDesc(fullDesc, cappedMax);
   return `- ${skill.name}: ${desc}`;
 }
+
 
 function buildNameOnly(skill: Skill): string {
   return `- ${skill.name}`;

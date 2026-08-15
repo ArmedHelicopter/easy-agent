@@ -1,0 +1,16 @@
+{
+  "name": "bioclaw-analysis",
+  "version": "1.0.0",
+  "description": "Biological sequence analysis, FASTA/BAM alignment processing, and annotation toolkit",
+  "author": "BioTender & Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": ["./skills"],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "sequence_analysis",
+    "expertGroups": ["genomics", "sequence", "alignment"],
+    "predicateTypes": ["accepts", "scale", "requires_state"],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}

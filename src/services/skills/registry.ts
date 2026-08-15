@@ -54,6 +54,95 @@ export function getModelVisibleSkills(): Skill[] {
   return [...dynamic.values()].filter((s) => !s.frontmatter.disableModelInvocation);
 }
 
+/** Check whether a skill is a global skill (visible to the main agent). */
+export function isGlobalSkill(skill: Skill): boolean {
+  const groups = skill.groups ?? (skill.group ? [skill.group] : []);
+  if (groups.length === 0) return true;
+  return groups.some((g) => {
+    const lower = g.trim().toLowerCase();
+    return lower === "global" || lower === "*";
+  });
+}
+
+/** Check whether a skill belongs to any of the specified expert groups. */
+export function matchesSkillGroups(skill: Skill, groups: string[]): boolean {
+  if (groups.length === 0) return false;
+  const groupSet = new Set(groups.map((g) => g.trim().toLowerCase()));
+  const skillGroups = skill.groups ?? (skill.group ? [skill.group] : []);
+  return skillGroups.some((g) => groupSet.has(g.trim().toLowerCase()));
+}
+
+/**
+ * Returns model-visible skills that belong to ANY of the specified expert groups.
+ * Excludes disableModelInvocation skills.
+ */
+export function getSkillsByGroups(groups: string[]): Skill[] {
+  if (groups.length === 0) return [];
+  return getModelVisibleSkills().filter((s) => matchesSkillGroups(s, groups));
+}
+
+/**
+ * Returns only global skills (ungrouped or explicit 'global'/'*'),
+ * which are the only skills visible to the main agent's system prompt.
+ */
+export function getGlobalSkills(): Skill[] {
+  return getModelVisibleSkills().filter(isGlobalSkill);
+}
+
+
+import { evaluateSkillPreconditions } from "./typeChecker.js";
+import { auditChannel } from "./auditChannel.js";
+import type { SessionScientificState } from "./types/scientificTypes.js";
+
+export interface GatedSkillsResult {
+  skills: Skill[];
+  unverifiedCount: number;
+  gatedCount: number;
+}
+
+/**
+ * Returns model-visible skills for the specified expert groups filtered by
+ * deterministic precondition type checking against current session state.
+ */
+export function getGatedSkills(
+  groups: string[],
+  sessionState?: SessionScientificState,
+): GatedSkillsResult {
+  const candidateSkills = groups.length > 0 ? getSkillsByGroups(groups) : getGlobalSkills();
+  if (!sessionState) {
+    return {
+      skills: candidateSkills,
+      unverifiedCount: candidateSkills.filter((s) => s.preconditionStatus === "unverified").length,
+      gatedCount: 0,
+    };
+  }
+
+  const validSkills: Skill[] = [];
+  let unverifiedCount = 0;
+  let gatedCount = 0;
+
+  for (const skill of candidateSkills) {
+    const res = evaluateSkillPreconditions(skill, sessionState);
+    if (res.isValid) {
+      validSkills.push(skill);
+      if (res.status === "unverified") {
+        unverifiedCount++;
+      }
+    } else {
+      gatedCount++;
+      auditChannel.recordRejection(res, sessionState, skill.pluginId);
+    }
+  }
+
+
+
+  return {
+    skills: validSkills,
+    unverifiedCount,
+    gatedCount,
+  };
+}
+
 /**
  * All skills that the user could invoke via `/<name>`, INCLUDING
  * disable-model-invocation ones (the flag only hides from the AI listing,
@@ -81,6 +170,7 @@ export function activateConditional(name: string): boolean {
   dynamic.set(name, skill);
   return true;
 }
+
 
 /** Iterate over the conditional skills (read-only view). */
 export function listConditionalSkills(): Skill[] {

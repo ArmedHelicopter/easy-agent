@@ -19,9 +19,12 @@
  * Reference: claude-code-source-code/src/tools/SkillTool/SkillTool.ts
  */
 
-import { findSkill } from "../services/skills/registry.js";
+import { findSkill, getSkillsByGroups } from "../services/skills/registry.js";
+import { evaluateSkillPreconditions } from "../services/skills/typeChecker.js";
+import type { SessionScientificState } from "../services/skills/types/scientificTypes.js";
 import type { Skill } from "../types/types.js";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
+
 
 interface SkillInput {
   skill: string;
@@ -122,6 +125,21 @@ export const skillTool: Tool = {
       };
     }
 
+    // Precondition Type Checking
+    const sessionState = (context as any)?.sessionScientificState as SessionScientificState | undefined;
+    if (sessionState) {
+      const checkRes = evaluateSkillPreconditions(skill, sessionState);
+      if (!checkRes.isValid) {
+        return {
+          content:
+            `Error: Preconditions failed for scientific skill "${skill.name}":\n` +
+            checkRes.rejectionReasons.map((r) => `  - ${r}`).join("\n") +
+            `\n\nEnsure required input formats, tags, and pipeline prerequisites are satisfied before invoking.`,
+          isError: true,
+        };
+      }
+    }
+
     // Inject the skill's allowedTools into session-allow rules so subsequent
     // tool calls during this skill don't interrupt the user with permission
     // prompts. We use the same `<ToolName>` rule format as elsewhere.
@@ -140,6 +158,7 @@ export const skillTool: Tool = {
     };
   },
 
+
   isReadOnly(): boolean {
     // A skill can do anything its body asks. Treat as a side-effecting tool
     // so Plan Mode rejects it (matches source's `isReadOnly: false`).
@@ -150,3 +169,92 @@ export const skillTool: Tool = {
     return true;
   },
 };
+
+/**
+ * Creates a scoped Skill tool that restricts skill execution to the given expert groups.
+ * If groups is empty, all skill invocations are rejected.
+ */
+export function createScopedSkillTool(groups: string[]): Tool {
+  return {
+    ...skillTool,
+    async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+      const { skill: name, args } = readInput(input);
+
+      if (!name || !SKILL_NAME_RE.test(name)) {
+        return {
+          content: `Error: invalid skill name. Expected a name or plugin:name namespace. Got: ${JSON.stringify(name)}`,
+          isError: true,
+        };
+      }
+
+      // Check whether skill belongs to authorized groups
+      const authorizedSkills = getSkillsByGroups(groups);
+      const authorizedNames = new Set(authorizedSkills.map((s) => s.name));
+
+      if (!authorizedNames.has(name)) {
+        const available = authorizedSkills.map((s) => s.name).join(", ");
+        return {
+          content:
+            `Error: skill "${name}" is not available in this expert agent context.\n` +
+            `Available skills: ${available.length > 0 ? available : "(none)"}.`,
+          isError: true,
+        };
+      }
+
+      const skill = findSkill(name);
+      if (!skill) {
+        return {
+          content: `Error: skill "${name}" not found in registry.`,
+          isError: true,
+        };
+      }
+
+      if (skill.frontmatter.disableModelInvocation) {
+        return {
+          content: `Error: skill "${name}" has disable-model-invocation: true and can only be invoked by the user via /${name}.`,
+          isError: true,
+        };
+      }
+
+      if (skill.frontmatter.hasForkContext) {
+        return {
+          content:
+            `Error: skill "${name}" declares context: fork, which requires sub-agent execution. ` +
+            "Remove `context: fork` from the SKILL.md frontmatter to run it inline, or wait for the AgentTool stage.",
+          isError: true,
+        };
+      }
+
+      // Precondition Type Checking
+      const sessionState = (context as any)?.sessionScientificState as SessionScientificState | undefined;
+      if (sessionState) {
+        const checkRes = evaluateSkillPreconditions(skill, sessionState);
+        if (!checkRes.isValid) {
+          return {
+            content:
+              `Error: Preconditions failed for scientific skill "${skill.name}":\n` +
+              checkRes.rejectionReasons.map((r) => `  - ${r}`).join("\n") +
+              `\n\nEnsure required input formats, tags, and pipeline prerequisites are satisfied before invoking.`,
+            isError: true,
+          };
+        }
+      }
+
+      if (skill.frontmatter.allowedTools.length > 0 && context.addSessionAllowRules) {
+        context.addSessionAllowRules(skill.frontmatter.allowedTools);
+      }
+
+      const sessionId = context.sessionId ?? "unknown-session";
+      const promptText = buildPromptText(skill, args ?? "", sessionId);
+
+
+      return {
+        content:
+          `Loaded skill "${skill.name}" (${skill.source}). ` +
+          `Follow the instructions below — they ARE your next steps for this turn.\n\n` +
+          promptText,
+      };
+    },
+  };
+}
+

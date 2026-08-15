@@ -41,8 +41,12 @@ import {
   drainUnreadMessages,
   formatMailboxAttachment,
 } from "../utils/teammateMailbox.js";
+import { formatSkillsSystemReminder } from "../services/skills/budget.js";
+import { getGatedSkills, getSkillsByGroups } from "../services/skills/registry.js";
+import type { SessionScientificState } from "../services/skills/types/scientificTypes.js";
 
 export const DEFAULT_AGENT_MAX_TURNS = 30;
+
 
 /** Streamed progress events forwarded to the parent's onProgress callback. */
 export type AgentProgressEvent =
@@ -238,10 +242,22 @@ export async function runChildAgent(params: RunChildAgentParams): Promise<AgentR
     ? `teammate:${params.teammateIdentity.teamName}:${params.teammateIdentity.agentName}`
     : `${def.agentType}:${Date.now()}`;
 
+  let effectiveSystemPrompt = def.getSystemPrompt();
+  if (def.skillGroups !== undefined) {
+    const sessionState = (subToolContext as any)?.sessionScientificState as SessionScientificState | undefined;
+    const { skills: scopedSkills } = getGatedSkills(def.skillGroups, sessionState);
+    const scopedReminder = formatSkillsSystemReminder(scopedSkills);
+    if (scopedReminder) {
+      effectiveSystemPrompt = `${effectiveSystemPrompt}\n\n${scopedReminder}`;
+    }
+  }
+
+
   const loop = query({
     messages: initialMessages,
-    systemPrompt: def.getSystemPrompt(),
+    systemPrompt: effectiveSystemPrompt,
     tools: toolApiParams,
+
     model: params.model,
     abortSignal: params.abortSignal,
     toolContext: subToolContext,

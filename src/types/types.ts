@@ -11,6 +11,8 @@
  * ignored for now — see DEVELOPMENT-PLAN §17.6.1 for the deferral rationale.
  */
 
+import type { ScientificPreconditions, PreconditionStatus } from "../services/skills/types/scientificTypes.js";
+
 /** Where a skill was loaded from. Affects override priority and display. */
 export type SkillSource = "user" | "project" | "plugin";
 
@@ -44,6 +46,19 @@ export interface SkillFrontmatter {
    * touched by Read/Write/Edit/Glob.
    */
   paths?: string[];
+  /**
+   * Expert skill groups this skill belongs to (e.g. "code-quality", "docs").
+   * Grouped skills are lazily loaded into authorized expert sub-agents
+   * instead of being injected globally into the main agent context.
+   */
+  group?: string;
+  groups?: string[];
+  /**
+   * AI4S scientific precondition type contract (accepts, scale, requires_tag, requires_state, excludes).
+   */
+  preconditions?: ScientificPreconditions;
+  /** Status of preconditions: verified (has contract), none (explicitly empty), unverified (missing). */
+  preconditionStatus: PreconditionStatus;
   /** Whether the source file declared `context: fork` — currently rejected at exec. */
   hasForkContext: boolean;
   /** Untouched frontmatter (sans the ones above) for future expansion. */
@@ -58,6 +73,14 @@ export interface Skill {
   description: string;
   /** Optional when-to-use hint, appended to description in the listing. */
   whenToUse?: string;
+  /** Primary expert group if set. */
+  group?: string;
+  /** All expert groups this skill belongs to. */
+  groups?: string[];
+  /** Preconditions contract if declared. */
+  preconditions?: ScientificPreconditions;
+  /** Preconditions status (verified / none / unverified). */
+  preconditionStatus: PreconditionStatus;
   /** Markdown body without the YAML frontmatter. */
   body: string;
   /** Absolute path to the SKILL.md file (after symlink resolution). */
@@ -73,3 +96,5 @@ export interface Skill {
   /** Parsed + normalized frontmatter. */
   frontmatter: SkillFrontmatter;
 }
+
+

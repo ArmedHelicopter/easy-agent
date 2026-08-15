@@ -13,6 +13,8 @@
 
 import { parse as parseYaml } from "yaml";
 import type { SkillFrontmatter } from "../../types/types.js";
+import type { ScientificPreconditions, PreconditionStatus } from "./types/scientificTypes.js";
+
 
 export interface FrontmatterSplit {
   /** Raw frontmatter object (any YAML scalar / map / list). Empty object when absent. */
@@ -115,6 +117,70 @@ export function extractFallbackDescription(body: string): string {
   return buf.join(" ").replace(/\s+/g, " ").trim();
 }
 
+function normalizePreconditions(rawPre: unknown): {
+  preconditions?: ScientificPreconditions;
+  status: PreconditionStatus;
+} {
+
+  if (rawPre === undefined || rawPre === null) {
+    return { preconditions: undefined, status: "unverified" };
+  }
+  if (typeof rawPre !== "object" || Array.isArray(rawPre)) {
+    return { preconditions: undefined, status: "unverified" };
+  }
+  const obj = rawPre as Record<string, unknown>;
+  const keys = Object.keys(obj);
+  if (keys.length === 0) {
+    return { preconditions: {}, status: "none" };
+  }
+
+  const pre: ScientificPreconditions = {
+    contract_version: asString(obj["contract_version"]),
+    category: asString(obj["category"]),
+    search_scope: obj["search_scope"] ? asStringArray(obj["search_scope"]) : undefined,
+    confidence: asString(obj["confidence"]),
+  };
+
+  // accepts: { ligand: [...], receptor: [...] }
+  if (obj["accepts"] && typeof obj["accepts"] === "object" && !Array.isArray(obj["accepts"])) {
+    const accObj = obj["accepts"] as Record<string, unknown>;
+    pre.accepts = {};
+    for (const [k, v] of Object.entries(accObj)) {
+      pre.accepts[k] = asStringArray(v);
+    }
+  }
+
+  // scale
+  if (obj["scale"] && typeof obj["scale"] === "object" && !Array.isArray(obj["scale"])) {
+    pre.scale = obj["scale"] as Record<string, any>;
+  }
+
+  // requires_tag
+  if (obj["requires_tag"] && typeof obj["requires_tag"] === "object" && !Array.isArray(obj["requires_tag"])) {
+    pre.requires_tag = obj["requires_tag"] as Record<string, Record<string, any>>;
+  }
+
+  // requires_state
+  if (obj["requires_state"]) {
+    pre.requires_state = asStringArray(obj["requires_state"]);
+  }
+
+  // excludes
+  if (obj["excludes"] && typeof obj["excludes"] === "object" && !Array.isArray(obj["excludes"])) {
+    const excObj = obj["excludes"] as Record<string, unknown>;
+    pre.excludes = {};
+    for (const [k, v] of Object.entries(excObj)) {
+      pre.excludes[k] = asStringArray(v);
+    }
+  }
+
+  if (obj["validated_against"] && typeof obj["validated_against"] === "object") {
+    pre.validated_against = obj["validated_against"] as Record<string, string>;
+  }
+
+  return { preconditions: pre, status: "verified" };
+}
+
 /**
  * Normalize a raw YAML map into a `SkillFrontmatter`. Caller passes the
  * skill name (= dir name) so we can default-populate the `name` field, and
@@ -130,11 +196,16 @@ export function normalizeFrontmatter(
 ): SkillFrontmatter {
   const allowedTools = asStringArray(raw["allowed-tools"] ?? raw["allowedTools"]);
   const paths = asStringArray(raw["paths"]);
+  const groups = asStringArray(raw["groups"] ?? raw["group"]);
+  const group = groups.length > 0 ? groups[0] : asString(raw["group"]);
   const effortRaw = asString(raw["effort"])?.toLowerCase();
   const effort =
     effortRaw === "low" || effortRaw === "medium" || effortRaw === "high" || effortRaw === "max"
       ? effortRaw
       : undefined;
+
+  const { preconditions, status: preconditionStatus } = normalizePreconditions(raw["preconditions"]);
+
   return {
     name: asString(raw["name"]),
     description: asString(raw["description"]),
@@ -146,7 +217,13 @@ export function normalizeFrontmatter(
       raw["disable-model-invocation"] ?? raw["disableModelInvocation"],
     ),
     paths: paths.length > 0 ? paths : undefined,
+    group,
+    groups: groups.length > 0 ? groups : undefined,
+    preconditions,
+    preconditionStatus,
     hasForkContext: asString(raw["context"]) === "fork",
     raw,
   };
 }
+
+

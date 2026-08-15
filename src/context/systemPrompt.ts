@@ -5,8 +5,9 @@ import { loadAgentMdContext } from "./claudeMd.js";
 import { buildMemoryPromptInstructions, ensureMemoryDirExists, formatMemorySystemLocation, readMemoryEntrypoint, shouldIgnoreMemory } from "./memory/memdir.js";
 import { buildMemoryAccessGuidance, buildMemoryExclusionGuidance, buildMemoryPersistenceBoundaryGuidance, buildMemoryTypeGuidance, buildMemoryValidationGuidance } from "./memory/memoryTypes.js";
 import { formatSkillsSystemReminder } from "../services/skills/budget.js";
-import { getModelVisibleSkills } from "../services/skills/registry.js";
+import { getGlobalSkills } from "../services/skills/registry.js";
 import { formatAgentsSystemReminder } from "../agents/promptInjection.js";
+
 import { formatTeamSystemReminder } from "../agents/teamPromptInjection.js";
 import { getAllAgents } from "../agents/registry.js";
 import { getActiveOutputStyleConfig } from "../styles/registry.js";
@@ -142,13 +143,10 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions): Prom
     memoryEntrypoint ? `Memory index:\n${memoryEntrypoint}` : "",
   ].filter(Boolean);
 
-  // Skill discovery listing — see skills/budget.ts for the budget logic.
-  // Wrapped as a <system-reminder> block (not a top-level instruction) so the
-  // model treats it as ambient context that may or may not apply this turn.
-  // Conditional skills (frontmatter `paths`) only appear here AFTER they've
-  // been promoted in by activateConditionalSkillsForPaths(); see
-  // skills/conditional.ts.
-  const skillsReminder = formatSkillsSystemReminder(getModelVisibleSkills());
+  // Skill discovery listing — only global skills (no group or 'global'/*) are
+  // injected into the main agent context. Grouped skills are lazily loaded by expert sub-agents.
+  const skillsReminder = formatSkillsSystemReminder(getGlobalSkills());
+
 
   // Agents discovery listing — same pattern as skills. Tells the model
   // which `subagent_type` values it can pass to the Agent tool. The

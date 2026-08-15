@@ -158,6 +158,9 @@ async function loadFromOneDir(dir: string, source: AgentSource): Promise<LoadedF
     const disallowedTools = asStringArray(
       split.raw["disallowedTools"] ?? split.raw["disallowed_tools"],
     );
+    const rawSkillGroups =
+      split.raw["skillGroups"] ?? split.raw["skill-groups"] ?? split.raw["skill_groups"];
+    const skillGroups = rawSkillGroups !== undefined ? asStringArray(rawSkillGroups) : undefined;
     const model = asString(split.raw["model"]);
     const maxTurns = asPositiveInt(split.raw["maxTurns"] ?? split.raw["max_turns"]);
     const rawPermissionMode = split.raw["permissionMode"] ?? split.raw["permission_mode"];
@@ -179,6 +182,7 @@ async function loadFromOneDir(dir: string, source: AgentSource): Promise<LoadedF
       whenToUse: description,
       ...(tools.length > 0 ? { tools } : {}),
       ...(disallowedTools.length > 0 ? { disallowedTools } : {}),
+      ...(skillGroups !== undefined ? { skillGroups } : {}),
       ...(model ? { model } : {}),
       ...(maxTurns !== undefined ? { maxTurns } : {}),
       ...(permissionMode ? { permissionMode } : {}),
@@ -188,6 +192,7 @@ async function loadFromOneDir(dir: string, source: AgentSource): Promise<LoadedF
       getSystemPrompt: () => systemPrompt,
     });
   }
+
 
   return { agents: out, warnings };
 }

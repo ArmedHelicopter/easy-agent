@@ -31,6 +31,7 @@ import { taskUpdateTool } from "./taskUpdateTool.js";
 import { taskGetTool } from "./taskGetTool.js";
 import { taskListTool } from "./taskListTool.js";
 import { skillTool } from "./skillTool.js";
+import { skillSearchTool } from "./skillSearchTool.js";
 import { askUserQuestionTool } from "./askUserQuestionTool.js";
 import { agentTool } from "./agentTool.js";
 import { teamCreateTool } from "./teamCreateTool.js";
@@ -60,8 +61,10 @@ const BUILTIN_TOOLS: Tool[] = [
   enterPlanModeTool,
   exitPlanModeTool,
   skillTool,
+  skillSearchTool,
   askUserQuestionTool,
   agentTool,
+
   // Stage 21 — Agent Teams. The three tools below all gate themselves
   // on isAgentTeamsEnabled() in their `isEnabled()` methods, so when
   // the feature flag is off they're filtered out by `getAllTools()`
