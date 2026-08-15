@@ -43,39 +43,69 @@ interface LoadedFromDir {
   warnings: string[];
 }
 
+interface SkillFolderMatch {
+  skillDir: string;
+  inferredGroup?: string;
+}
+
+/** Recursively find directories containing SKILL.md up to maxDepth. */
+async function findSkillDirs(
+  baseDir: string,
+  currentDir: string,
+  currentDepth: number,
+  maxDepth: number,
+): Promise<SkillFolderMatch[]> {
+  const matches: SkillFolderMatch[] = [];
+  try {
+    const hasOwnSkill = await fs
+      .stat(path.join(currentDir, SKILL_FILE))
+      .then((s) => s.isFile())
+      .catch(() => false);
+
+    if (hasOwnSkill) {
+      const rel = path.relative(baseDir, currentDir);
+      const parts = rel.split(/[\\/]/).filter(Boolean);
+      // In a subfolder hierarchy like <baseDir>/<group>/<skillName>, the top subfolder is the inferred group
+      const inferredGroup = parts.length > 1 ? parts[0] : undefined;
+      matches.push({ skillDir: currentDir, inferredGroup });
+      return matches;
+    }
+
+    if (currentDepth >= maxDepth) return matches;
+
+    const dirents = await fs.readdir(currentDir, { withFileTypes: true });
+    for (const d of dirents) {
+      if (d.isDirectory() && !d.name.startsWith(".") && d.name !== "node_modules") {
+        const sub = await findSkillDirs(
+          baseDir,
+          path.join(currentDir, d.name),
+          currentDepth + 1,
+          maxDepth,
+        );
+        matches.push(...sub);
+      }
+    }
+  } catch {
+    // Ignore read errors for inaccessible folders
+  }
+  return matches;
+}
+
 /**
  * Walk one skills directory, returning every parseable skill it contains.
- *
- * Emits warnings for parse failures + missing SKILL.md so users can debug
- * a misconfigured skill without it silently disappearing. The caller
- * decides whether to surface the warnings (currently console.warn).
+ * Supports recursive discovery for grouped / nested skill libraries.
  */
 async function loadFromOneDir(dir: string, source: SkillSource): Promise<LoadedFromDir> {
-  let entries: string[];
-  try {
-    const dirents = await fs.readdir(dir, { withFileTypes: true });
-    entries = dirents.filter((d) => d.isDirectory()).map((d) => d.name);
-  } catch (error: unknown) {
-    const err = error as NodeJS.ErrnoException;
-    if (err?.code === "ENOENT") return { skills: [], warnings: [] };
-    return { skills: [], warnings: [`Failed to read ${dir}: ${(error as Error).message}`] };
+  const stat = await fs.stat(dir).catch(() => null);
+  if (!stat || !stat.isDirectory()) {
+    return { skills: [], warnings: [] };
   }
 
   const out: Skill[] = [];
   const warnings: string[] = [];
+  const skillMatches = await findSkillDirs(dir, dir, 0, 4);
 
-  // A directory may either CONTAIN skill folders or BE one itself (its own
-  // SKILL.md sitting at the root). Both shapes are scanned, so a caller can
-  // point at a parent of many skills or at a single packaged skill.
-  const skillDirs: string[] = [];
-  const ownSkillFile = await fs
-    .stat(path.join(dir, SKILL_FILE))
-    .then((s) => s.isFile())
-    .catch(() => false);
-  if (ownSkillFile) skillDirs.push(dir);
-  skillDirs.push(...entries.map((name) => path.join(dir, name)));
-
-  for (const skillDir of skillDirs) {
+  for (const { skillDir, inferredGroup } of skillMatches) {
     const dirName = path.basename(skillDir);
     const filePath = path.join(skillDir, SKILL_FILE);
 
@@ -103,21 +133,34 @@ async function loadFromOneDir(dir: string, source: SkillSource): Promise<LoadedF
 
     const name = frontmatter.name ?? dirName;
     const description = frontmatter.description ?? extractFallbackDescription(split.body) ?? name;
+    const effectiveGroup = frontmatter.group ?? inferredGroup;
+    const effectiveGroups =
+      frontmatter.groups ?? (effectiveGroup ? [effectiveGroup] : undefined);
 
     out.push({
       name,
       description,
       whenToUse: frontmatter.when_to_use,
+      group: effectiveGroup,
+      groups: effectiveGroups,
+      preconditions: frontmatter.preconditions,
+      preconditionStatus: frontmatter.preconditionStatus,
       body: split.body,
       filePath: realFile,
       baseDir: realDir,
       source,
-      frontmatter,
+      frontmatter: {
+        ...frontmatter,
+        group: effectiveGroup,
+        groups: effectiveGroups,
+      },
     });
   }
 
   return { skills: out, warnings };
 }
+
+
 
 export interface LoadAllSkillsResult {
   skills: Skill[];

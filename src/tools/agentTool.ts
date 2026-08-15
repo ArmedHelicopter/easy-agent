@@ -349,7 +349,20 @@ export const agentTool: Tool = {
     // resolveAgentTools (called inside runChildAgent) strips the Agent
     // tool itself and applies the agent's allow/deny lists. Loaded
     // lazily to avoid the tools/index.ts ↔ tools/agentTool.ts cycle.
-    const allTools = await loadAllTools();
+    let allTools = await loadAllTools();
+    if (def.skillGroups !== undefined) {
+      const { createScopedSkillTool } = await import("./skillTool.js");
+      const { createSkillSearchTool } = await import("./skillSearchTool.js");
+      const scopedSkill = createScopedSkillTool(def.skillGroups);
+      const scopedSearch = createSkillSearchTool(def.skillGroups);
+      allTools = allTools.map((t) => {
+        if (t.name === "Skill") return scopedSkill;
+        if (t.name === "SkillSearch") return scopedSearch;
+        return t;
+      });
+    }
+
+
 
     // Model resolution (most specific wins):
     //   1. Per-call override (input.model)

@@ -48,7 +48,14 @@ export interface AgentDefinition {
   /** Tool names that are stripped even when `tools` is wildcard. */
   disallowedTools?: string[];
 
+  /**
+   * Expert skill groups this sub-agent is authorized to access (e.g. `["code-quality", "linting"]`).
+   * When defined, the sub-agent gets a scoped Skill tool and only sees skills in these groups.
+   */
+  skillGroups?: string[];
+
   /** Optional model override (e.g. `claude-haiku-4-...`). Falls back to
+
    * the parent's current model when omitted. */
   model?: string;
 
