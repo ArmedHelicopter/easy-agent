@@ -48,8 +48,6 @@ import { getActiveTeam } from "../state/teamContext.js";
 import {
   addTeamMember,
   formatAgentId,
-  readTeamFileAsync,
-  setMemberActive,
   TEAM_LEAD_NAME,
   type TeamMember,
 } from "../utils/teamHelpers.js";

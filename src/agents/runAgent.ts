@@ -39,7 +39,7 @@ import type { AgentDefinition, AgentRunResult } from "./types.js";
 import type { ContentBlock, Usage } from "../types/message.js";
 import { drainUnreadMessages, formatMailboxAttachment } from "../utils/teammateMailbox.js";
 import { formatSkillsSystemReminder } from "../services/skills/budget.js";
-import { getGatedSkills, getSkillsByGroups } from "../services/skills/registry.js";
+import { getGatedSkills } from "../services/skills/registry.js";
 import type { SessionScientificState } from "../services/skills/types/scientificTypes.js";
 
 export const DEFAULT_AGENT_MAX_TURNS = 30;

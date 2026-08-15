@@ -528,7 +528,7 @@ export function useAgentSession({
             });
           },
         });
-        engine.onModeChange((newMode, previousMode) => {
+        engine.onModeChange((newMode, _previousMode) => {
           setActivePermissionMode(newMode);
           setSystemNotice(modeChangeNotice(newMode));
         });

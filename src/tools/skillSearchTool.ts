@@ -59,7 +59,7 @@ export function createSkillSearchTool(authorizedGroups?: string[]): Tool {
       additionalProperties: false,
     },
 
-    async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+    async call(input: Record<string, unknown>, _context: ToolContext): Promise<ToolResult> {
       const queryStr =
         typeof input["query"] === "string" ? input["query"].trim().toLowerCase() : "";
       const groupStr = typeof input["group"] === "string" ? input["group"].trim() : undefined;

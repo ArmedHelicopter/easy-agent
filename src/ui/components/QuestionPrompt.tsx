@@ -64,9 +64,9 @@ export function QuestionPrompt({
   textInput,
 }: QuestionPromptProps): React.ReactNode {
   const question = questions[questionIndex];
+  const { stdout } = useStdout();
   if (!question) return null;
 
-  const { stdout } = useStdout();
   const columns = stdout?.columns ?? 80;
   // Leave room for the root paddingX (1*2). Border + own paddingX is handled
   // by Ink inside this width, so descriptions wrap a couple cols short of it.

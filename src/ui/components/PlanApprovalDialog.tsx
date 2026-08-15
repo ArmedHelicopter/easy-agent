@@ -36,7 +36,6 @@ const OPTIONS = [
 export function PlanApprovalDialog({
   planContent,
   planFilePath,
-  summary,
   onDecision,
 }: PlanApprovalDialogProps): React.ReactNode {
   const [selectedIndex, setSelectedIndex] = useState(0);

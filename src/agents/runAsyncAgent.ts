@@ -31,7 +31,7 @@ import {
   type AsyncAgentEntry,
 } from "../state/asyncAgentStore.js";
 import { enqueuePendingNotification, formatTaskNotification } from "../state/notificationStore.js";
-import { appendTaskOutput, previewToolResult } from "../utils/taskOutput.js";
+import { appendTaskOutput } from "../utils/taskOutput.js";
 import { hasWorktreeChanges, removeAgentWorktree, type WorktreeInfo } from "../utils/worktree.js";
 import type { Tool, ToolContext } from "../tools/Tool.js";
 import type {

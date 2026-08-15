@@ -27,11 +27,7 @@ import { tokenCountWithEstimation } from "../utils/tokens.js";
 import { fileHistoryTrackEdit } from "../session/fileHistory.js";
 import { setToolStatus } from "../state/toolStatusStore.js";
 import * as path from "node:path";
-import {
-  isAtBlockingLimit,
-  calculateTokenWarningState,
-  type TokenWarningResult,
-} from "../context/autoCompact.js";
+import { calculateTokenWarningState, type TokenWarningResult } from "../context/autoCompact.js";
 import type { ContentBlock, TextBlock, ToolUseBlock, Usage } from "../types/message.js";
 import {
   runPreToolUseHooks,

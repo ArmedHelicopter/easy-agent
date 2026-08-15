@@ -192,7 +192,10 @@ function normalizePreconditions(rawPre: unknown): {
  * preserved untouched in `frontmatter.raw` so future stages can read them
  * without re-parsing the file.
  */
-export function normalizeFrontmatter(raw: Record<string, unknown>, body: string): SkillFrontmatter {
+export function normalizeFrontmatter(
+  raw: Record<string, unknown>,
+  _body: string,
+): SkillFrontmatter {
   const allowedTools = asStringArray(raw["allowed-tools"] ?? raw["allowedTools"]);
   const paths = asStringArray(raw["paths"]);
   const groups = asStringArray(raw["groups"] ?? raw["group"]);
