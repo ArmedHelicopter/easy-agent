@@ -91,7 +91,10 @@ export function createSkillSearchTool(authorizedGroups?: string[]): Tool {
         outputLines.push(`Found ${scored.length} matching skills:`);
         for (const { skill } of scored) {
           const statusTag = skill.preconditionStatus === "unverified" ? " [⚠️ unverified]" : "";
-          outputLines.push(`- ${skill.name}${statusTag}: ${skill.description}`);
+          const provenanceTag = skill.pluginId
+            ? `[Plugin: ${skill.pluginId}] `
+            : `[${skill.source === "project" ? "Built-in" : skill.source}] `;
+          outputLines.push(`- ${provenanceTag}${skill.name}${statusTag}: ${skill.description}`);
           if (skill.preconditions?.accepts) {
             const acc = skill.preconditions.accepts;
             const ligandStr = acc.ligand ? `ligand: [${acc.ligand.join(", ")}]` : "";
@@ -99,6 +102,7 @@ export function createSkillSearchTool(authorizedGroups?: string[]): Tool {
             outputLines.push(`  [Contract: ${[ligandStr, receptorStr].filter(Boolean).join(" | ")}]`);
           }
         }
+
       }
 
       if (showGated) {

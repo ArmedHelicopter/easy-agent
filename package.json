@@ -26,8 +26,10 @@
     "test:predicates": "tsx src/scripts/test-type-predicates.ts",
     "test:scientific-pipeline": "tsx src/scripts/test-scientific-gating-pipeline.ts",
     "test:real-scientific": "tsx src/scripts/test-real-scientific-execution.ts",
+    "test:plugin-gating": "tsx src/scripts/test-plugin-gating-integration.ts",
     "test:sandbox": "tsx src/scripts/test-sandbox.ts",
     "test:agents": "tsx src/scripts/test-agents.ts",
+
 
     "test:stage20": "tsx src/scripts/test-stage20.ts",
     "test:stage21": "tsx src/scripts/test-stage21.ts",

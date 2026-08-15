@@ -10,6 +10,7 @@ import type { SessionScientificState, TypeCheckResult } from "./types/scientific
 export interface AuditRecord {
   timestamp: number;
   toolName: string;
+  pluginId?: string;
   rejectionReasons: string[];
   softWarnings: string[];
   sessionStateSnapshot: {
@@ -24,10 +25,15 @@ export interface AuditRecord {
 class GatingAuditChannel {
   private records: Map<string, AuditRecord> = new Map();
 
-  public recordRejection(result: TypeCheckResult, state: SessionScientificState): void {
+  public recordRejection(
+    result: TypeCheckResult,
+    state: SessionScientificState,
+    pluginId?: string,
+  ): void {
     this.records.set(result.toolName, {
       timestamp: Date.now(),
       toolName: result.toolName,
+      pluginId,
       rejectionReasons: result.rejectionReasons,
       softWarnings: result.softWarnings,
       sessionStateSnapshot: {
@@ -56,7 +62,6 @@ class GatingAuditChannel {
     this.records.clear();
   }
 
-
   public formatAuditSummary(): string {
     if (this.records.size === 0) {
       return "Audit Channel: No tools currently gated out.";
@@ -66,10 +71,12 @@ class GatingAuditChannel {
       `Audit Channel (${this.records.size} tools excluded by type-gating):`,
     ];
     for (const record of this.records.values()) {
-      lines.push(`  - [GATED] ${record.toolName}: ${record.rejectionReasons.join("; ")}`);
+      const provenanceTag = record.pluginId ? `[Plugin: ${record.pluginId}] ` : "";
+      lines.push(`  - [GATED] ${provenanceTag}${record.toolName}: ${record.rejectionReasons.join("; ")}`);
     }
     return lines.join("\n");
   }
 }
+
 
 export const auditChannel = new GatingAuditChannel();

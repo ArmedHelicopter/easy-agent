@@ -1,0 +1,17 @@
+{
+  "name": "bioclaw-core",
+  "version": "1.0.0",
+  "description": "Core biological and molecular docking toolkit with deterministic scientific type-gating",
+  "author": "BioTender & Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": ["./skills"],
+  "agents": ["./agents"],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "molecular_docking",
+    "expertGroups": ["docking", "structure_prep", "pocket_finding", "scientific"],
+    "predicateTypes": ["accepts", "scale", "requires_tag", "requires_state", "excludes"],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}

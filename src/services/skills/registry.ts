@@ -130,9 +130,11 @@ export function getGatedSkills(
       }
     } else {
       gatedCount++;
-      auditChannel.recordRejection(res, sessionState);
+      auditChannel.recordRejection(res, sessionState, skill.pluginId);
     }
   }
+
+
 
   return {
     skills: validSkills,

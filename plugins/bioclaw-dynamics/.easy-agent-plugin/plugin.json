@@ -1,0 +1,16 @@
+{
+  "name": "bioclaw-dynamics",
+  "version": "1.0.0",
+  "description": "Molecular dynamics simulation and trajectory analysis toolkit with forcefield precondition gating",
+  "author": "BioTender & Easy Agent AI4S Working Group",
+  "license": "MIT",
+  "skills": ["./skills"],
+  "scientificPreconditions": {
+    "vocabulary": "./scientific-types.yaml",
+    "domainCategory": "molecular_dynamics",
+    "expertGroups": ["dynamics", "simulation", "trajectory"],
+    "predicateTypes": ["accepts", "scale", "requires_state", "excludes"],
+    "defaultStatus": "verified",
+    "auditChannelEnabled": true
+  }
+}

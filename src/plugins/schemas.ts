@@ -86,9 +86,22 @@ export const PluginManifestSchema = z.looseObject({
 
   // Parsed + carried through, but LSP launch is deferred (see plan §35.0).
   lspServers: z.unknown().optional(),
+
+  // Stage 35.x: Scientific Preconditions & AI4S metadata extension
+  scientificPreconditions: z
+    .looseObject({
+      vocabulary: z.string().optional(),
+      expertGroups: z.array(z.string()).optional(),
+      auditChannelEnabled: z.boolean().optional(),
+      predicateTypes: z.array(z.string()).optional(),
+      domainCategory: z.string().optional(),
+      defaultStatus: z.enum(["verified", "unverified", "none"]).optional(),
+    })
+    .optional(),
 });
 
 export type PluginManifest = z.infer<typeof PluginManifestSchema>;
+
 
 // ─── marketplace.json ─────────────────────────────────────────────────
 
