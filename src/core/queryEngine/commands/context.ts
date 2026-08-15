@@ -60,4 +60,19 @@ export interface CommandContext {
   getSessionPermissionRules(): PermissionRuleSet;
   /** Re-read permission settings from disk so the next tool call sees them. */
   reloadPermissionSettings(): Promise<void>;
+
+  /** Set the permission mode (default | plan | auto). Used by `/mode`. */
+  setPermissionMode(mode: PermissionMode): void;
+  /** Current session model override, or null when none. */
+  getSessionModelOverride(): string | null;
+  /** Set or clear the session model override. */
+  setSessionModelOverride(model: string | null): void;
+  /** Usage from the most recent turn (for compaction anchoring). */
+  getLastCallUsage(): Usage;
+  /** Index of the last turn's usage anchor in `messages`. */
+  getUsageAnchorIndex(): number;
+  /** Replace the live conversation (e.g. `/clear`, `/compact`). */
+  setMessages(messages: MessageParam[]): void;
+  /** Reset the usage anchor + last-call usage (after a manual compaction). */
+  invalidateUsageAnchor(): void;
 }
