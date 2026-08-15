@@ -23,14 +23,17 @@
 
 import * as path from "node:path";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import assert from "node:assert";
-import { streamViaProvider, collectViaProvider } from "../services/api/providers/providerStream.js";
-import type { ModelProfile } from "../services/api/providers/profile.js";
-import type { StreamRequestParams } from "../services/api/streaming.js";
-import { setSessionEffortLevel, setSessionThinkingConfig } from "../utils/thinking.js";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { streamViaProvider, collectViaProvider } from "../../src/services/api/providers/providerStream.js";
+import type { ModelProfile } from "../../src/services/api/providers/profile.js";
+import type { StreamRequestParams } from "../../src/services/api/streaming.js";
+import { setSessionEffortLevel, setSessionThinkingConfig } from "../../src/utils/thinking.js";
 
 const GOLDEN_PATH = path.join(
   import.meta.dirname,
+  "..",
+  "fixtures",
   "__golden__",
   "providerstream-characterization.golden.txt",
 );
@@ -440,14 +443,13 @@ async function main(): Promise<void> {
 
   let golden: string;
   try {
-    golden = await readFile(GOLDEN_PATH, "utf8");
+    golden = (await readFile(GOLDEN_PATH, "utf8")).replace(/\r\n/g, "\n");
   } catch {
     process.stderr.write(
       `\u001b[31m[error]\u001b[0m no golden file at ${GOLDEN_PATH}.\n` +
         `Run once with --update to generate the baseline (from KNOWN-GOOD code).\n`,
     );
-    process.exit(1);
-    return;
+    assert.fail(`no golden file at ${GOLDEN_PATH}. Run once with --update.`);
   }
 
   if (recording === golden) {
@@ -484,9 +486,6 @@ async function main(): Promise<void> {
   assert.strictEqual(recording, golden, "providerStream characterization mismatch");
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `Fatal: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}\n`,
-  );
-  process.exit(1);
+test("providerStream characterization matches golden", async () => {
+  await main();
 });

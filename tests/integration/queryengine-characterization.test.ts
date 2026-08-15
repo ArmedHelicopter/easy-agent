@@ -20,18 +20,21 @@
 import * as os from "node:os";
 import * as path from "node:path";
 import { readFile, writeFile, mkdtemp, mkdir, rm } from "node:fs/promises";
-import assert from "node:assert";
+import { test } from "node:test";
+import assert from "node:assert/strict";
 import type { MessageParam } from "@anthropic-ai/sdk/resources/messages.js";
 import {
   QueryEngine,
   type QueryEngineEvent,
   type QueryEngineOptions,
-} from "../core/queryEngine.js";
-import { initSessionStorage, appendTranscriptEntry, getSessionPaths } from "../session/storage.js";
-import { getTaskMode, setTaskMode } from "../state/taskModeStore.js";
+} from "../../src/core/queryEngine.js";
+import { initSessionStorage, appendTranscriptEntry, getSessionPaths } from "../../src/session/storage.js";
+import { getTaskMode, setTaskMode } from "../../src/state/taskModeStore.js";
 
 const GOLDEN_PATH = path.join(
   import.meta.dirname,
+  "..",
+  "fixtures",
   "__golden__",
   "queryengine-characterization.golden.txt",
 );
@@ -439,14 +442,13 @@ async function main(): Promise<void> {
 
   let golden: string;
   try {
-    golden = await readFile(GOLDEN_PATH, "utf8");
+    golden = (await readFile(GOLDEN_PATH, "utf8")).replace(/\r\n/g, "\n");
   } catch {
     process.stderr.write(
       `\u001b[31m[error]\u001b[0m no golden file found at ${GOLDEN_PATH}.\n` +
         `Run once with --update to generate the baseline (from KNOWN-GOOD code).\n`,
     );
-    process.exit(1);
-    return;
+    assert.fail(`no golden file found at ${GOLDEN_PATH}. Run once with --update.`);
   }
 
   if (recording === golden) {
@@ -485,4 +487,6 @@ async function main(): Promise<void> {
   assert.strictEqual(recording, golden, "QueryEngine characterization mismatch");
 }
 
-void main();
+test("QueryEngine characterization matches golden", async () => {
+  await main();
+});

@@ -6,6 +6,8 @@
  * Covers: create, get, list, update, dependency cascade, delete cascade,
  * reset + high water mark persistence.
  */
+import { test } from "node:test";
+import assert from "node:assert/strict";
 import {
   blockTask,
   createTask,
@@ -17,18 +19,9 @@ import {
   listTasks,
   resetTaskList,
   updateTask,
-} from "../state/taskStore.js";
+} from "../../src/state/taskStore.js";
 
 const TASK_LIST_ID = getTaskListId(`test-${Date.now()}`);
-
-function assert(cond: unknown, label: string): void {
-  if (!cond) {
-    console.error(`  ✗ ${label}`);
-    process.exit(1);
-  } else {
-    console.log(`  ✓ ${label}`);
-  }
-}
 
 async function main(): Promise<void> {
   console.log(`Task list dir: ${getTasksDir(TASK_LIST_ID)}`);
@@ -109,7 +102,6 @@ async function main(): Promise<void> {
   console.log("\nAll task store checks passed.");
 }
 
-main().catch((err) => {
-  console.error("\nFailed:", err);
-  process.exit(1);
+test("task store create/get/list/update/delete/reset", async () => {
+  await main();
 });
