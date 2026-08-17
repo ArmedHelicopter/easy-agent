@@ -1,21 +1,27 @@
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { execFile } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { promisify } from "node:util";
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { resolveWorkspacePath } from "./pathUtils.js";
 import { readMergedBooleanSetting } from "../utils/settings.js";
+import { parseToolInput } from "./validation.js";
 
 const execFileAsync = promisify(execFile);
 
-interface GrepInput {
-  pattern: string;
-  path?: string;
-  include?: string;
-}
+export const GrepInputSchema = z.object({
+  pattern: z.string().min(1, "pattern is required"),
+  path: z.string().optional(),
+  include: z.string().optional(),
+});
+export type GrepInput = z.infer<typeof GrepInputSchema>;
 
 async function hasCommand(command: string): Promise<boolean> {
+  const checker = process.platform === "win32" ? "where" : "which";
   try {
-    await execFileAsync("sh", ["-lc", `command -v ${command}`]);
+    await execFileAsync(checker, [command]);
     return true;
   } catch {
     return false;
@@ -28,6 +34,68 @@ async function isDirectory(filePath: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+function globToRegex(glob: string): RegExp {
+  let normalized = glob.replace(/\\/g, "/");
+  if (normalized.startsWith("./")) normalized = normalized.slice(2);
+  const regexStr = normalized
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*\*/g, ".*")
+    .replace(/(?<!\.)\*/g, "[^/]*")
+    .replace(/\?/g, ".");
+  return new RegExp(`(?:^|/)${regexStr}$`, "i");
+}
+
+async function walkDirForGrep(dir: string, respectGitignore: boolean): Promise<string[]> {
+  const results: string[] = [];
+  try {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.name === ".git" || entry.name === "node_modules") {
+        if (respectGitignore) continue;
+      }
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        results.push(...(await walkDirForGrep(fullPath, respectGitignore)));
+      } else if (entry.isFile()) {
+        results.push(fullPath);
+      }
+    }
+  } catch {
+    // Ignore unreadable
+  }
+  return results;
+}
+
+async function inProcessGrep(
+  targetPath: string,
+  pattern: string,
+  respectGitignore: boolean,
+  include?: string,
+): Promise<string> {
+  const isDir = await isDirectory(targetPath);
+  const files = isDir ? await walkDirForGrep(targetPath, respectGitignore) : [targetPath];
+  const includeRe = include ? globToRegex(include) : undefined;
+  const re = new RegExp(pattern);
+  const matches: string[] = [];
+
+  for (const file of files) {
+    if (includeRe && !includeRe.test(file.replace(/\\/g, "/"))) continue;
+    try {
+      const content = await fs.readFile(file, "utf-8");
+      const lines = content.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        if (re.test(lines[i]!)) {
+          const rel = path.relative(process.cwd(), file).replace(/\\/g, "/");
+          matches.push(`${rel || file}:${i + 1}:${lines[i]}`);
+        }
+      }
+    } catch {
+      // Ignore binary or unreadable files
+    }
+  }
+  return matches.join("\n");
 }
 
 export const grepTool: Tool = {
@@ -43,10 +111,9 @@ export const grepTool: Tool = {
     required: ["pattern"],
   },
   async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as GrepInput;
-    if (!input.pattern) {
-      return { content: "Error: pattern is required", isError: true };
-    }
+    const parsed = parseToolInput(GrepInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
 
     let targetPath: string;
     try {
@@ -83,9 +150,22 @@ export const grepTool: Tool = {
         };
       }
 
-      const grepArgs = ["-RIn", input.pattern, targetPath];
-      const { stdout } = await execFileAsync("grep", grepArgs, { maxBuffer: 1024 * 1024 });
-      const output = stdout.trim();
+      if (await hasCommand("grep")) {
+        const grepArgs = ["-RIn", input.pattern, targetPath];
+        const { stdout } = await execFileAsync("grep", grepArgs, { maxBuffer: 1024 * 1024 });
+        const output = stdout.trim();
+        return {
+          content: output ? output : `No matches found for pattern: ${input.pattern}`,
+        };
+      }
+
+      const inProcessOutput = await inProcessGrep(
+        targetPath,
+        input.pattern,
+        respectGitignore,
+        input.include,
+      );
+      const output = inProcessOutput.trim();
       return {
         content: output ? output : `No matches found for pattern: ${input.pattern}`,
       };

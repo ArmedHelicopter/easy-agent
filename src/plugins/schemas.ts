@@ -45,6 +45,46 @@ const RelInsidePath = z
 /** One or many relative-inside paths. Manifests may declare either shape. */
 const RelInsidePathList = z.union([RelInsidePath, z.array(RelInsidePath)]);
 
+export const PluginSignatureAlgorithmSchema = z.enum([
+  "ed25519",
+  "rsa-sha256",
+  "ecdsa-sha256",
+  "Ed25519",
+  "RSA-SHA256",
+  "ECDSA-SHA256",
+  "rsa",
+  "ecdsa",
+]);
+export type PluginSignatureAlgorithm = z.infer<typeof PluginSignatureAlgorithmSchema>;
+
+export const PluginSignatureSchema = z.looseObject({
+  keyId: z.string().trim().min(1).optional(),
+  signerKeyId: z.string().trim().min(1).optional(),
+  algorithm: PluginSignatureAlgorithmSchema.default("ed25519"),
+  signature: z.string().trim().min(1),
+  publicKey: z.string().trim().optional(),
+  publisher: z.string().trim().optional(),
+  timestamp: z.string().trim().optional(),
+});
+export type PluginSignature = z.infer<typeof PluginSignatureSchema>;
+
+export const TrustedKeyEntrySchema = z.looseObject({
+  keyId: z.string().trim().min(1),
+  algorithm: z.string().trim().default("ed25519"),
+  publicKey: z.string().trim().min(1),
+  publisher: z.string().trim().optional(),
+  addedAt: z.string().trim().optional(),
+  description: z.string().trim().optional(),
+  expiresAt: z.string().trim().optional(),
+});
+export type TrustedKeyEntry = z.infer<typeof TrustedKeyEntrySchema>;
+
+export const TrustedKeyringSchema = z.looseObject({
+  version: z.number().default(1),
+  keys: z.record(z.string(), TrustedKeyEntrySchema).default({}),
+});
+export type TrustedKeyring = z.infer<typeof TrustedKeyringSchema>;
+
 // ─── plugin.json ──────────────────────────────────────────────────────
 
 /**
@@ -98,6 +138,12 @@ export const PluginManifestSchema = z.looseObject({
       defaultStatus: z.enum(["verified", "unverified", "none"]).optional(),
     })
     .optional(),
+
+  // Stage 35.y / M10-B: Cryptographic supply chain & signature verification
+  integrity: z.string().trim().optional(),
+  signature: z.union([PluginSignatureSchema, z.string().trim().min(1)]).optional(),
+  signerKeyId: z.string().trim().optional(),
+  publisher: z.string().trim().optional(),
 });
 
 export type PluginManifest = z.infer<typeof PluginManifestSchema>;
@@ -146,6 +192,12 @@ export const MarketplacePluginEntrySchema = z.looseObject({
   outputStyles: RelInsidePathList.optional(),
   hooks: RelInsidePathList.optional(),
   mcpServers: RelInsidePathList.optional(),
+
+  // Stage 35.y / M10-B: Cryptographic supply chain & signature verification
+  integrity: z.string().trim().optional(),
+  signature: z.union([PluginSignatureSchema, z.string().trim().min(1)]).optional(),
+  signerKeyId: z.string().trim().optional(),
+  publisher: z.string().trim().optional(),
 });
 
 export type MarketplacePluginEntry = z.infer<typeof MarketplacePluginEntrySchema>;
@@ -206,7 +258,7 @@ export interface KnownMarketplacesFile {
   marketplaces: Record<string, KnownMarketplace>;
 }
 
-/** One entry in `installed_plugins.json`, keyed by the `name@marketplace` id. */
+/** One entry in `installed_plugins.json`, indexed by `${pluginId}@${version}`. */
 export interface InstalledPluginRecord {
   /** Stable identifier: `<plugin-name>@<marketplace-name>`. */
   pluginId: string;
@@ -240,6 +292,25 @@ export interface InstalledPluginRecord {
    * after a restart.
    */
   componentPaths?: PluginComponentPaths;
+  /** Cryptographic integrity hash (SHA-256 tree hash). */
+  integrity?: string;
+  /** Cryptographic signature or signature descriptor. */
+  signature?: PluginSignature | string;
+  /** Signer key identifier from catalog/manifest. */
+  signerKeyId?: string;
+  /** Publisher identifier. */
+  publisher?: string;
+  /** Whether the plugin passed cryptographic signature/integrity verification. */
+  verified?: boolean;
+  /** Detailed verification status. */
+  verificationStatus?:
+    | "verified"
+    | "unverified"
+    | "unsigned"
+    | "tampered"
+    | "mismatched"
+    | "untrusted_key"
+    | "skipped";
 }
 
 export interface PluginInstallationScope {
@@ -250,8 +321,10 @@ export interface PluginInstallationScope {
 
 export interface InstalledPluginsFile {
   version: number;
+  /** Keyed by `${pluginId}@${version}` (e.g. `demo@testmp@1.0.0`). */
   plugins: Record<string, InstalledPluginRecord>;
 }
+
 
 // ─── Loaded runtime shapes ────────────────────────────────────────────
 

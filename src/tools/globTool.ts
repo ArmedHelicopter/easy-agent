@@ -1,23 +1,79 @@
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { resolveWorkspacePath } from "./pathUtils.js";
 import { readMergedBooleanSetting } from "../utils/settings.js";
+import { parseToolInput } from "./validation.js";
 
 const execFileAsync = promisify(execFile);
 
-interface GlobInput {
-  pattern: string;
-  path?: string;
-}
+export const GlobInputSchema = z.object({
+  pattern: z.string().min(1, "pattern is required"),
+  path: z.string().optional(),
+});
+export type GlobInput = z.infer<typeof GlobInputSchema>;
 
 async function hasCommand(command: string): Promise<boolean> {
+  const checker = process.platform === "win32" ? "where" : "which";
   try {
-    await execFileAsync("sh", ["-lc", `command -v ${command}`]);
+    await execFileAsync(checker, [command]);
     return true;
   } catch {
     return false;
   }
+}
+
+function globToRegex(glob: string): RegExp {
+  let normalized = glob.replace(/\\/g, "/");
+  if (normalized.startsWith("./")) normalized = normalized.slice(2);
+  const regexStr = normalized
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*\*/g, ".*")
+    .replace(/(?<!\.)\*/g, "[^/]*")
+    .replace(/\?/g, ".");
+  return new RegExp(`(?:^|/)${regexStr}$`, "i");
+}
+
+async function walkDirForGlob(dir: string, respectGitignore: boolean): Promise<string[]> {
+  const results: string[] = [];
+  try {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.name === ".git" || entry.name === "node_modules") {
+        if (respectGitignore) continue;
+      }
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        results.push(...(await walkDirForGlob(fullPath, respectGitignore)));
+      } else if (entry.isFile()) {
+        results.push(fullPath);
+      }
+    }
+  } catch {
+    // Ignore unreadable
+  }
+  return results;
+}
+
+async function inProcessGlob(
+  basePath: string,
+  pattern: string,
+  respectGitignore: boolean,
+): Promise<string[]> {
+  const allFiles = await walkDirForGlob(basePath, respectGitignore);
+  const patternRe = globToRegex(pattern);
+  const matched: string[] = [];
+
+  for (const file of allFiles) {
+    const rel = path.relative(basePath, file).replace(/\\/g, "/");
+    if (patternRe.test(rel) || patternRe.test(file.replace(/\\/g, "/"))) {
+      matched.push(rel || file);
+    }
+  }
+  return matched;
 }
 
 export const globTool: Tool = {
@@ -32,10 +88,9 @@ export const globTool: Tool = {
     required: ["pattern"],
   },
   async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as GlobInput;
-    if (!input.pattern) {
-      return { content: "Error: pattern is required", isError: true };
-    }
+    const parsed = parseToolInput(GlobInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
 
     let basePath: string;
     try {
@@ -69,14 +124,8 @@ export const globTool: Tool = {
         };
       }
 
-      const { stdout } = await execFileAsync(
-        "find",
-        [basePath, "-path", `*${input.pattern.replace(/\*\*/g, "*")}`],
-        {
-          maxBuffer: 1024 * 1024,
-        },
-      );
-      const output = stdout.trim();
+      const inProcessMatches = await inProcessGlob(basePath, input.pattern, respectGitignore);
+      const output = inProcessMatches.join("\n").trim();
       return {
         content: output
           ? `Matched files under ${basePath}:\n${output}`

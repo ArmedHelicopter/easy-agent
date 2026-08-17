@@ -252,7 +252,9 @@ async function main(): Promise<void> {
   assert(sbpl.includes("(version 1)"), "starts with (version 1)");
   assert(sbpl.includes("(deny default)"), "default-deny stance");
   assert(sbpl.includes("(allow process*)"), "process spawn allowed");
-  assert(sbpl.includes("(allow file-read*)"), "reads allowed (tutorial-grade)");
+  assert(sbpl.includes("(allow file-read*"), "scoped reads allowed");
+  assert(sbpl.includes("(deny file-read*"), "sensitive reads denied");
+  assert(!/\(allow file-read\*\)\s*$/m.test(sbpl), "no unrestricted file-read*");
   assert(sbpl.includes("(allow file-write*"), "file-write allow rule emitted");
   assert(sbpl.includes("(deny file-write*"), "file-write deny rule emitted");
   assert(
@@ -330,6 +332,10 @@ function escapeForCheck(p: string): string {
   return p.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
-test("sandbox", async () => {
+test("sandbox", async (t) => {
+  if (process.platform !== "darwin") {
+    t.skip("Sandbox execution and profile generation is macOS-only");
+    return;
+  }
   await main();
 });

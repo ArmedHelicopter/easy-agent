@@ -2,6 +2,7 @@ import * as path from "node:path";
 import type { MessageParam } from "@anthropic-ai/sdk/resources/messages.js";
 import type { Tool } from "../tools/Tool.js";
 import { isReadOnlyCommand } from "../tools/bashTool.js";
+import { isReadOnlyPowerShellCommand } from "../tools/powerShellTool.js";
 import { getPlanFilePath } from "../context/plans.js";
 import { loadSettingSources, isTrustedScopeForSensitiveKeys } from "../config/sources.js";
 import { loadSandboxSettings, shouldUseSandbox, splitCommand } from "../sandbox/index.js";
@@ -16,6 +17,8 @@ import {
   isAutoModeCircuitBroken,
   notifyCircuitBreakOnce,
 } from "./autoModeState.js";
+import { resolveRolePolicy, validateRbacAction } from "./rbac.js";
+import type { RbacRole, RolePolicy } from "./types.js";
 
 export type PermissionBehavior = "allow" | "ask" | "deny";
 export type PermissionMode = "default" | "plan" | "auto";
@@ -29,6 +32,8 @@ export interface PermissionRuleSet {
 
 export interface PermissionSettings extends PermissionRuleSet {
   mode: PermissionMode;
+  role?: RbacRole;
+  customRoles?: Record<string, Partial<RolePolicy> | RolePolicy>;
 }
 
 export interface PermissionRequest {
@@ -50,6 +55,7 @@ export interface PermissionCheckParams {
   input: Record<string, unknown>;
   cwd: string;
   mode?: PermissionMode;
+  role?: RbacRole;
   sessionRules?: PermissionRuleSet;
   settings?: PermissionSettings;
   /**
@@ -447,6 +453,14 @@ function getRiskLabel(tool: Tool, input: Record<string, unknown>): string {
     return "Medium risk: shell command may change files or git state";
   }
 
+  if (tool.name === "PowerShell") {
+    const command = extractBashCommand(input);
+    if (isReadOnlyPowerShellCommand(command)) {
+      return "Low risk: read-only PowerShell command";
+    }
+    return "Medium risk: PowerShell command may change files or system state";
+  }
+
   if (tool.isReadOnly()) {
     return "Low risk: read-only tool";
   }
@@ -507,6 +521,11 @@ async function resolveAutoModeDecision(
     }
     if (isReadOnlyCommand(command)) {
       return { behavior: "allow", reason: "read-only shell command", request };
+    }
+  } else if (params.tool.name === "PowerShell") {
+    const command = extractBashCommand(params.input);
+    if (isReadOnlyPowerShellCommand(command)) {
+      return { behavior: "allow", reason: "read-only PowerShell command", request };
     }
   } else if (params.tool.isReadOnly()) {
     return { behavior: "allow", reason: "read-only tool", request };
@@ -614,6 +633,23 @@ export async function checkPermission(params: PermissionCheckParams): Promise<Pe
     ruleHint: buildPermissionRuleHint(params.tool.name, params.input),
   };
 
+  // ─── First-Order RBAC Policy Evaluation ────────────────────────────
+  const effectiveSettings = params.role ? { ...settings, role: params.role } : settings;
+  const activeRolePolicy = resolveRolePolicy(effectiveSettings);
+  const rbacVerdict = validateRbacAction(
+    activeRolePolicy,
+    params.tool.name,
+    params.input,
+    params.cwd,
+  );
+  if (!rbacVerdict.allowed) {
+    return {
+      behavior: "deny",
+      reason: `[RBAC Policy '${activeRolePolicy.role}'] ${rbacVerdict.reason ?? "Action denied by RBAC policy"}`,
+      request,
+    };
+  }
+
   // WebFetch domain permission runs in all modes, before any read-only
   // fast-path. (Read-only status alone must NOT auto-allow arbitrary domains.)
   if (params.tool.name === "WebFetch") {
@@ -671,6 +707,21 @@ export async function checkPermission(params: PermissionCheckParams): Promise<Pe
       }
       return { behavior: "deny", reason: "plan mode blocks non-read-only Bash commands", request };
     }
+    if (params.tool.name === "PowerShell") {
+      const command = extractBashCommand(params.input);
+      if (isReadOnlyPowerShellCommand(command)) {
+        return {
+          behavior: "allow",
+          reason: "read-only PowerShell command allowed in plan mode",
+          request,
+        };
+      }
+      return {
+        behavior: "deny",
+        reason: "plan mode blocks non-read-only PowerShell commands",
+        request,
+      };
+    }
     // Allow writing to the plan file
     if (params.tool.name === "Write") {
       const filePath = typeof params.input.file_path === "string" ? params.input.file_path : "";
@@ -695,6 +746,11 @@ export async function checkPermission(params: PermissionCheckParams): Promise<Pe
     const command = extractBashCommand(params.input);
     if (isReadOnlyCommand(command)) {
       return { behavior: "allow", reason: "read-only shell command", request };
+    }
+  } else if (params.tool.name === "PowerShell") {
+    const command = extractBashCommand(params.input);
+    if (isReadOnlyPowerShellCommand(command)) {
+      return { behavior: "allow", reason: "read-only PowerShell command", request };
     }
   } else if (params.tool.isReadOnly()) {
     return { behavior: "allow", reason: "read-only tool", request };

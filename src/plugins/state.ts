@@ -191,6 +191,23 @@ export function upsertMarketplace(
 
 // ─── installed_plugins.json ───────────────────────────────────────────
 
+/** Generate the multi-version storage key for installed_plugins.json (`${pluginId}@${version}`). */
+export function formatPluginKey(pluginId: string, version: string): string {
+  return `${pluginId}@${version}`;
+}
+
+export function parsePluginKey(key: string): { pluginId: string; version: string } {
+  const lastAt = key.lastIndexOf("@");
+  if (lastAt > 0 && lastAt < key.length - 1) {
+    const candidateVersion = key.slice(lastAt + 1);
+    const candidateId = key.slice(0, lastAt);
+    if (candidateId.includes("@")) {
+      return { pluginId: candidateId, version: candidateVersion };
+    }
+  }
+  return { pluginId: key, version: "unknown" };
+}
+
 function emptyInstalled(): InstalledPluginsFile {
   return { version: PLUGIN_STATE_VERSION, plugins: {} };
 }
@@ -200,7 +217,14 @@ export async function readInstalledPlugins(): Promise<InstalledPluginsFile> {
   if (!parsed || parsed.version !== PLUGIN_STATE_VERSION || typeof parsed.plugins !== "object") {
     return emptyInstalled();
   }
-  return { version: PLUGIN_STATE_VERSION, plugins: parsed.plugins ?? {} };
+  // Backwards compatibility migration for legacy unversioned keys:
+  const normalizedPlugins: Record<string, InstalledPluginRecord> = {};
+  for (const record of Object.values(parsed.plugins ?? {})) {
+    if (!record || typeof record !== "object") continue;
+    const versionKey = formatPluginKey(record.pluginId, record.version || "unknown");
+    normalizedPlugins[versionKey] = record;
+  }
+  return { version: PLUGIN_STATE_VERSION, plugins: normalizedPlugins };
 }
 
 export async function updateInstalledPlugins(
@@ -222,9 +246,23 @@ export function upsertInstalledPlugin(
   draft: InstalledPluginsFile,
   record: InstalledPluginRecord,
 ): void {
-  draft.plugins[record.pluginId] = record;
+  const key = formatPluginKey(record.pluginId, record.version || "unknown");
+  draft.plugins[key] = record;
 }
 
-export function removeInstalledPlugin(draft: InstalledPluginsFile, pluginId: string): void {
-  delete draft.plugins[pluginId];
+export function removeInstalledPlugin(
+  draft: InstalledPluginsFile,
+  pluginId: string,
+  version?: string,
+): void {
+  if (version) {
+    delete draft.plugins[formatPluginKey(pluginId, version)];
+  } else {
+    for (const [key, record] of Object.entries(draft.plugins)) {
+      if (record.pluginId === pluginId) {
+        delete draft.plugins[key];
+      }
+    }
+  }
 }
+

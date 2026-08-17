@@ -1,9 +1,11 @@
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { createMessage } from "../services/api/streaming.js";
 import { debugLog } from "../utils/log.js";
 import { fetchUrlContent, MAX_MARKDOWN_LENGTH, type FetchedContent } from "./webFetch/fetcher.js";
 import { isPreapprovedUrl } from "./webFetch/preapproved.js";
 import { validateFetchUrl } from "./webFetch/urlValidation.js";
+import { parseToolInput } from "./validation.js";
 
 /**
  * WebFetch — fetch a URL, convert it to markdown, and run the model's prompt
@@ -19,10 +21,11 @@ import { validateFetchUrl } from "./webFetch/urlValidation.js";
  * domain-permission decision is handled specially in checkPermission so that
  * read-only status does NOT auto-allow arbitrary domains.
  */
-interface WebFetchInput {
-  url: string;
-  prompt: string;
-}
+export const WebFetchInputSchema = z.object({
+  url: z.string().min(1, "url is required"),
+  prompt: z.string().min(1, "prompt is required"),
+});
+export type WebFetchInput = z.infer<typeof WebFetchInputSchema>;
 
 const EXTRACT_MAX_TOKENS = 2048;
 
@@ -85,15 +88,11 @@ export const webFetchTool: Tool = {
   },
   maxResultSizeChars: 100_000,
   async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as WebFetchInput;
-    if (!input.url || typeof input.url !== "string") {
-      return { content: "Error: url is required", isError: true };
-    }
-    if (!input.prompt || typeof input.prompt !== "string") {
-      return { content: "Error: prompt is required", isError: true };
-    }
+    const parsed = parseToolInput(WebFetchInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
 
-    const validation = validateFetchUrl(input.url);
+    const validation = await validateFetchUrl(input.url);
     if (!validation.ok) {
       return { content: `Error: ${validation.reason}`, isError: true };
     }

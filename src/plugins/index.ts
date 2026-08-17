@@ -29,6 +29,11 @@ export { resolveInsidePlugin } from "./pathSafety.js";
 export {
   readKnownMarketplaces,
   readInstalledPlugins,
+  updateInstalledPlugins,
+  upsertInstalledPlugin,
+  removeInstalledPlugin,
+  formatPluginKey,
+  parsePluginKey,
   loadPluginStateDiagnostics,
 } from "./state.js";
 export {
@@ -61,6 +66,7 @@ export {
 } from "./install.js";
 export {
   refreshActivePlugins,
+  resolvePluginRecordForScope,
   getActivePlugins,
   getActivePluginErrors,
   getActivePluginHooks,
@@ -70,3 +76,4 @@ export {
 } from "./runtime.js";
 export { diffMcpServers, applyPluginMcpDiff, type McpDiff } from "./mcpApply.js";
 export { GitError } from "./git.js";
+

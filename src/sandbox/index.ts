@@ -8,8 +8,17 @@ export {
   isPlatformSupported,
   isSandboxRuntimeReady,
   getSandboxUnavailableReason,
+  getPlatformSandboxDriver,
   _resetAvailabilityCache,
 } from "./availability.js";
+
+export {
+  MacosSeatbeltDriver,
+  LinuxBwrapDriver,
+  LinuxContainerDriver,
+  WindowsTokenDriver,
+  NoopSandboxDriver,
+} from "./drivers/index.js";
 
 export {
   loadSandboxSettings,
@@ -29,7 +38,7 @@ export { splitCommand } from "./splitCommand.js";
 
 export { buildSandboxProfile, type PermissionRules } from "./buildProfile.js";
 
-export { compileMacosProfile } from "./macosProfile.js";
+export { compileMacosProfile, defaultSensitiveReadPaths } from "./macosProfile.js";
 
 export { wrapWithSandbox, type WrapWithSandboxResult } from "./wrapWithSandbox.js";
 
@@ -40,4 +49,14 @@ export {
   hasSandboxViolationTag,
 } from "./violations.js";
 
-export type { SandboxSettings, SandboxProfile } from "./types.js";
+export { sanitizeSandboxEnv } from "./sanitizeEnv.js";
+
+export type {
+  SandboxSettings,
+  SandboxProfile,
+  SandboxDriver,
+  SandboxSpawnOptions,
+  SandboxExecutionResult,
+  SandboxUnavailableReason,
+} from "./types.js";
+

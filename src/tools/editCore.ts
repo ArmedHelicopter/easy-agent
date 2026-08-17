@@ -24,6 +24,10 @@ export interface SingleEdit {
 /** Thrown when an edit can't be applied; message is surfaced to the model. */
 export class EditError extends Error {}
 
+export function normalizeLineEndings(str: string): string {
+  return str.replace(/\r\n/g, "\n");
+}
+
 export function normalizeQuotes(value: string): string {
   return value.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
 }
@@ -49,8 +53,10 @@ export function applyEditToContent(
   content: string,
   edit: SingleEdit,
 ): { content: string; replacements: number } {
-  const oldString = normalizeQuotes(edit.old_string);
-  const newString = normalizeQuotes(edit.new_string);
+  const isCrlf = content.includes("\r\n");
+  const normalizedContent = normalizeLineEndings(content);
+  const oldString = normalizeLineEndings(normalizeQuotes(edit.old_string));
+  const newString = normalizeLineEndings(normalizeQuotes(edit.new_string));
 
   if (!oldString) {
     throw new EditError("old_string must not be empty");
@@ -59,7 +65,7 @@ export function applyEditToContent(
     throw new EditError("old_string and new_string are identical — nothing to change");
   }
 
-  const occurrences = countOccurrences(content, oldString);
+  const occurrences = countOccurrences(normalizedContent, oldString);
   if (occurrences === 0) {
     throw new EditError(`old_string not found`);
   }
@@ -69,9 +75,13 @@ export function applyEditToContent(
     );
   }
 
-  const updated = edit.replace_all
-    ? content.split(oldString).join(newString)
-    : content.replace(oldString, newString);
+  let updated = edit.replace_all
+    ? normalizedContent.split(oldString).join(newString)
+    : normalizedContent.replace(oldString, newString);
+
+  if (isCrlf) {
+    updated = updated.replace(/\n/g, "\r\n");
+  }
 
   return { content: updated, replacements: edit.replace_all ? occurrences : 1 };
 }

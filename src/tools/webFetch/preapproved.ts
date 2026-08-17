@@ -70,7 +70,8 @@ export const PREAPPROVED_HOSTS = new Set<string>([
   // PHP / Java / .NET
   "laravel.com",
   "symfony.com",
-  "wordpress.org",
+  "wordpress.org/documentation",
+  "developer.wordpress.org",
   "docs.spring.io",
   "hibernate.org",
   "tomcat.apache.org",
@@ -90,7 +91,8 @@ export const PREAPPROVED_HOSTS = new Set<string>([
   // Databases / data
   "keras.io",
   "spark.apache.org",
-  "huggingface.co",
+  "huggingface.co/docs",
+  "huggingface.co/learn",
   "www.kaggle.com",
   "www.mongodb.com",
   "redis.io",

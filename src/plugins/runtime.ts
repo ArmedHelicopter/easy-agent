@@ -37,12 +37,16 @@ import {
 import { isProjectTrusted } from "../config/globalState.js";
 import type { HooksSettings } from "../hooks/types.js";
 import type { ScopedMcpServerConfig } from "../types/mcp.js";
+import { normalizeCanonicalPath } from "../utils/paths.js";
 import { readInstalledPlugins } from "./state.js";
 import { getEnabledPluginState } from "./enable.js";
 import { loadPlugin } from "./loader.js";
 import { applyPluginMcpDiff } from "./mcpApply.js";
 import type { LoadedPlugin } from "./loadedTypes.js";
-import type { PluginError } from "./schemas.js";
+import type { InstalledPluginRecord, PluginError } from "./schemas.js";
+
+
+
 
 export interface RefreshOptions {
   /** Extra dev plugin roots from `--plugin-dir` (lenient, always trusted). */
@@ -110,6 +114,52 @@ export function _resetPluginRuntimeForTesting(): void {
 // ─── discovery ────────────────────────────────────────────────────────
 
 /**
+ * Resolves the matching installed plugin record for a given pluginId and cwd/scope.
+ * Precedence:
+ * 1. Scope-specific match matching cwd
+ * 2. Any project/local scope matching cwd
+ * 3. User scope installation
+ * 4. Fallback: newest record by updatedAt
+ */
+export function resolvePluginRecordForScope(
+  allInstalled: InstalledPluginRecord[],
+  pluginId: string,
+  cwd: string,
+  scope?: string,
+): InstalledPluginRecord | undefined {
+  const matching = allInstalled.filter((r) => r.pluginId === pluginId);
+  if (matching.length === 0) return undefined;
+  if (matching.length === 1) return matching[0];
+
+  const normCwd = normalizeCanonicalPath(cwd);
+
+  // 1. Check local/project scope match for the specific scope
+  if (scope === "local" || scope === "project") {
+    const exactScope = matching.find((r) =>
+      r.installations?.some(
+        (i) => i.scope === scope && i.projectPath && normalizeCanonicalPath(i.projectPath) === normCwd,
+      ),
+    );
+    if (exactScope) return exactScope;
+  }
+
+  // 2. Check any project/local scope matching cwd
+  const projectMatch = matching.find((r) =>
+    r.installations?.some(
+      (i) => (i.scope === "project" || i.scope === "local") && i.projectPath && normalizeCanonicalPath(i.projectPath) === normCwd,
+    ),
+  );
+  if (projectMatch) return projectMatch;
+
+  // 3. Check user scope match
+  const userMatch = matching.find((r) => r.installations?.some((i) => i.scope === "user"));
+  if (userMatch) return userMatch;
+
+  // 4. Fallback: newest updatedAt
+  return [...matching].sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""))[0];
+}
+
+/**
  * Load every enabled + installed plugin plus any `--plugin-dir` dev roots.
  * A single plugin that fails to load contributes its `errors` but never aborts
  * the others (plan §35.2 fail-soft).
@@ -123,14 +173,16 @@ async function discoverPlugins(cwd: string, pluginDirs: string[]): Promise<{
 }> {
   const trusted = await isProjectTrusted(cwd);
   const { enabled, bySource } = await getEnabledPluginState(cwd);
-  const installed = (await readInstalledPlugins()).plugins;
+  const installedFile = await readInstalledPlugins();
+  const allInstalled = Object.values(installedFile.plugins);
 
   const pluginsByName = new Map<string, LoadedPlugin>();
   const trustedById = new Map<string, boolean>();
   const errors: PluginError[] = [];
 
   for (const pluginId of [...enabled].sort()) {
-    const record = installed[pluginId];
+    const scope = bySource.get(pluginId);
+    const record = resolvePluginRecordForScope(allInstalled, pluginId, cwd, scope);
     if (!record) {
       errors.push({
         pluginId,
@@ -167,7 +219,6 @@ async function discoverPlugins(cwd: string, pluginDirs: string[]): Promise<{
       }
       pluginsByName.set(loaded.name, loaded);
       // user-scope enable → always trusted; project/local → gated by folder trust.
-      const scope = bySource.get(pluginId);
       trustedById.set(pluginId, scope === "user" ? true : trusted);
     } catch (error) {
       errors.push({ pluginId, scope: "io", message: (error as Error).message });
@@ -201,15 +252,16 @@ async function discoverPlugins(cwd: string, pluginDirs: string[]): Promise<{
     }
   }
 
-  const installedIds = Object.keys(installed);
+  const distinctInstalledIds = new Set(allInstalled.map((r) => r.pluginId));
   return {
     plugins: [...pluginsByName.values()],
     trustedById,
     errors,
-    enabledCount: [...enabled].filter((id) => installed[id] !== undefined).length,
-    disabledCount: installedIds.filter((id) => !enabled.has(id)).length,
+    enabledCount: [...enabled].filter((id) => distinctInstalledIds.has(id)).length,
+    disabledCount: [...distinctInstalledIds].filter((id) => !enabled.has(id)).length,
   };
 }
+
 
 function devName(dir: string): string {
   const base = dir.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "plugin";

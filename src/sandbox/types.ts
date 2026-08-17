@@ -7,12 +7,11 @@
  *                         and bools, no derivation logic. Loader returns
  *                         this verbatim.
  *
- *   2. SandboxProfile   — what the runtime feeds into sandbox-exec. Built
- *                         by `buildProfile.ts` by mixing SandboxSettings
+ *   2. SandboxProfile   — what the runtime feeds into platform sandbox drivers.
+ *                         Built by `buildProfile.ts` by mixing SandboxSettings
  *                         with the permission rules (Edit/WebFetch) and
  *                         a hardcoded set of always-deny paths. The
- *                         macOS sbpl compiler reads this, NOT the raw
- *                         settings.
+ *                         platform drivers read this, NOT the raw settings.
  *
  * Reference: `claude-code-source-code/src/utils/sandbox/sandbox-adapter.ts`
  *   - SandboxSettings  ≈ SettingsJson["sandbox"]
@@ -58,8 +57,8 @@ export interface SandboxSettings {
 }
 
 /**
- * Concrete profile to feed into sandbox-exec. All paths are absolute.
- * The macOS profile compiler converts this into sbpl.
+ * Concrete profile to feed into sandbox drivers. All paths are absolute.
+ * Platform drivers convert this into SBPL, bwrap arguments, or token policies.
  */
 export interface SandboxProfile {
   filesystem: {
@@ -74,6 +73,57 @@ export interface SandboxProfile {
   };
 }
 
+/**
+ * Result of wrapping a command with a sandbox driver.
+ */
+export interface WrapWithSandboxResult {
+  /** The final executable command-line to execute in child_process.spawn. */
+  wrappedCommand: string;
+  /** Generated isolation configuration string (SBPL, bwrap args, or token config). */
+  profile: string;
+  /** Environment variables required by the sandbox driver (if any). */
+  env?: Record<string, string>;
+}
+
+/**
+ * Options for spawning sandboxed processes.
+ */
+export interface SandboxSpawnOptions {
+  cwd?: string;
+  env?: Record<string, string>;
+  timeout?: number;
+  signal?: AbortSignal;
+}
+
+/**
+ * Result of sandboxed execution.
+ */
+export interface SandboxExecutionResult {
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+  killed?: boolean;
+}
+
+/**
+ * Polymorphic cross-platform sandbox driver contract.
+ */
+export interface SandboxDriver {
+  readonly name: "macos-seatbelt" | "linux-bwrap" | "linux-container" | "windows-token" | "noop" | string;
+  readonly platform: NodeJS.Platform | "darwin" | "linux" | "win32" | string;
+  isAvailable(): boolean;
+  getUnavailableReason(): string | undefined;
+  compileProfile?(profile: SandboxProfile): string;
+  wrapCommand(command: string, profile: SandboxProfile): Promise<WrapWithSandboxResult> | WrapWithSandboxResult;
+  execute?(
+    command: string,
+    profile: SandboxProfile,
+    options?: SandboxSpawnOptions,
+  ): Promise<SandboxExecutionResult>;
+}
+
 /** Reasons why the sandbox cannot run on the current host. */
 export type SandboxUnavailableReason =
-  { kind: "platform"; platform: NodeJS.Platform } | { kind: "missingBinary"; binary: string };
+  | { kind: "platform"; platform: NodeJS.Platform }
+  | { kind: "missingBinary"; binary: string }
+  | { kind: "unsupported"; reason: string };

@@ -51,12 +51,6 @@ export function matchesExcludedPattern(command: string, pattern: string): boolea
 
 export function containsExcludedCommand(command: string, excluded: string[]): boolean {
   if (excluded.length === 0) return false;
-  // Compound commands escape exclusion only if EVERY subcommand
-  // is itself excluded — otherwise a malicious head like
-  // `docker ps && curl evil.com` would skip sandbox even though
-  // curl should be sandboxed. (Source code's logic is per-subcommand
-  // OR — they treat excludedCommands as "any subcommand matches"
-  // because excludedCommands is UX, not security; we follow that.)
   let subcommands: string[];
   try {
     subcommands = splitCommand(command);
@@ -64,12 +58,13 @@ export function containsExcludedCommand(command: string, excluded: string[]): bo
     subcommands = [command.trim()];
   }
   if (subcommands.length === 0) subcommands = [command.trim()];
-  for (const sub of subcommands) {
-    for (const pattern of excluded) {
-      if (matchesExcludedPattern(sub, pattern)) return true;
-    }
-  }
-  return false;
+
+  // A compound command escapes sandboxing ONLY IF EVERY subcommand
+  // matches an excluded pattern. If ANY subcommand does not match,
+  // the entire command remains sandboxed.
+  return subcommands.every((sub) =>
+    excluded.some((pattern) => matchesExcludedPattern(sub, pattern)),
+  );
 }
 
 export function shouldUseSandbox(

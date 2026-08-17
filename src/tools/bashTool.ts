@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
+import { killProcessTree } from "../utils/processTree.js";
 import {
   annotateStderrWithSandboxFailures,
   buildSandboxProfile,
@@ -15,17 +16,21 @@ import {
 } from "../state/bashProgressStore.js";
 import { readMergedEnv } from "../utils/settings.js";
 
-interface BashInput {
-  command: string;
-  timeout?: number;
+import { z } from "zod";
+import { parseToolInput } from "./validation.js";
+
+export const BashInputSchema = z.object({
+  command: z.string().min(1, "command is required"),
+  timeout: z.number().int().positive().optional(),
   /**
    * Per-call escape: if true AND the user's policy allows model escapes
    * (`sandbox.allowUnsandboxedCommands`), this command runs OUTSIDE the
    * sandbox even when sandboxing is enabled. The model is encouraged to
    * leave this off — see the description below.
    */
-  dangerouslyDisableSandbox?: boolean;
-}
+  dangerouslyDisableSandbox: z.boolean().optional(),
+});
+export type BashInput = z.infer<typeof BashInputSchema>;
 
 /**
  * Build the SandboxProfile to feed to wrapWithSandbox(). We re-load
@@ -50,49 +55,14 @@ async function buildProfileForCwd(cwd: string, settings: ResolvedSandboxSettings
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_OUTPUT_CHARS = 30_000;
-const READ_ONLY_COMMANDS = new Set([
-  "ls",
-  "cat",
-  "grep",
-  "rg",
-  "find",
-  "fd",
-  "pwd",
-  "which",
-  "git status",
-  "git log",
-  "git diff",
-  "git show",
-  "head",
-  "tail",
-  "wc",
-  "sed",
-]);
 
 function truncateOutput(value: string): string {
   if (value.length <= MAX_OUTPUT_CHARS) return value;
   return `${value.slice(0, MAX_OUTPUT_CHARS)}\n...[truncated ${value.length - MAX_OUTPUT_CHARS} chars]`;
 }
 
-function splitCommandSegments(command: string): string[] {
-  return command
-    .split(/&&|\|\||\|/)
-    .map((segment) => segment.trim())
-    .filter(Boolean);
-}
-
-export function isReadOnlyCommand(command: string): boolean {
-  const segments = splitCommandSegments(command);
-  if (segments.length === 0) return false;
-  return segments.every((segment) => {
-    const normalized = segment.replace(/\s+/g, " ").trim();
-    if (READ_ONLY_COMMANDS.has(normalized)) return true;
-    const firstTwo = normalized.split(" ").slice(0, 2).join(" ");
-    if (READ_ONLY_COMMANDS.has(firstTwo)) return true;
-    const first = normalized.split(" ")[0];
-    return READ_ONLY_COMMANDS.has(first);
-  });
-}
+import { isReadOnlyCommand } from "./bashParser.js";
+export { isReadOnlyCommand };
 
 export const bashTool: Tool = {
   name: "Bash",
@@ -111,10 +81,9 @@ export const bashTool: Tool = {
     required: ["command"],
   },
   async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as BashInput;
-    if (!input.command) {
-      return { content: "Error: command is required", isError: true };
-    }
+    const parsed = parseToolInput(BashInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
 
     const timeoutMs = typeof input.timeout === "number" ? input.timeout : DEFAULT_TIMEOUT_MS;
 
@@ -181,13 +150,23 @@ export const bashTool: Tool = {
         resolve(result);
       };
 
+      const terminateChildTree = () => {
+        if (child.pid) {
+          killProcessTree(child.pid).catch(() => {});
+        } else {
+          try {
+            child.kill("SIGTERM");
+          } catch {}
+        }
+      };
+
       const timeoutId = setTimeout(() => {
-        child.kill("SIGTERM");
+        terminateChildTree();
         finish({ content: `Command timed out after ${timeoutMs}ms`, isError: true });
       }, timeoutMs);
 
       const onAbort = () => {
-        child.kill("SIGTERM");
+        terminateChildTree();
         clearTimeout(timeoutId);
         finish({ content: "Command aborted", isError: true });
       };

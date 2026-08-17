@@ -18,7 +18,6 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { createHash } from "node:crypto";
 import {
   getPluginCacheDir,
   getPluginCacheRoot,
@@ -38,17 +37,33 @@ import {
   removeInstalledPlugin,
   updateInstalledPlugins,
   upsertInstalledPlugin,
+  formatPluginKey,
   withPluginOperationLock,
 } from "./state.js";
 import { setPluginEnabled } from "./enable.js";
-import type { InstalledPluginRecord, PluginScope } from "./schemas.js";
+import { normalizeCanonicalPath } from "../utils/paths.js";
+import type {
+  InstalledPluginRecord,
+  PluginScope,
+  TrustedKeyEntry,
+  TrustedKeyring,
+} from "./schemas.js";
 import type { LoadedPlugin } from "./loadedTypes.js";
+import {
+  computeTreeHash,
+  verifyPlugin,
+  type VerificationMode,
+  type PluginVerificationResult,
+} from "./verifySignature.js";
+
 
 export interface InstallResult {
   record: InstalledPluginRecord;
   loaded: LoadedPlugin;
   /** True when hooks/MCP were present and require folder trust to run. */
   requiresTrust: boolean;
+  /** Cryptographic verification result details. */
+  verification?: PluginVerificationResult;
 }
 
 export interface InstallOptions {
@@ -60,6 +75,18 @@ export interface InstallOptions {
   allowExecutableComponents?: boolean;
   /** Content fingerprint shown in the UI preflight, preventing TOCTOU swaps. */
   expectedFingerprint?: string;
+  /** Cryptographic verification mode ("strict" | "permissive" | "disabled"). */
+  verificationMode?: VerificationMode;
+  /** Convenience flag for strict verification mode. */
+  strictVerification?: boolean;
+  /** Bypass signature and integrity verification. */
+  skipSignatureVerification?: boolean;
+  /** Path to custom trusted keys JSON keyring. */
+  trustedKeysPath?: string;
+  /** In-memory trusted keyring. */
+  trustedKeyring?: TrustedKeyring;
+  /** In-memory map of keyId to public key or key entry. */
+  trustedKeys?: Record<string, TrustedKeyEntry | string>;
 }
 
 export interface PluginInstallPreview {
@@ -78,6 +105,7 @@ export interface PluginInstallPreview {
   hasExecutableComponents: boolean;
   warnings: string[];
   errors: string[];
+  verification?: PluginVerificationResult;
 }
 
 async function makeTempDir(label: string): Promise<string> {
@@ -87,31 +115,8 @@ async function makeTempDir(label: string): Promise<string> {
 }
 
 /** Stable content hash excluding Git's transport metadata. */
-async function fingerprintTree(root: string): Promise<string> {
-  const hash = createHash("sha256");
-  const walk = async (dir: string, relativeDir = ""): Promise<void> => {
-    const entries = await fs.readdir(dir, { withFileTypes: true });
-    entries.sort((a, b) => a.name.localeCompare(b.name));
-    for (const entry of entries) {
-      if (entry.name === ".git") continue;
-      const absolute = path.join(dir, entry.name);
-      const relative = path.join(relativeDir, entry.name).split(path.sep).join("/");
-      if (entry.isDirectory()) {
-        hash.update(`dir\0${relative}\0`);
-        await walk(absolute, relative);
-      } else if (entry.isSymbolicLink()) {
-        hash.update(`link\0${relative}\0${await fs.readlink(absolute)}\0`);
-      } else if (entry.isFile()) {
-        hash.update(`file\0${relative}\0`);
-        hash.update(await fs.readFile(absolute));
-        hash.update("\0");
-      } else {
-        hash.update(`other\0${relative}\0`);
-      }
-    }
-  };
-  await walk(root);
-  return hash.digest("hex");
+export async function fingerprintTree(root: string): Promise<string> {
+  return computeTreeHash(root);
 }
 
 /** Copy a directory tree; the temp form is same-filesystem so rename is atomic. */
@@ -168,11 +173,17 @@ function hasFatalManifestError(loaded: LoadedPlugin): boolean {
  * or enable state. The manager uses this to show the exact component/risk list
  * before asking for confirmation.
  */
-export async function inspectPlugin(pluginRef: string): Promise<PluginInstallPreview> {
-  return withPluginOperationLock(() => inspectPluginUnlocked(pluginRef));
+export async function inspectPlugin(
+  pluginRef: string,
+  options: InstallOptions = {},
+): Promise<PluginInstallPreview> {
+  return withPluginOperationLock(() => inspectPluginUnlocked(pluginRef, options));
 }
 
-async function inspectPluginUnlocked(pluginRef: string): Promise<PluginInstallPreview> {
+async function inspectPluginUnlocked(
+  pluginRef: string,
+  options: InstallOptions = {},
+): Promise<PluginInstallPreview> {
   const resolved = await resolvePlugin(pluginRef);
   const pluginId = `${resolved.entry.name}@${resolved.marketplace.name}`;
   const strict = resolved.entry.strict !== false;
@@ -191,10 +202,38 @@ async function inspectPluginUnlocked(pluginRef: string): Promise<PluginInstallPr
       (resolved.marketplace.source.kind === "git"
         ? await gitHeadCommit(resolved.marketplace.installLocation)
         : undefined);
+
+    const verificationMode: VerificationMode =
+      options.verificationMode ??
+      (options.strictVerification
+        ? "strict"
+        : options.skipSignatureVerification
+          ? "disabled"
+          : "permissive");
+
+    const verification = await verifyPlugin({
+      pluginDir: tempDir,
+      pluginId,
+      entry: resolved.entry,
+      manifest: loaded.manifest,
+      mode: verificationMode,
+      trustedKeysPath: options.trustedKeysPath,
+      trustedKeyring: options.trustedKeyring,
+      trustedKeys: options.trustedKeys,
+      expectedFingerprint: options.expectedFingerprint,
+      throwOnError: false,
+    });
+
+    const allWarnings = [...loaded.warnings, ...verification.warnings];
+    const allErrors = loaded.errors.map((issue) => `[${issue.scope}] ${issue.message}`);
+    if (verification.error) {
+      allErrors.push(`[security] ${verification.error}`);
+    }
+
     return {
       pluginId,
       version: resolveVersion(loaded, resolved.entry.version, commit),
-      fingerprint: await fingerprintTree(tempDir),
+      fingerprint: verification.computedHashHex,
       ...(loaded.manifest.description
         ? { description: loaded.manifest.description }
         : resolved.entry.description
@@ -211,8 +250,9 @@ async function inspectPluginUnlocked(pluginRef: string): Promise<PluginInstallPr
         mcpServers: loaded.mcpServers.map((item) => item.namespacedName),
       },
       hasExecutableComponents: loaded.hasExecutableComponents,
-      warnings: loaded.warnings,
-      errors: loaded.errors.map((issue) => `[${issue.scope}] ${issue.message}`),
+      warnings: allWarnings,
+      errors: allErrors,
+      verification,
     };
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
@@ -282,15 +322,27 @@ async function installPluginUnlocked(
           "Open /plugin and review the install, or use a pre-approved interactive flow.",
       );
     }
-    if (
-      options.expectedFingerprint &&
-      (await fingerprintTree(tempDir)) !== options.expectedFingerprint
-    ) {
-      throw new Error(
-        `plugin contents changed after confirmation: ${pluginId}. ` +
-          "Review the updated component list and confirm again.",
-      );
-    }
+
+    const verificationMode: VerificationMode =
+      options.verificationMode ??
+      (options.strictVerification
+        ? "strict"
+        : options.skipSignatureVerification
+          ? "disabled"
+          : "permissive");
+
+    const verification = await verifyPlugin({
+      pluginDir: tempDir,
+      pluginId,
+      entry: resolved.entry,
+      manifest: loaded.manifest,
+      mode: verificationMode,
+      trustedKeysPath: options.trustedKeysPath,
+      trustedKeyring: options.trustedKeyring,
+      trustedKeys: options.trustedKeys,
+      expectedFingerprint: options.expectedFingerprint,
+      throwOnError: true,
+    });
 
     const version = resolveVersion(loaded, resolved.entry.version, commit);
     installPath = getPluginCacheDir(resolved.marketplace.name, resolved.entry.name, version);
@@ -309,7 +361,9 @@ async function installPluginUnlocked(
     }
 
     await fs.mkdir(path.dirname(installPath), { recursive: true });
-    const prior = (await readInstalledPlugins()).plugins[pluginId];
+    const installedFile = await readInstalledPlugins();
+    const versionKey = formatPluginKey(pluginId, version);
+    const priorSameVersion = installedFile.plugins[versionKey];
     const targetExists = await fs.stat(installPath).then(() => true).catch(() => false);
     if (targetExists) await fs.rename(installPath, rollback);
 
@@ -330,7 +384,7 @@ async function installPluginUnlocked(
 
       const now = new Date().toISOString();
       const installations = upsertInstallationScope(
-        prior?.installations ?? legacyInstallations(prior),
+        priorSameVersion?.installations ?? legacyInstallations(priorSameVersion),
         scope,
         cwd,
         now,
@@ -342,30 +396,53 @@ async function installPluginUnlocked(
         version,
         ...(commit ? { commit } : {}),
         installPath,
-        installedAt: prior?.installedAt ?? now,
+        installedAt: priorSameVersion?.installedAt ?? now,
         updatedAt: now,
         installations,
         ...(strict ? {} : { strict: false }),
         ...(Object.keys(componentPaths).length > 0 ? { componentPaths } : {}),
+        integrity: verification.computedIntegrity,
+        ...(resolved.entry.signature ?? loaded.manifest.signature
+          ? { signature: resolved.entry.signature ?? loaded.manifest.signature }
+          : {}),
+        ...(verification.signerKeyId ? { signerKeyId: verification.signerKeyId } : {}),
+        ...(verification.publisher ? { publisher: verification.publisher } : {}),
+        verified: verification.status === "verified",
+        verificationStatus: verification.status,
       };
-      await updateInstalledPlugins((draft) => upsertInstalledPlugin(draft, record));
+
+      await updateInstalledPlugins((draft) => {
+        // If installing in project/local scope, detach that scope from other versions of the same pluginId
+        if (scope !== "user") {
+          const projPath = scopeProjectPath(scope, cwd);
+          for (const rec of Object.values(draft.plugins)) {
+            if (rec.pluginId === pluginId && rec.version !== version && rec.installations) {
+              rec.installations = rec.installations.filter(
+                (inst) => !(inst.scope === scope && inst.projectPath === projPath),
+              );
+            }
+          }
+        }
+        upsertInstalledPlugin(draft, record);
+      });
       recordCommitted = true;
       await setPluginEnabled(cwd, pluginId, true, scope);
 
-      // The old cache remains last-known-good through the state/enable commit.
-      // A different-version prior path is retired only after the new record is
-      // live; the same-version backup is likewise removed now.
+      // The old same-version cache rollback backup is removed now.
+      // We do NOT delete prior different versions on disk!
       await safeRemovePluginCacheDir(rollback);
-      if (prior && prior.installPath !== installPath) {
-        await safeRemovePluginCacheDir(prior.installPath);
-      }
 
-      return { record, loaded: finalLoaded, requiresTrust: finalLoaded.hasExecutableComponents };
+      return {
+        record,
+        loaded: finalLoaded,
+        requiresTrust: finalLoaded.hasExecutableComponents,
+        verification,
+      };
     } catch (error) {
       if (recordCommitted) {
         await updateInstalledPlugins((draft) => {
-          if (prior) upsertInstalledPlugin(draft, prior);
-          else removeInstalledPlugin(draft, pluginId);
+          if (priorSameVersion) upsertInstalledPlugin(draft, priorSameVersion);
+          else removeInstalledPlugin(draft, pluginId, version);
         }).catch(() => {});
       }
       if (swapped) await safeRemovePluginCacheDir(installPath);
@@ -387,8 +464,9 @@ export async function updatePlugin(
   cwd: string = process.cwd(),
   options: InstallOptions = {},
 ): Promise<InstallResult> {
-  const installed = (await readInstalledPlugins()).plugins[pluginId];
-  if (!installed) throw new Error(`plugin not installed: ${pluginId}`);
+  const installedFile = await readInstalledPlugins();
+  const hasAny = Object.values(installedFile.plugins).some((p) => p.pluginId === pluginId);
+  if (!hasAny) throw new Error(`plugin not installed: ${pluginId}`);
   return installPlugin(pluginId, scope, cwd, options);
 }
 
@@ -414,11 +492,24 @@ async function uninstallPluginUnlocked(
   pluginId: string,
   opts: UninstallOptions,
 ): Promise<void> {
-  const installed = (await readInstalledPlugins()).plugins[pluginId];
-  if (!installed) throw new Error(`plugin not installed: ${pluginId}`);
-
+  const installedFile = await readInstalledPlugins();
   const cwd = opts.cwd ?? process.cwd();
   const scope = opts.scope ?? "user";
+  const projPath = scopeProjectPath(scope, cwd);
+
+  // Find the record owning this scope
+  const targetEntry =
+    Object.entries(installedFile.plugins).find(([_, rec]) => {
+      if (rec.pluginId !== pluginId) return false;
+      const insts = rec.installations ?? legacyInstallations(rec);
+      return insts.some((i) =>
+        scope === "user" ? i.scope === "user" : i.scope === scope && i.projectPath === projPath,
+      );
+    }) ?? Object.entries(installedFile.plugins).find(([_, rec]) => rec.pluginId === pluginId);
+
+  if (!targetEntry) throw new Error(`plugin not installed: ${pluginId}`);
+  const [targetKey, installed] = targetEntry;
+
   const installations = installed.installations ?? legacyInstallations(installed);
   const remaining = removeInstallationScope(installations, scope, cwd);
 
@@ -435,27 +526,40 @@ async function uninstallPluginUnlocked(
     }
   }
 
-  // Make the durable state stop referencing the cache before deleting it. A
-  // crash between these operations leaves only an orphan directory, never a
-  // record that points at missing executable code.
+  // Make the durable state stop referencing the cache before deleting it.
   await setPluginEnabled(cwd, pluginId, null, scope);
   if (remaining.length > 0) {
     await updateInstalledPlugins((draft) =>
-      upsertInstalledPlugin(draft, { ...installed, installations: remaining, updatedAt: new Date().toISOString() }),
+      upsertInstalledPlugin(draft, {
+        ...installed,
+        installations: remaining,
+        updatedAt: new Date().toISOString(),
+      }),
     );
     return;
   }
 
-  await updateInstalledPlugins((draft) => removeInstalledPlugin(draft, pluginId));
-  await safeRemovePluginCacheDir(installed.installPath);
+  await updateInstalledPlugins((draft) => {
+    delete draft.plugins[targetKey];
+  });
 
-  if (!opts.keepData) {
+  const currentAfter = await readInstalledPlugins();
+  const isPathReferenced = Object.values(currentAfter.plugins).some(
+    (p) => path.resolve(p.installPath) === path.resolve(installed.installPath),
+  );
+
+  if (!isPathReferenced) {
+    await safeRemovePluginCacheDir(installed.installPath);
+  }
+
+  const hasOtherVersion = Object.values(currentAfter.plugins).some((p) => p.pluginId === pluginId);
+  if (!opts.keepData && !hasOtherVersion) {
     await safeRemovePluginDataDir(getPluginDataDir(pluginId));
   }
 }
 
 function scopeProjectPath(scope: PluginScope, cwd: string): string | undefined {
-  return scope === "user" ? undefined : path.resolve(cwd);
+  return scope === "user" ? undefined : normalizeCanonicalPath(cwd);
 }
 
 function installationKey(scope: PluginScope, cwd: string): string {
@@ -475,11 +579,12 @@ function legacyInstallations(
   return [{
     scope,
     ...(scope !== "user" && legacy.projectPath
-      ? { projectPath: path.resolve(legacy.projectPath) }
+      ? { projectPath: normalizeCanonicalPath(legacy.projectPath) }
       : {}),
     installedAt: record.installedAt,
   }];
 }
+
 
 function upsertInstallationScope(
   current: NonNullable<InstalledPluginRecord["installations"]>,

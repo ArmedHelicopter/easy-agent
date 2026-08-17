@@ -120,7 +120,17 @@ function getCriticalDenyPaths(cwd: string): string[] {
 // last-match-wins). The remaining paths (`/etc`, `/usr`, plus their
 // `/private/...` realpath siblings) are SIP-protected anyway, so the
 // explicit deny here is mostly defense-in-depth + documentation.
-const SYSTEM_DENY_PATHS_RAW = ["/etc", "/usr", "/private/etc"];
+const SYSTEM_DENY_PATHS_RAW = [
+  "/etc",
+  "/usr",
+  "/private/etc",
+  ...(process.platform === "win32"
+    ? [
+        process.env.SystemRoot || "C:\\Windows",
+        process.env.ProgramFiles || "C:\\Program Files",
+      ]
+    : []),
+];
 
 export function buildSandboxProfile(params: {
   cwd: string;

@@ -1,3 +1,4 @@
+import * as os from "node:os";
 import * as path from "node:path";
 import { getEasyAgentHome } from "../utils/paths.js";
 
@@ -27,7 +28,18 @@ export function describeAllowedRoots(cwd: string): string {
 }
 
 export function expandHome(filePath: string): string {
-  return filePath.startsWith("~") ? filePath.replace("~", process.env.HOME || "") : filePath;
+  if (!filePath) return "";
+  const home = os.homedir() || process.env.HOME || process.env.USERPROFILE || "";
+  if (filePath === "~") {
+    return home;
+  }
+  if (filePath.startsWith("~/") || filePath.startsWith("~\\")) {
+    return path.join(home, filePath.slice(2));
+  }
+  if (filePath.startsWith("~")) {
+    return path.join(home, filePath.slice(1));
+  }
+  return filePath;
 }
 
 export function resolveSafePath(filePath: string, cwd: string): string {

@@ -7,7 +7,7 @@
  *   (version 1)
  *   (deny default)                       ; deny everything by default
  *   (allow process-fork process-exec)    ; the bash subprocess needs to spawn
- *   (allow file-read*)                   ; we don't restrict reads in this version
+ *   (allow file-read* (subpath ...))     ; workspace + system prefixes only
  *   (allow file-write*  (subpath ...))   ; cwd, tmp, +allowWrite
  *   (deny  file-write*  (subpath ...))   ; system paths, settings, skills
  *   (allow network-outbound (remote ip)) ; allowed networking
@@ -33,7 +33,37 @@
  *     escaped with double-quote string literals.
  */
 
+import * as os from "node:os";
+import * as path from "node:path";
 import type { SandboxProfile } from "./types.js";
+
+/** System prefixes a sandboxed process must still be able to read (binaries, libs). */
+const SYSTEM_READ_PREFIXES = [
+  "/usr",
+  "/bin",
+  "/sbin",
+  "/opt",
+  "/Library",
+  "/System",
+  "/private/var",
+  "/private/etc",
+  "/etc",
+  "/dev",
+  "/tmp",
+  "/var",
+];
+
+export function defaultSensitiveReadPaths(home = os.homedir()): string[] {
+  return [
+    path.join(home, ".ssh"),
+    path.join(home, ".aws"),
+    path.join(home, ".gnupg"),
+    path.join(home, ".netrc"),
+    path.join(home, ".config", "gcloud"),
+    path.join(home, "Library", "Keychains"),
+    path.join(home, ".easy-agent", "settings.json"),
+  ];
+}
 
 function escapeSbplString(value: string): string {
   // SBPL string literals support backslash escapes for `\` and `"`.
@@ -106,7 +136,7 @@ export function compileMacosProfile(profile: SandboxProfile): string {
     // ioctl on terminals: ttys/pipes need it for size queries, raw mode,
     // isatty() — harmless and unrelated to filesystem write-escape.
     "(allow file-ioctl)",
-    "(allow file-read*)",
+    compileReadRules(profile),
     writableSubpaths ? `(allow file-write* ${writableSubpaths})` : "",
     denyWriteSubpaths ? `(deny file-write* ${denyWriteSubpaths})` : "",
     deviceWrite,
@@ -116,4 +146,16 @@ export function compileMacosProfile(profile: SandboxProfile): string {
   ].filter(Boolean);
 
   return lines.join("\n");
+}
+
+function compileReadRules(profile: SandboxProfile): string {
+  const allowPaths = [
+    ...SYSTEM_READ_PREFIXES,
+    ...profile.filesystem.allowRead,
+    ...profile.filesystem.allowWrite,
+  ];
+  const allowClause = allowPaths.map(subpath).join(" ");
+  const denyPaths = [...defaultSensitiveReadPaths(), ...profile.filesystem.denyRead];
+  const denyClause = denyPaths.map(subpath).join(" ");
+  return [`(allow file-read* ${allowClause})`, `(deny file-read* ${denyClause})`].join("\n");
 }

@@ -149,7 +149,9 @@ export function substitutePluginVars(
   input: string,
   vars: { root: string; data: string },
 ): string {
+  const rootPosix = vars.root.replace(/\\/g, "/");
+  const dataPosix = vars.data.replace(/\\/g, "/");
   return input
-    .replaceAll(`\${${PLUGIN_ROOT_VAR}}`, vars.root)
-    .replaceAll(`\${${PLUGIN_DATA_VAR}}`, vars.data);
+    .replaceAll(`\${${PLUGIN_ROOT_VAR}}`, rootPosix)
+    .replaceAll(`\${${PLUGIN_DATA_VAR}}`, dataPosix);
 }

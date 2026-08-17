@@ -171,22 +171,31 @@ async function runOneToolBlock(
       model: options.model,
     });
 
-    // PreToolUse hook can override the rule-based decision (source's
-    // `permissionBehavior` from `processHookJSONOutput`). `deny` we
-    // handle above as `blockingError`; `allow` short-circuits the
-    // permission flow; `ask` upgrades a would-be `allow` into a prompt.
-    if (preOutcome.permissionBehavior === "allow") {
+    // PreToolUse hook resolution with strict fail-closed precedence (DEF-22):
+    // 1. Hook denial always denies.
+    // 2. Existing hard denial (RBAC / deny rules / plan mode) can NEVER be overridden by hook allow.
+    // 3. Hook allow only upgrades 'ask' to 'allow' if not hard-denied.
+    // 4. Hook ask downgrades 'allow' to 'ask'.
+    if (preOutcome.permissionBehavior === "deny") {
       permission = {
         ...permission,
-        behavior: "allow",
-        reason: preOutcome.permissionDecisionReason || "Allowed by PreToolUse hook",
+        behavior: "deny",
+        reason: preOutcome.permissionDecisionReason || "Denied by PreToolUse hook",
       };
-    } else if (preOutcome.permissionBehavior === "ask" && permission.behavior !== "deny") {
-      permission = {
-        ...permission,
-        behavior: "ask",
-        reason: preOutcome.permissionDecisionReason || "PreToolUse hook requested approval",
-      };
+    } else if (permission.behavior !== "deny") {
+      if (preOutcome.permissionBehavior === "allow") {
+        permission = {
+          ...permission,
+          behavior: "allow",
+          reason: preOutcome.permissionDecisionReason || "Allowed by PreToolUse hook",
+        };
+      } else if (preOutcome.permissionBehavior === "ask") {
+        permission = {
+          ...permission,
+          behavior: "ask",
+          reason: preOutcome.permissionDecisionReason || "PreToolUse hook requested approval",
+        };
+      }
     }
 
     if (permission.behavior === "deny") {
