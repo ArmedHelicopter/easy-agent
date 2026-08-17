@@ -273,8 +273,12 @@ Before each reasoning turn, candidate tools are filtered by a deterministic solv
 ### Reproducing Scientific Benchmarks
 
 ```bash
-# 1. Decisive 25-tool x 15-task docking gating benchmark (89.2% space reduction, 100% trap elimination)
-npm run test:gating
+# 1. Decisive 25-tool x 15-task docking gating benchmark
+#    NOTE: 89.2% is from a standalone simulator (tests/integration/docking-gating.test.ts),
+#    not the production skill registry. Production routing is covered by:
+#      npm run test:skill-routing
+#      npm run test:skill-budget
+npm run test:docking-gating
 
 # 2. Real physical file ingestion test (parses 1M17 crystal PDB, AF2 model, SDF, PDBQT)
 npm run test:real-scientific
