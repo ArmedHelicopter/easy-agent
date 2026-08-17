@@ -24,6 +24,7 @@
 import React from "react";
 import { Box, Text } from "ink";
 import type { AsyncAgentEntry } from "../../state/asyncAgentStore.js";
+import { useStdoutDimensions } from "../hooks/useStdoutDimensions.js";
 
 interface TeammatePickerProps {
   agents: AsyncAgentEntry[];
@@ -59,6 +60,8 @@ function summarise(agent: AsyncAgentEntry, now: number): string {
 }
 
 export function TeammatePicker({ agents, selectedAgentId }: TeammatePickerProps): React.ReactNode {
+  const { columns } = useStdoutDimensions();
+  const width = Math.max(20, columns);
   // Picker only includes still-running agents — completed / failed /
   // killed transcripts are still readable via `Read <output_file>` for
   // power users, but cluttering the picker with stale entries is bad UX.
@@ -70,7 +73,7 @@ export function TeammatePicker({ agents, selectedAgentId }: TeammatePickerProps)
   return (
     <Box flexDirection="column" marginTop={1}>
       <Text dimColor>
-        {"─── Select teammate (↑↓ navigate · Enter view · Esc cancel · k kill) ".padEnd(80, "─")}
+        {"─── Select teammate (↑↓ navigate · Enter view · Esc cancel · k kill) ".padEnd(width, "─")}
       </Text>
       {running.map((agent) => {
         const isSelected = agent.agentId === selectedAgentId;

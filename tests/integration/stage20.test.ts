@@ -32,6 +32,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { promisify } from "node:util";
 
+import { isolateHome, rmRetry } from "../helpers/testUtils.js";
+
 import {
   clearAllAsyncAgents,
   completeAsyncAgent,
@@ -91,7 +93,7 @@ async function withTempDir(fn: (dir: string) => Promise<void>, prefix = "stage20
   try {
     await fn(tmp);
   } finally {
-    await fs.rm(tmp, { recursive: true, force: true });
+    await rmRetry(tmp);
   }
 }
 
@@ -287,8 +289,7 @@ async function main(): Promise<void> {
 
   await withTempDir(async (tmpHome) => {
     // Override HOME so getProjectsRoot writes inside tmpHome.
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = isolateHome(tmpHome);
     try {
       const sessionId = "test-session/with/slashes";
       const agentId = "abc-123";
@@ -335,8 +336,7 @@ async function main(): Promise<void> {
       const last = JSON.parse(lines[2]!);
       assert(last.type === "completed" && last.finalText === "done", "completion event preserved");
     } finally {
-      if (prevHome === undefined) delete process.env.HOME;
-      else process.env.HOME = prevHome;
+      restoreHome();
     }
   });
 
@@ -363,7 +363,7 @@ async function main(): Promise<void> {
         "isInsideGitRepo false outside any repo",
       );
     } finally {
-      await fs.rm(tmpOutside, { recursive: true, force: true });
+      await rmRetry(tmpOutside);
     }
 
     // Path / branch naming convention
@@ -482,8 +482,7 @@ async function main(): Promise<void> {
     // We also need HOME pointed somewhere writable so the .output file
     // lands in a clean tmp dir rather than the real ~/.easy-agent/.
     const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "stage20-home-"));
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = isolateHome(tmpHome);
 
     try {
       // The key invariant: when the AgentTool is called with
@@ -548,9 +547,8 @@ async function main(): Promise<void> {
         }
       }
     } finally {
-      if (prevHome === undefined) delete process.env.HOME;
-      else process.env.HOME = prevHome;
-      await fs.rm(tmpHome, { recursive: true, force: true });
+      restoreHome();
+      await rmRetry(tmpHome);
     }
   });
 
@@ -558,8 +556,7 @@ async function main(): Promise<void> {
   console.log("\n[7] agentTool async path — registers entry, returns immediately");
 
   await withTempDir(async (tmpHome) => {
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = isolateHome(tmpHome);
     clearAllAsyncAgents();
     clearPendingNotifications();
 
@@ -608,8 +605,7 @@ async function main(): Promise<void> {
       clearAllAsyncAgents();
       clearPendingNotifications();
     } finally {
-      if (prevHome === undefined) delete process.env.HOME;
-      else process.env.HOME = prevHome;
+      restoreHome();
     }
   });
 
@@ -885,8 +881,7 @@ Bad iso value should be silently dropped.`,
     };
 
     const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "stage20-perm-"));
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = isolateHome(tmpHome);
     try {
       const ctx: ToolContext = {
         cwd: process.cwd(),
@@ -924,12 +919,8 @@ Bad iso value should be silently dropped.`,
         );
       }
     } finally {
-      if (prevHome === undefined) {
-        delete process.env.HOME;
-      } else {
-        process.env.HOME = prevHome;
-      }
-      await fs.rm(tmpHome, { recursive: true, force: true });
+      restoreHome();
+      await rmRetry(tmpHome);
       clearAllAsyncAgents();
     }
 

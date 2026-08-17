@@ -1,6 +1,7 @@
 import React from "react";
 import { Box, Text } from "ink";
 import { theme, glyph } from "../theme.js";
+import { getGraphemeSegments } from "../utils/unicodeGrapheme.js";
 
 interface InputPromptProps {
   isLoading: boolean;
@@ -33,8 +34,8 @@ function buildColors(text: string, isFirstLine: boolean): (string | undefined)[]
 
 /**
  * A single visual line: trigger-highlighted, with an optional inverse-video
- * cursor block. Groups consecutive same-color chars into spans (and forces a
- * break at the cursor) to minimize Text nodes.
+ * cursor block. Uses grapheme segmentation to render atomic Unicode characters
+ * (emojis, surrogate pairs) safely without breaking surrogates or misalignment.
  */
 function HighlightedLine({
   text,
@@ -46,29 +47,29 @@ function HighlightedLine({
   cursorCol: number | null;
 }): React.ReactNode {
   const colors = buildColors(text, isFirstLine);
+  const segments = getGraphemeSegments(text);
   const spans: React.ReactNode[] = [];
-  let i = 0;
   let key = 0;
-  while (i < text.length) {
-    if (cursorCol !== null && i === cursorCol) {
+
+  for (let sIdx = 0; sIdx < segments.length; sIdx++) {
+    const seg = segments[sIdx]!;
+    const i = seg.index;
+    const isCursorHere = cursorCol !== null && cursorCol >= i && cursorCol < i + seg.length;
+    if (isCursorHere) {
       spans.push(
         <Text key={key++} inverse color={colors[i]}>
-          {text[i] || " "}
+          {seg.segment || " "}
         </Text>,
       );
-      i++;
-      continue;
+    } else {
+      spans.push(
+        <Text key={key++} color={colors[i]}>
+          {seg.segment}
+        </Text>,
+      );
     }
-    let j = i;
-    while (j < text.length && colors[j] === colors[i] && !(cursorCol !== null && j === cursorCol))
-      j++;
-    spans.push(
-      <Text key={key++} color={colors[i]}>
-        {text.slice(i, j)}
-      </Text>,
-    );
-    i = j;
   }
+
   // Cursor parked at end of line (or empty line).
   if (cursorCol !== null && cursorCol >= text.length) {
     spans.push(

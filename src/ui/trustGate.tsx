@@ -21,6 +21,9 @@ export async function detectRisks(cwd: string): Promise<string[]> {
     if (src.source !== "project" && src.source !== "local") continue;
     const raw = src.raw;
     if (!raw) continue;
+    if (raw["env"] && typeof raw["env"] === "object" && Object.keys(raw["env"] as Record<string, unknown>).length > 0) {
+      risks.add("custom environment variables");
+    }
     if (raw["hooks"] && typeof raw["hooks"] === "object")
       risks.add("lifecycle hooks (run shell commands)");
     if (raw["statusLine"]) risks.add("a custom status line command");

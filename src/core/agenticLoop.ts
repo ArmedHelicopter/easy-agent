@@ -7,6 +7,7 @@ import { calculateTokenWarningState } from "../context/autoCompact.js";
 import type { ContentBlock, TextBlock, Usage } from "../types/message.js";
 import { runStopHooks, runSubagentStopHooks } from "../hooks/index.js";
 import { runTools } from "./agenticLoop/toolExecution.js";
+import { drainUnreadMessages, formatMailboxAttachment } from "../utils/teammateMailbox.js";
 import type {
   AgenticLoopEvent,
   AgenticLoopResult,
@@ -399,6 +400,26 @@ export async function* query(
       aborted: false,
     };
     yield { type: "tool_result_message", message: toolResultsMessage };
+
+    if (params.toolContext?.teammateIdentity) {
+      const unread = await drainUnreadMessages(
+        params.toolContext.teammateIdentity.agentName,
+        params.toolContext.teammateIdentity.teamName,
+      );
+      if (unread.length > 0) {
+        const mailboxAttachment = formatMailboxAttachment(unread);
+        const mailboxMessage: MessageParam = {
+          role: "user",
+          content: mailboxAttachment,
+        };
+        state = {
+          messages: [...state.messages, mailboxMessage],
+          turnCount: state.turnCount,
+          aborted: false,
+        };
+        yield { type: "tool_result_message", message: mailboxMessage };
+      }
+    }
   }
 
   yield { type: "turn_complete", reason: "max_turns", turnCount: state.turnCount };

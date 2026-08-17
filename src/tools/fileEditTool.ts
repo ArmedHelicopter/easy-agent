@@ -1,19 +1,17 @@
 import * as fs from "node:fs/promises";
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { resolveWorkspacePath } from "./pathUtils.js";
 import { applyEditToContent, buildEditPreview, EditError, normalizeQuotes } from "./editCore.js";
+import { parseToolInput } from "./validation.js";
 
-interface FileEditInput {
-  file_path: string;
-  old_string: string;
-  new_string: string;
-  /**
-   * When true, replace EVERY occurrence of old_string (and report the count)
-   * instead of requiring a unique match. Defaults to false, which keeps the
-   * safe "must match exactly once" behavior.
-   */
-  replace_all?: boolean;
-}
+export const FileEditInputSchema = z.object({
+  file_path: z.string().min(1, "file_path is required"),
+  old_string: z.string(),
+  new_string: z.string(),
+  replace_all: z.boolean().optional(),
+});
+export type FileEditInput = z.infer<typeof FileEditInputSchema>;
 
 export const fileEditTool: Tool = {
   name: "Edit",
@@ -37,17 +35,9 @@ export const fileEditTool: Tool = {
     required: ["file_path", "old_string", "new_string"],
   },
   async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as FileEditInput;
-    if (
-      !input.file_path ||
-      typeof input.old_string !== "string" ||
-      typeof input.new_string !== "string"
-    ) {
-      return {
-        content: "Error: file_path, old_string, and new_string are required",
-        isError: true,
-      };
-    }
+    const parsed = parseToolInput(FileEditInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
 
     let resolvedPath: string;
     try {

@@ -10,11 +10,16 @@
  *   - after completing a task, to see what just became unblocked
  */
 
+import { z } from "zod";
 import { getTaskListId, listTasks } from "../state/taskStore.js";
 import { isTaskModeEnabled } from "../state/taskModeStore.js";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
+import { parseToolInput } from "./validation.js";
 
 const TOOL_NAME = "TaskList";
+
+export const TaskListInputSchema = z.object({}).optional();
+export type TaskListInput = z.infer<typeof TaskListInputSchema>;
 
 export const taskListTool: Tool = {
   name: TOOL_NAME,
@@ -29,6 +34,9 @@ export const taskListTool: Tool = {
   },
 
   async call(_input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+    const parsed = parseToolInput(TaskListInputSchema, _input);
+    if (!parsed.ok) return parsed.result;
+
     const taskListId = getTaskListId(context.sessionId ?? "default");
     const allTasks = await listTasks(taskListId);
     if (allTasks.length === 0) {

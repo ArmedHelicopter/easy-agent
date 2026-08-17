@@ -17,49 +17,24 @@
  *   - 单 agent，无 owner / claim
  */
 
+import { z } from "zod";
 import { setTodos } from "../state/todoStore.js";
 import { isTodoModeEnabled } from "../state/taskModeStore.js";
-import type { TodoItem, TodoStatus } from "../types/todo.js";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
+import { parseToolInput } from "./validation.js";
 
 const TODO_WRITE_TOOL_NAME = "TodoWrite";
 
-const VALID_STATUSES: ReadonlySet<TodoStatus> = new Set(["pending", "in_progress", "completed"]);
-
-function isTodoItem(value: unknown): value is TodoItem {
-  if (!value || typeof value !== "object") return false;
-  const obj = value as Record<string, unknown>;
-  return (
-    typeof obj.content === "string" &&
-    obj.content.trim().length > 0 &&
-    typeof obj.activeForm === "string" &&
-    obj.activeForm.trim().length > 0 &&
-    typeof obj.status === "string" &&
-    VALID_STATUSES.has(obj.status as TodoStatus)
-  );
-}
-
-function parseTodos(input: Record<string, unknown>): TodoItem[] | { error: string } {
-  const raw = input.todos;
-  if (!Array.isArray(raw)) {
-    return { error: "`todos` must be an array of TodoItem objects." };
-  }
-  const todos: TodoItem[] = [];
-  for (let i = 0; i < raw.length; i++) {
-    const item = raw[i];
-    if (!isTodoItem(item)) {
-      return {
-        error: `todos[${i}] is not a valid TodoItem (need non-empty content, activeForm, and status ∈ pending|in_progress|completed).`,
-      };
-    }
-    todos.push({
-      content: item.content,
-      status: item.status,
-      activeForm: item.activeForm,
-    });
-  }
-  return todos;
-}
+export const TodoWriteInputSchema = z.object({
+  todos: z.array(
+    z.object({
+      content: z.string().min(1, "content is required"),
+      status: z.enum(["pending", "in_progress", "completed"]),
+      activeForm: z.string().min(1, "activeForm is required"),
+    }),
+  ),
+});
+export type TodoWriteInput = z.infer<typeof TodoWriteInputSchema>;
 
 export const todoWriteTool: Tool = {
   name: TODO_WRITE_TOOL_NAME,
@@ -105,18 +80,19 @@ export const todoWriteTool: Tool = {
   },
 
   async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const parsed = parseTodos(input);
-    if (!Array.isArray(parsed)) {
-      return { content: `Error: ${parsed.error}`, isError: true };
+    const parsed = parseToolInput(TodoWriteInputSchema, input);
+    if (!parsed.ok) {
+      return parsed.result;
     }
 
     const sessionId = context.sessionId ?? "default";
+    const todos = parsed.data.todos;
 
     // Mirror source code: when every todo is `completed`, store an empty
     // list. The "all done" auto-clear keeps the UI from accumulating stale
     // checkmarks across long sessions.
-    const allDone = parsed.length > 0 && parsed.every((t) => t.status === "completed");
-    const newStored = allDone ? [] : parsed;
+    const allDone = todos.length > 0 && todos.every((t) => t.status === "completed");
+    const newStored = allDone ? [] : todos;
     setTodos(sessionId, newStored);
 
     // Result text matches source verbatim so the model gets the same

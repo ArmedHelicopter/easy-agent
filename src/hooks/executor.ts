@@ -36,6 +36,7 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { HookCommand, HookEvent, HookInput, HookJSONOutput, HookResult } from "./types.js";
+import { killProcessTree } from "../utils/processTree.js";
 
 const DEFAULT_TIMEOUT_SEC = 60;
 
@@ -70,10 +71,16 @@ async function runShellCommand(
   const startTime = Date.now();
 
   return new Promise((resolve) => {
+    const extraEnv: Record<string, string> = {};
+    if (process.platform === "win32") {
+      extraEnv.WSLENV = (process.env.WSLENV ? process.env.WSLENV + ":" : "") + "EASY_AGENT_PROJECT_DIR";
+    }
+
     const child = spawn(shellBin, ["-c", hook.command], {
       cwd,
       env: {
         ...process.env,
+        ...extraEnv,
         // Source exposes CLAUDE_PROJECT_DIR; we follow the same
         // pattern with the Easy Agent prefix so hooks can resolve
         // their working tree without re-doing process.cwd() (which
@@ -93,10 +100,8 @@ async function runShellCommand(
     const onAbort = () => {
       if (settled) return;
       aborted = true;
-      try {
-        child.kill("SIGTERM");
-      } catch {
-        // Best-effort; process may have already exited.
+      if (child.pid) {
+        killProcessTree(child.pid).catch(() => {});
       }
     };
 
@@ -109,10 +114,8 @@ async function runShellCommand(
 
     const timer = setTimeout(() => {
       timedOut = true;
-      try {
-        child.kill("SIGTERM");
-      } catch {
-        // Best-effort.
+      if (child.pid) {
+        killProcessTree(child.pid).catch(() => {});
       }
     }, timeoutMs);
 
@@ -121,6 +124,13 @@ async function runShellCommand(
     });
     child.stderr.on("data", (chunk: Buffer) => {
       stderr += chunk.toString("utf-8");
+    });
+
+    // DEF-26: Prevent unhandled EPIPE stream errors when child exits early without consuming stdin
+    child.stdin.on("error", (err: NodeJS.ErrnoException) => {
+      if (err.code === "EPIPE" || err.code === "ERR_STREAM_DESTROYED" || err.code === "EOF") {
+        return;
+      }
     });
 
     child.on("error", (err) => {
@@ -156,7 +166,9 @@ async function runShellCommand(
 
     // Feed the event payload over stdin and close.
     try {
-      child.stdin.end(jsonInput);
+      if (!child.stdin.destroyed && child.stdin.writable) {
+        child.stdin.end(jsonInput);
+      }
     } catch {
       // Race: child exited before stdin write finished. The 'close'
       // handler will resolve us with whatever we captured so far.

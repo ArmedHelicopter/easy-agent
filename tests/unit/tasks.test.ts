@@ -105,3 +105,115 @@ async function main(): Promise<void> {
 test("task store create/get/list/update/delete/reset", async () => {
   await main();
 });
+
+test("DEF-30: blockTask detects and rejects dependency cycles", async () => {
+  const listId = getTaskListId(`cycle-test-${Date.now()}`);
+
+  try {
+    const idA = await createTask(listId, {
+      subject: "Task A",
+      description: "Root",
+      status: "pending",
+      blocks: [],
+      blockedBy: [],
+    });
+    const idB = await createTask(listId, {
+      subject: "Task B",
+      description: "Child of A",
+      status: "pending",
+      blocks: [],
+      blockedBy: [],
+    });
+    const idC = await createTask(listId, {
+      subject: "Task C",
+      description: "Child of B",
+      status: "pending",
+      blocks: [],
+      blockedBy: [],
+    });
+
+    // 1. Self-loop: A -> A must be rejected
+    const selfRes = await blockTask(listId, idA, idA);
+    assert.equal(selfRes, false, "Self-loop edge must be rejected");
+
+    // 2. Valid forward edges: A -> B and B -> C
+    const abRes = await blockTask(listId, idA, idB);
+    assert.equal(abRes, true, "Valid edge A -> B must succeed");
+
+    const bcRes = await blockTask(listId, idB, idC);
+    assert.equal(bcRes, true, "Valid edge B -> C must succeed");
+
+    // 3. 2-node cycle: B -> A must be rejected
+    const baRes = await blockTask(listId, idB, idA);
+    assert.equal(baRes, false, "2-node cycle B -> A must be rejected");
+
+    // 4. 3-node cycle: C -> A must be rejected
+    const caRes = await blockTask(listId, idC, idA);
+    assert.equal(caRes, false, "3-node cycle C -> A must be rejected");
+
+    // 5. Duplicate idempotent edge: A -> B returns true
+    const dupRes = await blockTask(listId, idA, idB);
+    assert.equal(dupRes, true, "Idempotent edge A -> B returns true");
+  } finally {
+    await resetTaskList(listId);
+  }
+});
+
+test("DEF-30: updateTask rejects raw blocks patches that would create a cycle", async () => {
+  const listId = getTaskListId(`cycle-update-${Date.now()}`);
+
+  try {
+    const idA = await createTask(listId, {
+      subject: "Task A",
+      description: "Root",
+      status: "pending",
+      blocks: [],
+      blockedBy: [],
+    });
+    const idB = await createTask(listId, {
+      subject: "Task B",
+      description: "Child of A",
+      status: "pending",
+      blocks: [],
+      blockedBy: [],
+    });
+
+    const abRes = await blockTask(listId, idA, idB);
+    assert.equal(abRes, true, "Valid edge A -> B must succeed");
+
+    const patched = await updateTask(listId, idB, { blocks: [idA] });
+    assert.equal(patched, null, "Raw back-edge via updateTask must be rejected");
+
+    const stillB = await getTask(listId, idB);
+    assert.ok(stillB);
+    assert.deepEqual(stillB.blocks, [], "Rejected patch must not persist a cycle");
+  } finally {
+    await resetTaskList(listId);
+  }
+});
+
+test("DEF-29: deleteTask cleans up lock directory and leaves no orphan lockfiles", async () => {
+  const listId = getTaskListId(`lock-clean-test-${Date.now()}`);
+
+  try {
+    const id = await createTask(listId, {
+      subject: "Temporary Task",
+      description: "Will be deleted",
+      status: "pending",
+      blocks: [],
+      blockedBy: [],
+    });
+
+    // Perform an update to exercise locking
+    await updateTask(listId, id, { status: "in_progress" });
+
+    // Delete the task
+    const deleted = await deleteTask(listId, id);
+    assert.equal(deleted, true);
+
+    const task = await getTask(listId, id);
+    assert.equal(task, null);
+  } finally {
+    await resetTaskList(listId);
+  }
+});

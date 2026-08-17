@@ -34,6 +34,7 @@
 import React, { useEffect, useState } from "react";
 import { Box, Text } from "ink";
 import type { AsyncAgentEntry } from "../../state/asyncAgentStore.js";
+import { useStdoutDimensions } from "../hooks/useStdoutDimensions.js";
 import {
   formatRecordLine,
   readTaskOutputEvents,
@@ -109,6 +110,8 @@ export function TeammateViewer({ agent }: TeammateViewerProps): React.ReactNode 
           ? "yellow"
           : "cyan";
 
+  const { columns } = useStdoutDimensions();
+  const width = Math.max(20, columns);
   const visible = records.slice(-MAX_RENDER_LINES);
   const droppedCount = Math.max(0, records.length - visible.length);
 
@@ -117,7 +120,7 @@ export function TeammateViewer({ agent }: TeammateViewerProps): React.ReactNode 
       <Text color="cyan">
         {`─── Viewing: ${label} · `}
         <Text color={statusColor}>{agent.status}</Text>
-        {` (Esc to return) `.padEnd(Math.max(0, 80 - 60 - label.length), "─")}
+        {` (Esc to return) `.padEnd(Math.max(0, width - 22 - label.length), "─")}
       </Text>
       {agent.description ? <Text dimColor>{`  task: ${agent.description}`}</Text> : null}
       <Text dimColor>{`  output: ${agent.outputFile}`}</Text>
@@ -139,7 +142,7 @@ export function TeammateViewer({ agent }: TeammateViewerProps): React.ReactNode 
         ))
       )}
 
-      <Text dimColor>{"─".repeat(80)}</Text>
+      <Text dimColor>{"─".repeat(width)}</Text>
     </Box>
   );
 }

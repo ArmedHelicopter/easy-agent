@@ -30,6 +30,7 @@
  * off, the model never sees the schema and never calls it.
  */
 
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { isAgentTeamsEnabled } from "../utils/agentTeamsEnabled.js";
 import {
@@ -42,21 +43,13 @@ import {
   type TeamFile,
 } from "../utils/teamHelpers.js";
 import { getActiveTeam, setActiveTeam } from "../state/teamContext.js";
+import { parseToolInput } from "./validation.js";
 
-interface TeamCreateInput {
-  team_name: string;
-  description?: string;
-}
-
-function readInput(raw: Record<string, unknown>): TeamCreateInput {
-  const team_name = typeof raw["team_name"] === "string" ? raw["team_name"].trim() : "";
-  const description =
-    typeof raw["description"] === "string" ? raw["description"].trim() : undefined;
-  return {
-    team_name,
-    ...(description ? { description } : {}),
-  };
-}
+export const TeamCreateInputSchema = z.object({
+  team_name: z.string().min(1, "team_name is required"),
+  description: z.string().optional(),
+});
+export type TeamCreateInput = z.infer<typeof TeamCreateInputSchema>;
 
 export const teamCreateTool: Tool = {
   name: "TeamCreate",
@@ -84,13 +77,9 @@ export const teamCreateTool: Tool = {
   },
 
   async call(input: Record<string, unknown>, _context: ToolContext): Promise<ToolResult> {
-    const { team_name, description } = readInput(input);
-    if (!team_name) {
-      return {
-        content: "Error: 'team_name' is required and must be a non-empty string.",
-        isError: true,
-      };
-    }
+    const parsed = parseToolInput(TeamCreateInputSchema, input);
+    if (!parsed.ok) return parsed.result;
+    const { team_name, description } = parsed.data;
 
     // Source-aligned single-team-per-process gate.
     // The in-process check is fast; the on-disk check catches the case
@@ -107,7 +96,7 @@ export const teamCreateTool: Tool = {
       };
     }
 
-    const sanitized = sanitizeName(team_name);
+    const sanitized = sanitizeName(team_name).replace(/^-+|-+$/g, "");
     if (!sanitized) {
       return {
         content: `Error: 'team_name' sanitizes to an empty string. Use letters / digits / hyphens.`,

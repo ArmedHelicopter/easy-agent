@@ -27,11 +27,15 @@ import * as path from "node:path";
 import * as fs from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { rmRetry } from "../helpers/testUtils.js";
 import type { CommandContext } from "../../src/core/queryEngine/commands/context.js";
 
 // ── Point HOME at a sandbox BEFORE importing anything that resolves paths. ──
 const SANDBOX_HOME = await fs.mkdtemp(path.join(os.tmpdir(), "ea-stage35-home-"));
+const prevHome = process.env.HOME;
+const prevUserProfile = process.env.USERPROFILE;
 process.env.HOME = SANDBOX_HOME;
+process.env.USERPROFILE = SANDBOX_HOME;
 
 const { PluginManifestSchema, MarketplaceManifestSchema } = await import("../../src/plugins/schemas.js");
 const { applyNamespace, splitNamespace, mcpServerNamespace } =
@@ -328,21 +332,23 @@ async function main(): Promise<void> {
     loaded.skills[0]?.source === "plugin" && loaded.skills[0]?.pluginId === "demo@testmp",
     "skill provenance stamped",
   );
+  const demoRootPosix = fx.demoRoot.replace(/\\/g, "/");
+  const demoDataPosix = getPluginDataDir("demo@testmp").replace(/\\/g, "/");
   assert(
-    loaded.skills[0]?.body.includes(fx.demoRoot) &&
-      loaded.skills[0]?.body.includes(getPluginDataDir("demo@testmp")),
+    loaded.skills[0]?.body.includes(demoRootPosix) &&
+      loaded.skills[0]?.body.includes(demoDataPosix),
     "skill body substitutes ROOT + DATA",
   );
   assert(
-    loaded.skills[0]?.frontmatter.allowedTools[0]?.includes(fx.demoRoot),
+    loaded.skills[0]?.frontmatter.allowedTools[0]?.includes(demoRootPosix),
     "skill allowed-tools substitutes ROOT",
   );
   assert(loaded.commands[0]?.name === "demo:hello", "command namespaced → demo:hello");
-  assert(loaded.commands[0]?.body.includes(fx.demoRoot), "command body substitutes ROOT");
+  assert(loaded.commands[0]?.body.includes(demoRootPosix), "command body substitutes ROOT");
   assert(loaded.agents[0]?.agentType === "demo:helper", "agent namespaced → demo:helper");
   assert(loaded.agents[0]?.permissionMode === undefined, "plugin agent permissionMode is ignored");
   assert(
-    loaded.agents[0]?.getSystemPrompt().includes(fx.demoRoot),
+    loaded.agents[0]?.getSystemPrompt().includes(demoRootPosix),
     "agent prompt substitutes ROOT",
   );
   assert(
@@ -358,12 +364,12 @@ async function main(): Promise<void> {
   assert(
     loaded.outputStyles.some(
       (style) =>
-        style.name === "demo:fancy" && style.prompt.includes(getPluginDataDir("demo@testmp")),
+        style.name === "demo:fancy" && style.prompt.includes(demoDataPosix),
     ),
     "output style prompt substitutes DATA",
   );
   assert(loaded.hooks.length === 1 && loaded.hooks[0].event === "PreToolUse", "hooks parsed");
-  assert(loaded.hooks[0].hooks[0].command === `echo ${fx.demoRoot}`, "hook ${ROOT} substituted");
+  assert(loaded.hooks[0].hooks[0].command === `echo ${demoRootPosix}`, "hook ${ROOT} substituted");
   assert(
     loaded.hooks[0].hooks[0].env?.EASY_AGENT_PLUGIN_ROOT === fx.demoRoot &&
       loaded.hooks[0].hooks[0].env?.EASY_AGENT_PLUGIN_DATA === getPluginDataDir("demo@testmp"),
@@ -374,7 +380,7 @@ async function main(): Promise<void> {
     "mcp server namespaced → plugin:demo:local",
   );
   const mcpArgs = (loaded.mcpServers[0]?.config as { args?: string[] }).args ?? [];
-  assert(mcpArgs[0] === `${fx.demoRoot}/server.js`, "mcp ${ROOT} substituted");
+  assert(mcpArgs[0] === `${demoRootPosix}/server.js`, "mcp ${ROOT} substituted");
   const mcpEnv = (loaded.mcpServers[0]?.config as { env?: Record<string, string> }).env ?? {};
   assert(
     mcpEnv.EASY_AGENT_PLUGIN_ROOT === fx.demoRoot &&
@@ -420,6 +426,13 @@ async function main(): Promise<void> {
     getPermissionSettings: () => undefined,
     getSessionPermissionRules: () => ({ allow: [], deny: [] }),
     reloadPermissionSettings: async () => {},
+    setPermissionMode: () => {},
+    getSessionModelOverride: () => null,
+    setSessionModelOverride: () => {},
+    getLastCallUsage: () => ({ input_tokens: 0, output_tokens: 0 }),
+    getUsageAnchorIndex: () => 0,
+    setMessages: () => {},
+    invalidateUsageAnchor: () => {},
   };
   const marketplaceUpdateRun = handlePluginCommand(commandContext, [
     "marketplace",
@@ -570,15 +583,16 @@ async function main(): Promise<void> {
     "user-scope enable is visible from any cwd",
   );
   assert(
-    (await readInstalledPlugins()).plugins["demo@testmp"] !== undefined,
+    Object.values((await readInstalledPlugins()).plugins).some((p) => p.pluginId === "demo@testmp"),
     "installed record persisted",
   );
 
   await assertThrows(() => installPlugin("bad@testmp", "user"), "installing invalid plugin throws");
   assert(
-    (await readInstalledPlugins()).plugins["bad@testmp"] === undefined,
+    !Object.values((await readInstalledPlugins()).plugins).some((p) => p.pluginId === "bad@testmp"),
     "ROLLBACK: bad plugin left no install record",
   );
+
 
   // [7] enable scope + live reload into registries
   section("[7] per-scope enable + live reload");
@@ -767,10 +781,10 @@ async function main(): Promise<void> {
 
   // [10] uninstall + delete safety
   section("[10] uninstall + delete safety");
-  const installPathBefore = (await readInstalledPlugins()).plugins["demo@testmp"].installPath;
+  const installPathBefore = Object.values((await readInstalledPlugins()).plugins).find((p) => p.pluginId === "demo@testmp")!.installPath;
   await uninstallPlugin("demo@testmp", { scope: "project" });
   assert(
-    (await readInstalledPlugins()).plugins["demo@testmp"] !== undefined,
+    Object.values((await readInstalledPlugins()).plugins).some((p) => p.pluginId === "demo@testmp"),
     "project uninstall preserves a user-scope installation",
   );
   const cacheStillPresent = await fs
@@ -780,7 +794,7 @@ async function main(): Promise<void> {
   assert(cacheStillPresent, "shared cache remains while another scope owns the install");
   await uninstallPlugin("demo@testmp", { scope: "user" });
   assert(
-    (await readInstalledPlugins()).plugins["demo@testmp"] === undefined,
+    !Object.values((await readInstalledPlugins()).plugins).some((p) => p.pluginId === "demo@testmp"),
     "last-scope uninstall drops the install record",
   );
   const cacheGone = await fs
@@ -842,12 +856,13 @@ async function main(): Promise<void> {
     bareInstall.loaded.name === "bare-pack",
     "plugin name comes from the entry, not the temp/cache dir basename",
   );
-  const bareRecord = (await readInstalledPlugins()).plugins["bare-pack@barepack"];
+  const bareRecord = Object.values((await readInstalledPlugins()).plugins).find((p) => p.pluginId === "bare-pack@barepack");
   assert(bareRecord?.strict === false, "record persists strict:false");
   assert(
     JSON.stringify(bareRecord?.componentPaths?.skills) === JSON.stringify(["./"]),
     "record persists the inline component paths",
   );
+
 
   // The point of persisting them: a cold reload must NOT lose the components.
   runtime._resetPluginRuntimeForTesting();
@@ -862,9 +877,14 @@ async function main(): Promise<void> {
   );
 
   // ── teardown ──
-  await fs.rm(workRoot, { recursive: true, force: true }).catch(() => {});
-  await fs.rm(projectCwd, { recursive: true, force: true }).catch(() => {});
-  await fs.rm(SANDBOX_HOME, { recursive: true, force: true }).catch(() => {});
+  if (prevHome === undefined) delete process.env.HOME;
+  else process.env.HOME = prevHome;
+  if (prevUserProfile === undefined) delete process.env.USERPROFILE;
+  else process.env.USERPROFILE = prevUserProfile;
+
+  await rmRetry(workRoot).catch(() => {});
+  await rmRetry(projectCwd).catch(() => {});
+  await rmRetry(SANDBOX_HOME).catch(() => {});
 
   process.stdout.write(`\n\u001b[1mStage 35: ${passed} passed, ${failed} failed.\u001b[0m\n`);
   if (failed !== 0) throw new Error(`${failed} assertion(s) failed`);

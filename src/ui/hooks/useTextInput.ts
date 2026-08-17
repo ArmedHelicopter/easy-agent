@@ -1,5 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import type { Key } from "ink";
+import {
+  deletePreviousGrapheme,
+  moveCursorLeftGrapheme,
+  moveCursorRightGrapheme,
+} from "../utils/unicodeGrapheme.js";
 
 /**
  * useTextInput — a real terminal line editor.
@@ -128,14 +133,11 @@ export function useTextInput(options: UseTextInputOptions = {}) {
 
       // ── Deletion ─────────────────────────────────────────────────────
       if (key.backspace || (key.delete && !key.meta)) {
-        apply((s) =>
-          s.cursor === 0
-            ? s
-            : {
-                value: s.value.slice(0, s.cursor - 1) + s.value.slice(s.cursor),
-                cursor: s.cursor - 1,
-              },
-        );
+        apply((s) => {
+          if (s.cursor === 0) return s;
+          const { value: nextVal, cursor: nextCur } = deletePreviousGrapheme(s.value, s.cursor);
+          return { value: nextVal, cursor: nextCur };
+        });
         return true;
       }
       if (key.ctrl && input === "w") {
@@ -175,7 +177,7 @@ export function useTextInput(options: UseTextInputOptions = {}) {
             return { ...s, cursor: i };
           });
         } else {
-          apply((s) => ({ ...s, cursor: Math.max(0, s.cursor - 1) }));
+          apply((s) => ({ ...s, cursor: moveCursorLeftGrapheme(s.value, s.cursor) }));
         }
         return true;
       }
@@ -188,7 +190,7 @@ export function useTextInput(options: UseTextInputOptions = {}) {
             return { ...s, cursor: i };
           });
         } else {
-          apply((s) => ({ ...s, cursor: Math.min(s.value.length, s.cursor + 1) }));
+          apply((s) => ({ ...s, cursor: moveCursorRightGrapheme(s.value, s.cursor) }));
         }
         return true;
       }

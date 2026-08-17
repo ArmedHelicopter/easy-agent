@@ -167,7 +167,6 @@ export async function callWithRetry<T>(
   const maxRetries = options.maxRetries ?? getMaxRetries();
   let consecutive529 = 0;
   let attempt = 0;
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     attempt++;
     if (options.signal?.aborted) {

@@ -7,8 +7,15 @@
  * only read-only tools are available.
  */
 
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { getPlanFilePath, ensurePlansDirectory } from "../context/plans.js";
+import { parseToolInput } from "./validation.js";
+
+export const EnterPlanModeInputSchema = z.object({
+  reason: z.string().min(1, "reason is required"),
+});
+export type EnterPlanModeInput = z.infer<typeof EnterPlanModeInputSchema>;
 
 export const enterPlanModeTool: Tool = {
   name: "EnterPlanMode",
@@ -31,6 +38,9 @@ export const enterPlanModeTool: Tool = {
   },
 
   async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+    const parsed = parseToolInput(EnterPlanModeInputSchema, input);
+    if (!parsed.ok) return parsed.result;
+
     const currentMode = context.getPermissionMode?.();
     if (currentMode === "plan") {
       return { content: "Already in plan mode.", isError: true };

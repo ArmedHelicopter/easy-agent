@@ -193,7 +193,8 @@ async function main(): Promise<void> {
     assert(toolName === "get_weather", "tool name surfaced");
     assert(assembledInput === '{"location":"SF"}', "tool input JSON streamed correctly");
 
-    const toolBlock = result.assistantMessage.content.find((b) => b.type === "tool_use");
+    const content = Array.isArray(result.assistantMessage.content) ? result.assistantMessage.content : [];
+    const toolBlock = content.find((b: any) => b.type === "tool_use");
     assert(!!toolBlock, "assembled message contains a tool_use block");
     assert(
       toolBlock?.type === "tool_use" && JSON.stringify(toolBlock.input) === '{"location":"SF"}',
@@ -406,7 +407,8 @@ async function main(): Promise<void> {
     let n = await gen.next();
     while (!n.done) n = await gen.next();
     const result = n.value;
-    const tu = result.assistantMessage.content.find((b) => b.type === "tool_use");
+    const content = Array.isArray(result.assistantMessage.content) ? result.assistantMessage.content : [];
+    const tu = content.find((b: any) => b.type === "tool_use");
     assert(!!tu, "gemini: tool_use assembled from stream");
     assert(
       tu?.type === "tool_use" &&

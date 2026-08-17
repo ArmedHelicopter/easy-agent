@@ -30,8 +30,8 @@ import { taskCreateTool } from "./taskCreateTool.js";
 import { taskUpdateTool } from "./taskUpdateTool.js";
 import { taskGetTool } from "./taskGetTool.js";
 import { taskListTool } from "./taskListTool.js";
-import { skillTool } from "./skillTool.js";
-import { skillSearchTool } from "./skillSearchTool.js";
+import { createGlobalOnlySkillTool } from "./skillTool.js";
+import { createSkillSearchTool } from "./skillSearchTool.js";
 import { askUserQuestionTool } from "./askUserQuestionTool.js";
 import { agentTool } from "./agentTool.js";
 import { teamCreateTool } from "./teamCreateTool.js";
@@ -60,8 +60,8 @@ const BUILTIN_TOOLS: Tool[] = [
   taskListTool,
   enterPlanModeTool,
   exitPlanModeTool,
-  skillTool,
-  skillSearchTool,
+  createGlobalOnlySkillTool(),
+  createSkillSearchTool(undefined, { globalOnly: true }),
   askUserQuestionTool,
   agentTool,
 

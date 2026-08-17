@@ -418,7 +418,7 @@ export function useAgentSession({
 
       return { handled: true };
     },
-    [onExit, toolContext.cwd, cancelPendingText, pushText],
+    [onExit, toolContext, cancelPendingText, pushText],
   );
 
   // Stage 20: expose `submit` to the notification subscriber via a ref.

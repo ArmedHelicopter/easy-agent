@@ -23,8 +23,9 @@
  * serialized across the process. Per-task updates use per-file locks.
  */
 
-import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import * as path from "node:path";
+import { randomBytes } from "node:crypto";
 import lockfile from "proper-lockfile";
 import type { Task, TaskStatus } from "../types/task.js";
 import { TASK_STATUSES } from "../types/task.js";
@@ -43,6 +44,64 @@ const LOCK_OPTIONS = {
     maxTimeout: 100,
   },
 };
+
+/**
+ * Atomic write helper for task files. Writes to a temporary file in the
+ * same directory, then renames the temporary file over the target file.
+ * Retries on transient Windows file lock errors (EPERM / EACCES / EBUSY).
+ */
+async function writeTaskAtomic(filePath: string, content: string): Promise<void> {
+  const dir = path.dirname(filePath);
+  await mkdir(dir, { recursive: true });
+  const rand = randomBytes(6).toString("hex");
+  const tempPath = `${filePath}.${process.pid}.${Date.now()}.${rand}.tmp`;
+
+  await writeFile(tempPath, content, "utf-8");
+
+  const maxRetries = 30;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      await rename(tempPath, filePath);
+      return;
+    } catch (err: unknown) {
+      lastError = err;
+      const code = (err as NodeJS.ErrnoException | undefined)?.code;
+      if (
+        code === "EPERM" ||
+        code === "EACCES" ||
+        code === "EBUSY" ||
+        code === "EMFILE" ||
+        code === "ENFILE" ||
+        code === "EEXIST"
+      ) {
+        // Windows cannot always atomically replace a dest that antivirus or
+        // a lock-file helper still has open. Last attempt: copy-over + unlink.
+        if (process.platform === "win32" && attempt === maxRetries - 1) {
+          try {
+            await copyFile(tempPath, filePath);
+            await unlink(tempPath);
+            return;
+          } catch (copyErr) {
+            lastError = copyErr;
+          }
+        }
+        const jitter = Math.random() * 20;
+        const delay = Math.min(10 * Math.pow(1.3, attempt) + jitter, 200);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        continue;
+      }
+      break;
+    }
+  }
+
+  try {
+    await unlink(tempPath);
+  } catch {
+    // Ignore cleanup error
+  }
+  throw lastError;
+}
 
 // ─── Path helpers ──────────────────────────────────────────────────
 
@@ -96,6 +155,43 @@ async function ensureTaskListLockFile(taskListId: string): Promise<string> {
     // Already exists — fine.
   }
   return lockPath;
+}
+
+const inProcessQueues = new Map<string, Promise<unknown>>();
+
+/**
+ * Execute an operation under the list-level lock.
+ * Serializes in-process requests to prevent ELOCKED race conditions in proper-lockfile
+ * while enforcing cross-process file-level locking with retry backoff.
+ */
+async function withTaskListLock<T>(taskListId: string, fn: () => Promise<T>): Promise<T> {
+  const lockPath = await ensureTaskListLockFile(taskListId);
+
+  const prev = inProcessQueues.get(taskListId) ?? Promise.resolve();
+  let releaseInProcess: () => void;
+  const next = new Promise<void>((resolve) => {
+    releaseInProcess = resolve;
+  });
+  inProcessQueues.set(taskListId, next);
+
+  await prev.catch(() => {});
+
+  let releaseFile: (() => Promise<void>) | undefined;
+  try {
+    releaseFile = await lockfile.lock(lockPath, LOCK_OPTIONS);
+    return await fn();
+  } finally {
+    try {
+      if (releaseFile) {
+        await releaseFile();
+      }
+    } finally {
+      if (inProcessQueues.get(taskListId) === next) {
+        inProcessQueues.delete(taskListId);
+      }
+      releaseInProcess!();
+    }
+  }
 }
 
 // ─── High water mark ───────────────────────────────────────────────
@@ -212,18 +308,14 @@ function notifyTasksUpdated(taskListId: string): void {
  * can't collide on the same id.
  */
 export async function createTask(taskListId: string, data: Omit<Task, "id">): Promise<string> {
-  const lockPath = await ensureTaskListLockFile(taskListId);
-  const release = await lockfile.lock(lockPath, LOCK_OPTIONS);
-  try {
+  return withTaskListLock(taskListId, async () => {
     const highest = await findHighestTaskId(taskListId);
     const id = String(highest + 1);
     const task: Task = { id, ...data };
-    await writeFile(getTaskPath(taskListId, id), JSON.stringify(task, null, 2));
+    await writeTaskAtomic(getTaskPath(taskListId, id), JSON.stringify(task, null, 2));
     notifyTasksUpdated(taskListId);
     return id;
-  } finally {
-    await release();
-  }
+  });
 }
 
 export async function getTask(taskListId: string, taskId: string): Promise<Task | null> {
@@ -251,6 +343,10 @@ export async function listTasks(taskListId: string): Promise<Task[]> {
   return tasks.filter((t): t is Task => t !== null);
 }
 
+export type TaskUpdater =
+  | Partial<Omit<Task, "id">>
+  | ((current: Task) => Partial<Omit<Task, "id">>);
+
 /**
  * Internal update primitive — caller must already hold the per-task lock.
  * Used by deleteTask's cascade to avoid acquiring a lock we already own.
@@ -258,12 +354,29 @@ export async function listTasks(taskListId: string): Promise<Task[]> {
 async function updateTaskUnsafe(
   taskListId: string,
   taskId: string,
-  updates: Partial<Omit<Task, "id">>,
+  updates: TaskUpdater,
 ): Promise<Task | null> {
   const existing = await getTask(taskListId, taskId);
   if (!existing) return null;
-  const updated: Task = { ...existing, ...updates, id: taskId };
-  await writeFile(getTaskPath(taskListId, taskId), JSON.stringify(updated, null, 2));
+  const resolvedUpdates = typeof updates === "function" ? updates(existing) : updates;
+  const updated: Task = { ...existing, ...resolvedUpdates, id: taskId };
+
+  const blocksChanged =
+    "blocks" in resolvedUpdates &&
+    JSON.stringify(updated.blocks) !== JSON.stringify(existing.blocks);
+  const blockedByChanged =
+    "blockedBy" in resolvedUpdates &&
+    JSON.stringify(updated.blockedBy) !== JSON.stringify(existing.blockedBy);
+
+  if (blocksChanged || blockedByChanged) {
+    const siblings = await listTasks(taskListId);
+    const projected = siblings.map((t) => (t.id === taskId ? updated : t));
+    if (graphHasCycle(projected)) {
+      return null;
+    }
+  }
+
+  await writeTaskAtomic(getTaskPath(taskListId, taskId), JSON.stringify(updated, null, 2));
   notifyTasksUpdated(taskListId);
   return updated;
 }
@@ -275,19 +388,27 @@ async function updateTaskUnsafe(
 export async function updateTask(
   taskListId: string,
   taskId: string,
-  updates: Partial<Omit<Task, "id">>,
+  updates: TaskUpdater,
 ): Promise<Task | null> {
-  // Check existence BEFORE locking: proper-lockfile throws if the target
-  // path doesn't exist, and we want a clean null return for the benign
-  // "task was already deleted" case.
-  const pre = await getTask(taskListId, taskId);
-  if (!pre) return null;
-
-  const release = await lockfile.lock(getTaskPath(taskListId, taskId), LOCK_OPTIONS);
+  const taskPath = getTaskPath(taskListId, taskId);
+  let release: (() => Promise<void>) | undefined;
+  try {
+    release = await lockfile.lock(taskPath, LOCK_OPTIONS);
+  } catch (error: unknown) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code;
+    if (code === "ENOENT") return null;
+    throw error;
+  }
   try {
     return await updateTaskUnsafe(taskListId, taskId, updates);
   } finally {
-    await release();
+    if (release) {
+      try {
+        await release();
+      } catch {
+        // Lock release races are not user-visible failures.
+      }
+    }
   }
 }
 
@@ -305,28 +426,40 @@ export async function deleteTask(taskListId: string, taskId: string): Promise<bo
     }
   }
 
+  const taskPath = getTaskPath(taskListId, taskId);
   try {
-    await unlink(getTaskPath(taskListId, taskId));
+    await unlink(taskPath);
   } catch (error: unknown) {
     const err = error as NodeJS.ErrnoException;
     if (err?.code === "ENOENT") return false;
     throw error;
   }
 
+  // Clean up lockfile directory if present (DEF-29)
+  try {
+    const { rm } = await import("node:fs/promises");
+    await rm(`${taskPath}.lock`, { recursive: true, force: true });
+  } catch {
+    // Ignore lock cleanup error
+  }
+
   // Cascade: remove references to the deleted task in every sibling.
   const siblings = await listTasks(taskListId);
   for (const sibling of siblings) {
-    const newBlocks = sibling.blocks.filter((id) => id !== taskId);
-    const newBlockedBy = sibling.blockedBy.filter((id) => id !== taskId);
-    if (
-      newBlocks.length !== sibling.blocks.length ||
-      newBlockedBy.length !== sibling.blockedBy.length
-    ) {
-      await updateTask(taskListId, sibling.id, {
-        blocks: newBlocks,
-        blockedBy: newBlockedBy,
-      });
-    }
+    await updateTask(taskListId, sibling.id, (current) => {
+      const newBlocks = current.blocks.filter((id) => id !== taskId);
+      const newBlockedBy = current.blockedBy.filter((id) => id !== taskId);
+      if (
+        newBlocks.length !== current.blocks.length ||
+        newBlockedBy.length !== current.blockedBy.length
+      ) {
+        return {
+          blocks: newBlocks,
+          blockedBy: newBlockedBy,
+        };
+      }
+      return {};
+    });
   }
 
   notifyTasksUpdated(taskListId);
@@ -334,30 +467,116 @@ export async function deleteTask(taskListId: string, taskId: string): Promise<bo
 }
 
 /**
+ * Check whether adding an edge fromTaskId -> toTaskId would create a cycle.
+ * Traverses from toTaskId following `blocks` edges to see if fromTaskId is reachable.
+ */
+function wouldCreateCycle(
+  tasks: readonly Task[],
+  fromTaskId: string,
+  toTaskId: string,
+): boolean {
+  if (fromTaskId === toTaskId) return true;
+
+  const adj = new Map<string, string[]>();
+  for (const t of tasks) {
+    adj.set(t.id, t.blocks);
+  }
+
+  const visited = new Set<string>();
+  const queue: string[] = [toTaskId];
+  visited.add(toTaskId);
+
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    if (curr === fromTaskId) {
+      return true;
+    }
+    const neighbors = adj.get(curr) ?? [];
+    for (const next of neighbors) {
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
+      }
+    }
+  }
+
+  return false;
+}
+
+/** True if the projected `blocks` graph contains a directed cycle. */
+function graphHasCycle(tasks: readonly Task[]): boolean {
+  const adj = new Map<string, string[]>();
+  for (const t of tasks) {
+    adj.set(t.id, t.blocks);
+  }
+
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+
+  const dfs = (id: string): boolean => {
+    if (visiting.has(id)) return true;
+    if (visited.has(id)) return false;
+    visiting.add(id);
+    for (const next of adj.get(id) ?? []) {
+      if (dfs(next)) return true;
+    }
+    visiting.delete(id);
+    visited.add(id);
+    return false;
+  };
+
+  for (const t of tasks) {
+    if (dfs(t.id)) return true;
+  }
+  return false;
+}
+
+/**
  * Bidirectional dependency link: `from` blocks `to`.
- *
- * Writing only one side would leave the graph inconsistent if the model
- * read the other side later, so we always update both. Duplicate entries
- * are a no-op.
+ * Uses list-level lock for transactional consistency and enforces DAG cycle prevention (DEF-30).
  */
 export async function blockTask(
   taskListId: string,
   fromTaskId: string,
   toTaskId: string,
 ): Promise<boolean> {
-  const [from, to] = await Promise.all([
-    getTask(taskListId, fromTaskId),
-    getTask(taskListId, toTaskId),
-  ]);
-  if (!from || !to) return false;
+  if (fromTaskId === toTaskId) {
+    return false;
+  }
 
-  if (!from.blocks.includes(toTaskId)) {
-    await updateTask(taskListId, fromTaskId, { blocks: [...from.blocks, toTaskId] });
-  }
-  if (!to.blockedBy.includes(fromTaskId)) {
-    await updateTask(taskListId, toTaskId, { blockedBy: [...to.blockedBy, fromTaskId] });
-  }
-  return true;
+  return withTaskListLock(taskListId, async () => {
+    const allTasks = await listTasks(taskListId);
+    const from = allTasks.find((t) => t.id === fromTaskId);
+    const to = allTasks.find((t) => t.id === toTaskId);
+    if (!from || !to) {
+      return false;
+    }
+
+    // Idempotent: already linked
+    if (from.blocks.includes(toTaskId) && to.blockedBy.includes(fromTaskId)) {
+      return true;
+    }
+
+    // Cycle detection: reject if toTaskId can reach fromTaskId
+    if (wouldCreateCycle(allTasks, fromTaskId, toTaskId)) {
+      return false;
+    }
+
+    const updatedFrom = await updateTaskUnsafe(taskListId, fromTaskId, (current) => {
+      if (current.blocks.includes(toTaskId)) return {};
+      return { blocks: [...current.blocks, toTaskId] };
+    });
+
+    const updatedTo = await updateTaskUnsafe(taskListId, toTaskId, (current) => {
+      if (current.blockedBy.includes(fromTaskId)) return {};
+      return { blockedBy: [...current.blockedBy, fromTaskId] };
+    });
+
+    if (!updatedFrom || !updatedTo) {
+      return false;
+    }
+    return true;
+  });
 }
 
 /**
@@ -368,9 +587,7 @@ export async function blockTask(
  * the user may want to keep a task graph across conversation clears.
  */
 export async function resetTaskList(taskListId: string): Promise<void> {
-  const lockPath = await ensureTaskListLockFile(taskListId);
-  const release = await lockfile.lock(lockPath, LOCK_OPTIONS);
-  try {
+  return withTaskListLock(taskListId, async () => {
     const current = await findHighestTaskIdFromFiles(taskListId);
     if (current > 0) {
       const existing = await readHighWaterMark(taskListId);
@@ -383,8 +600,9 @@ export async function resetTaskList(taskListId: string): Promise<void> {
     try {
       files = await readdir(getTasksDir(taskListId));
     } catch {
-      files = [];
+      return;
     }
+
     for (const file of files) {
       if (file.endsWith(".json") && !file.startsWith(".")) {
         try {
@@ -395,9 +613,7 @@ export async function resetTaskList(taskListId: string): Promise<void> {
       }
     }
     notifyTasksUpdated(taskListId);
-  } finally {
-    await release();
-  }
+  });
 }
 
 // ─── Derived helpers ───────────────────────────────────────────────

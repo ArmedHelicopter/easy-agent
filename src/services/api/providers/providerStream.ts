@@ -143,7 +143,13 @@ export function prepareRequest(
     model: profile.model,
     max_tokens: profile.maxTokens ?? params.maxTokens ?? DEFAULT_MAX_TOKENS,
     messages: params.messages,
-    ...(params.system ? { system: params.system } : {}),
+    ...(params.system
+      ? {
+          system: Array.isArray(params.system)
+            ? params.system.map((b) => b.text).join("\n\n")
+            : params.system,
+        }
+      : {}),
     ...(params.tools && params.tools.length > 0 ? { tools: params.tools } : {}),
     ...(params.toolChoice ? { tool_choice: params.toolChoice } : {}),
   } as unknown as AnthropicBody;

@@ -36,13 +36,63 @@ import { writeStreamDebug } from "../../utils/streamDebug.js";
 import { classifyAPIError, getUserFacingErrorMessage, toFriendlyError } from "./errors.js";
 import { callWithRetry, decideRetry, getMaxRetries, sleep, type QuerySource } from "./withRetry.js";
 
+export type AnthropicSystemPrompt =
+  | string
+  | Array<{ type: "text"; text: string; cache_control?: { type: "ephemeral" } }>;
+
+export function formatAnthropicSystem(
+  system?: AnthropicSystemPrompt,
+): Anthropic.MessageCreateParamsStreaming["system"] | undefined {
+  if (!system) return undefined;
+  if (Array.isArray(system)) {
+    return system as Anthropic.MessageCreateParamsStreaming["system"];
+  }
+  if (typeof system === "string") {
+    if (system.includes("<SYSTEM_STATIC_CONTEXT>") && system.includes("</SYSTEM_STATIC_CONTEXT>")) {
+      const staticStart = "<SYSTEM_STATIC_CONTEXT>";
+      const staticEnd = "</SYSTEM_STATIC_CONTEXT>";
+      const sIdx = system.indexOf(staticStart);
+      const eIdx = system.indexOf(staticEnd);
+      const staticText = system.slice(sIdx + staticStart.length, eIdx).trim();
+      const dynamicText = (
+        system.slice(0, sIdx) +
+        "\n\n" +
+        system.slice(eIdx + staticEnd.length)
+      )
+        .replace(/<SYSTEM_DYNAMIC_CONTEXT>|<\/SYSTEM_DYNAMIC_CONTEXT>/g, "")
+        .trim();
+      const sysBlocks: Array<{ type: "text"; text: string; cache_control?: { type: "ephemeral" } }> = [];
+      if (staticText) {
+        sysBlocks.push({ type: "text", text: staticText, cache_control: { type: "ephemeral" } });
+      }
+      if (dynamicText) {
+        sysBlocks.push({ type: "text", text: dynamicText });
+      }
+      return sysBlocks.length > 0
+        ? (sysBlocks as unknown as Anthropic.MessageCreateParamsStreaming["system"])
+        : system;
+    }
+  }
+  return system;
+}
+
+export function formatAnthropicTools(tools?: Anthropic.Tool[]): Anthropic.Tool[] | undefined {
+  if (!tools || tools.length === 0) return undefined;
+  return tools.map((tool, idx) => {
+    if (idx === tools.length - 1) {
+      return { ...tool, cache_control: { type: "ephemeral" as const } } as unknown as Anthropic.Tool;
+    }
+    return tool;
+  });
+}
+
 // ─── Request Parameters ────────────────────────────────────────────
 
 export interface StreamRequestParams {
   messages: MessageParam[];
   model?: string;
   maxTokens?: number;
-  system?: string;
+  system?: AnthropicSystemPrompt;
   tools?: Anthropic.Tool[];
   /**
    * Forces a particular tool-use behavior (e.g. `{ type: "tool", name }` to
@@ -155,13 +205,16 @@ async function* streamOnce(params: StreamRequestParams): AsyncGenerator<StreamEv
     thinkingParam !== undefined,
     endpointKey,
   );
+  const formattedSystem = formatAnthropicSystem(params.system);
+  const formattedTools = formatAnthropicTools(params.tools);
+
   const baseParams = {
     model,
     max_tokens: maxTokens,
     messages: normalizedMessages,
     stream: true as const,
-    ...(params.system && { system: params.system }),
-    ...(params.tools && params.tools.length > 0 && { tools: params.tools }),
+    ...(formattedSystem && { system: formattedSystem }),
+    ...(formattedTools && formattedTools.length > 0 && { tools: formattedTools }),
     ...(params.toolChoice && { tool_choice: params.toolChoice }),
   };
   // Pass thinking / output_config as extra body entries to avoid strict-SDK
@@ -443,7 +496,6 @@ export async function* streamMessage(
   let attempt = 0;
   let consecutive529 = 0;
 
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     attempt++;
     const inner = streamOnce(params);
@@ -558,14 +610,17 @@ export async function createMessage(
   // history with thinkingOn=false: this strips signatures + trailing/orphan
   // thinking blocks that would otherwise 400 a thinking-disabled request.
   const bgMessages = normalizeMessagesForAPI(params.messages, model, false);
+  const formattedSystem = formatAnthropicSystem(params.system);
+  const formattedTools = formatAnthropicTools(params.tools);
+
   const response = await callWithRetry(
     () =>
       client.messages.create({
         model,
         max_tokens: maxTokens,
         messages: bgMessages,
-        ...(params.system && { system: params.system }),
-        ...(params.tools && params.tools.length > 0 && { tools: params.tools }),
+        ...(formattedSystem && { system: formattedSystem }),
+        ...(formattedTools && formattedTools.length > 0 && { tools: formattedTools }),
         ...(params.toolChoice && { tool_choice: params.toolChoice }),
       }),
     {
@@ -641,6 +696,27 @@ function isThinkingOnlyContent(content: unknown): boolean {
   );
 }
 
+function mergeMessageContents(
+  c1: MessageParam["content"],
+  c2: MessageParam["content"],
+): MessageParam["content"] {
+  if (typeof c1 === "string" && typeof c2 === "string") {
+    if (!c1) return c2;
+    if (!c2) return c1;
+    return `${c1}\n\n${c2}`;
+  }
+  const toBlocks = (c: MessageParam["content"]): Array<Record<string, unknown>> => {
+    if (typeof c === "string") {
+      return c.length > 0 ? [{ type: "text", text: c }] : [];
+    }
+    if (Array.isArray(c)) {
+      return c as unknown as Array<Record<string, unknown>>;
+    }
+    return [];
+  };
+  return [...toBlocks(c1), ...toBlocks(c2)] as unknown as MessageParam["content"];
+}
+
 // Module-level memo of the endpoint identity that issued the thinking
 // signatures currently in history. When the active endpoint changes
 // (different baseURL / model), the stored signatures are invalid — the API
@@ -683,6 +759,18 @@ export function normalizeMessagesForAPI(
     if (isThinkingOnlyContent(msg.content)) return false;
     return true;
   });
+
+  // 2) Merge adjacent / consecutive messages with the same role (e.g. multiple user messages)
+  const merged: MessageParam[] = [];
+  for (const msg of normalized) {
+    const prev = merged[merged.length - 1];
+    if (prev && prev.role === msg.role) {
+      prev.content = mergeMessageContents(prev.content, msg.content);
+    } else {
+      merged.push({ ...msg });
+    }
+  }
+  normalized = merged;
 
   // 2) Strip trailing thinking/redacted_thinking blocks from the last
   //    assistant message. The API rejects an assistant turn if its last

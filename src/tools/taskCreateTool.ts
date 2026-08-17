@@ -11,16 +11,21 @@
  *   - app-state auto-expand (we always render TaskList when in task mode)
  */
 
+import { z } from "zod";
 import { createTask, getTaskListId } from "../state/taskStore.js";
 import { isTaskModeEnabled } from "../state/taskModeStore.js";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
+import { parseToolInput } from "./validation.js";
 
 const TOOL_NAME = "TaskCreate";
 
-function pickString(input: Record<string, unknown>, key: string): string | undefined {
-  const value = input[key];
-  return typeof value === "string" ? value : undefined;
-}
+export const TaskCreateInputSchema = z.object({
+  subject: z.string().min(1, "subject is required"),
+  description: z.string().min(1, "description is required"),
+  activeForm: z.string().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+export type TaskCreateInput = z.infer<typeof TaskCreateInputSchema>;
 
 export const taskCreateTool: Tool = {
   name: TOOL_NAME,
@@ -59,17 +64,9 @@ export const taskCreateTool: Tool = {
   },
 
   async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const subject = pickString(input, "subject")?.trim();
-    const description = pickString(input, "description")?.trim();
-    const activeForm = pickString(input, "activeForm")?.trim();
-    const metadata =
-      input.metadata && typeof input.metadata === "object" && !Array.isArray(input.metadata)
-        ? (input.metadata as Record<string, unknown>)
-        : undefined;
-
-    if (!subject) return { content: "Error: `subject` must be a non-empty string.", isError: true };
-    if (!description)
-      return { content: "Error: `description` must be a non-empty string.", isError: true };
+    const parsed = parseToolInput(TaskCreateInputSchema, input);
+    if (!parsed.ok) return parsed.result;
+    const { subject, description, activeForm, metadata } = parsed.data;
 
     const taskListId = getTaskListId(context.sessionId ?? "default");
     const id = await createTask(taskListId, {

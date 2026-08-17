@@ -29,8 +29,7 @@
 
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
-import * as path from "node:path";
-import { getEasyAgentHome, getStatePath } from "../utils/paths.js";
+import { getEasyAgentHome, getStatePath, normalizeCanonicalPath } from "../utils/paths.js";
 import { findGitRoot } from "../utils/worktree.js";
 
 interface ProjectState {
@@ -68,8 +67,9 @@ export function resetGlobalStateCache(): void {
 }
 
 function normalizeKey(p: string): string {
-  return path.resolve(p).split(path.sep).join("/");
+  return normalizeCanonicalPath(p);
 }
+
 
 /**
  * Canonical key for a working directory: the enclosing git repo root when

@@ -82,11 +82,14 @@ export async function findGitRoot(cwd: string): Promise<string | null> {
     try {
       const dotGit = path.join(current, ".git");
       // .git can be a directory (normal repo) OR a file (submodule /
-      // linked worktree). Either is enough to call `current` the root.
-      await fs.stat(dotGit);
+      // linked worktree). If it's a directory, check for HEAD to ignore empty .git dirs.
+      const stat = await fs.stat(dotGit);
+      if (stat.isDirectory()) {
+        await fs.stat(path.join(dotGit, "HEAD"));
+      }
       return current;
     } catch {
-      // not present here — keep walking
+      // not present or not a valid git root — keep walking
     }
     const parent = path.dirname(current);
     if (parent === current) return null;

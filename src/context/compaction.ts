@@ -7,7 +7,17 @@ import type { Usage } from "../types/message.js";
 export const OLD_TOOL_RESULT_PLACEHOLDER = "[Old tool result content cleared]";
 const MICROCOMPACT_MIN_MESSAGES = 10;
 const MICROCOMPACT_KEEP_RECENT_MESSAGES = 8;
-const COMPACTABLE_TOOLS = new Set(["Read", "Grep", "Glob", "Bash", "Edit", "Write"]);
+const COMPACTABLE_TOOLS = new Set([
+  "Read",
+  "Grep",
+  "Glob",
+  "Bash",
+  "PowerShell",
+  "Edit",
+  "MultiEdit",
+  "Write",
+  "WebFetch",
+]);
 
 const NO_TOOLS_PREAMBLE = `CRITICAL: Respond with TEXT ONLY. Do NOT call any tools.
 
@@ -103,6 +113,20 @@ function collectToolResultIdsFromMessage(message: MessageParam): string[] {
     .map((block) => block.tool_use_id);
 }
 
+function collectToolNameMap(messages: MessageParam[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const message of messages) {
+    if (isContentBlocks(message.content)) {
+      for (const block of message.content) {
+        if (block.type === "tool_use") {
+          map.set(block.id, block.name);
+        }
+      }
+    }
+  }
+  return map;
+}
+
 function microCompactToolResultContent(content: unknown): string | null {
   if (Array.isArray(content)) {
     const hasOnlyBinary = (content as ContentBlockParam[]).every(
@@ -113,7 +137,10 @@ function microCompactToolResultContent(content: unknown): string | null {
   return null;
 }
 
-function microCompactMessage(message: MessageParam): {
+function microCompactMessage(
+  message: MessageParam,
+  toolNameMap: Map<string, string>,
+): {
   message: MessageParam;
   compactedToolIds: string[];
 } {
@@ -145,8 +172,12 @@ function microCompactMessage(message: MessageParam): {
       return block;
     }
 
-    const toolName = block.content.match(/^([A-Za-z0-9_-]+):/)?.[1] ?? null;
+    const toolName = toolNameMap.get(block.tool_use_id);
     if (!toolName || !COMPACTABLE_TOOLS.has(toolName)) {
+      return block;
+    }
+
+    if (block.content === OLD_TOOL_RESULT_PLACEHOLDER) {
       return block;
     }
 
@@ -168,13 +199,14 @@ export function microCompactMessages(messages: MessageParam[]): {
     return { messages, compactedToolIds: [] };
   }
 
+  const toolNameMap = collectToolNameMap(messages);
   const compactedToolIds: string[] = [];
   const nextMessages = messages.map((message, index) => {
     if (index >= messages.length - MICROCOMPACT_KEEP_RECENT_MESSAGES) {
       return message;
     }
 
-    const result = microCompactMessage(message);
+    const result = microCompactMessage(message, toolNameMap);
     compactedToolIds.push(...result.compactedToolIds);
     return result.message;
   });

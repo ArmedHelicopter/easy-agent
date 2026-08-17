@@ -31,6 +31,8 @@ import {
 import { initSessionStorage, appendTranscriptEntry, getSessionPaths } from "../../src/session/storage.js";
 import { getTaskMode, setTaskMode } from "../../src/state/taskModeStore.js";
 
+import { isolateHome, rmRetry } from "../helpers/testUtils.js";
+
 const GOLDEN_PATH = path.join(
   import.meta.dirname,
   "..",
@@ -54,8 +56,10 @@ const SEED_MESSAGES: MessageParam[] = [
 const replacements: Array<[RegExp | string, string]> = [];
 
 function registerPathReplacement(absPath: string, token: string): void {
-  // Match the literal path anywhere in a line.
+  // Match the literal path anywhere in a line (both slashes).
   replacements.push([absPath, token]);
+  replacements.push([absPath.replace(/\\/g, "/"), token]);
+  replacements.push([absPath.replace(/\//g, "\\"), token]);
 }
 
 function normalize(text: string): string {
@@ -81,11 +85,26 @@ function normalize(text: string): string {
   out = out.split(process.version).join("<NODE>");
   // Home dir → <HOME>
   out = out.split(os.homedir()).join("<HOME>");
+  out = out.split(os.homedir().replace(/\\/g, "/")).join("<HOME>");
   // /doctor: endpoint reachability is a live network probe — collapse it
   // (matches anywhere on the line, so the "  | " indent prefix is preserved).
   out = out.replace(/[✓⚠✗] Endpoint (reachable|not reachable)[^\n]*/g, "<ENDPOINT_PROBE>");
+  // /doctor: Endpoint url depends on env — collapse it
+  out = out.replace(/Endpoint: https?:\/\/[^\n]*/g, "Endpoint: <ENDPOINT>");
   // /doctor: API-auth-token status depends on the ambient environment — collapse it.
   out = out.replace(/[✓✗] (API auth token present|No API auth token)[^\n]*/g, "<AUTH_TOKEN>");
+  // /doctor: Sandbox status depends on host OS
+  out = out.replace(/Sandbox: [^\n]+/g, "Sandbox: <SANDBOX_STATUS>");
+  // /copy: clipboard availability depends on environment (clip.exe, xclip, etc.)
+  // Normalize both success and failure to a stable placeholder.
+  out = out.replace(
+    /command\[info\]:\n {2}\| Copied reply #\d+ to clipboard \([^)]+\)\.\n {2}\| {3}[^\n]+/g,
+    "command[info]:\n  | <CLIPBOARD_COPY_RESULT>",
+  );
+  out = out.replace(
+    /command\[error\]:\n {2}\| Could not copy to clipboard: [^\n]+/g,
+    "command[info]:\n  | <CLIPBOARD_COPY_RESULT>",
+  );
   // Empty command-output rows are formatted as `"  | "` for readability in
   // memory, but the golden should not carry invisible trailing whitespace.
   return out
@@ -205,15 +224,10 @@ function makeEngine(cwd: string, overrides: Partial<QueryEngineOptions> = {}): Q
 async function buildRecording(): Promise<string> {
   const sections: string[] = [];
   const tmpRoot = await mkdtemp(path.join(os.tmpdir(), "easy-agent-char-"));
-  // Local slash commands must be characterized against an empty user profile.
-  // Otherwise a developer's ~/.easy-agent/settings.json, plugins, skills, or
-  // agents silently change the golden (installing any plugin used to make this
-  // test fail). Node's os.homedir() observes HOME on POSIX, matching the
-  // isolation strategy used by the stage-specific integration suites.
-  const originalHome = process.env.HOME;
   const isolatedHome = path.join(tmpRoot, "home");
   await mkdir(isolatedHome, { recursive: true });
-  process.env.HOME = isolatedHome;
+  const restoreHome = isolateHome(isolatedHome);
+  registerPathReplacement(isolatedHome, "<HOME>");
   registerPathReplacement(tmpRoot, "<TMP>");
   registerPathReplacement(os.tmpdir(), "<TMPDIR>");
 
@@ -421,9 +435,8 @@ async function buildRecording(): Promise<string> {
   await section("unknown", async () => [await record(makeEngine(isolatedCwd), "/bogus")]);
 
   const recording = normalize(sections.join("\n\n"));
-  if (originalHome === undefined) delete process.env.HOME;
-  else process.env.HOME = originalHome;
-  await rm(tmpRoot, { recursive: true, force: true });
+  restoreHome();
+  await rmRetry(tmpRoot);
 
   return recording;
 }

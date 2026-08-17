@@ -1,7 +1,10 @@
 import { test } from "node:test";
 
 /**
- * Decisive Benchmark Experiment: Precondition Type-Gating for Molecular Docking.
+ * Standalone 25-tool docking *simulator* (predicate unit test).
+ *
+ * This file does NOT import the production registry or typeChecker.
+ * Production-path gating lives in tests/integration/docking-gating.test.ts.
  *
  * Evaluates whether formal precondition type-checking can deterministically:
  * 1. Collapse a candidate tool pool (25 tools) down to <= 8 valid tools.

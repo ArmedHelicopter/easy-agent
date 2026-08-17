@@ -54,6 +54,8 @@ import {
 import { bootstrapUserCommands } from "../../src/commands/userCommands/bootstrap.js";
 import { updateUserSettings, readMergedStringSetting } from "../../src/utils/settings.js";
 
+import { isolateHome, rmRetry } from "../helpers/testUtils.js";
+
 // ─── Test plumbing ──────────────────────────────────────────────────
 
 const failures: string[] = [];
@@ -74,15 +76,13 @@ function assert(condition: unknown, label: string): void {
 async function withTempEnv(fn: (tmpHome: string, tmpCwd: string) => Promise<void>): Promise<void> {
   const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "stage23-home-"));
   const tmpCwd = await fs.mkdtemp(path.join(os.tmpdir(), "stage23-cwd-"));
-  const prevHome = process.env["HOME"];
-  process.env["HOME"] = tmpHome;
+  const restoreHome = isolateHome(tmpHome);
   try {
     await fn(tmpHome, tmpCwd);
   } finally {
-    if (prevHome !== undefined) process.env["HOME"] = prevHome;
-    else delete process.env["HOME"];
-    await fs.rm(tmpHome, { recursive: true, force: true });
-    await fs.rm(tmpCwd, { recursive: true, force: true });
+    restoreHome();
+    await rmRetry(tmpHome);
+    await rmRetry(tmpCwd);
     clearOutputStyles();
     clearUserCommands();
   }

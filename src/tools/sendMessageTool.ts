@@ -31,28 +31,20 @@
  * call without a teammate identity is coming from the lead's session.
  */
 
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { isAgentTeamsEnabled } from "../utils/agentTeamsEnabled.js";
 import { getActiveTeam } from "../state/teamContext.js";
 import { readTeamFileAsync, TEAM_LEAD_NAME } from "../utils/teamHelpers.js";
 import { writeToMailbox } from "../utils/teammateMailbox.js";
+import { parseToolInput } from "./validation.js";
 
-interface SendMessageInput {
-  to: string;
-  message: string;
-  summary?: string;
-}
-
-function readInput(raw: Record<string, unknown>): SendMessageInput {
-  const to = typeof raw["to"] === "string" ? raw["to"].trim() : "";
-  const message = typeof raw["message"] === "string" ? raw["message"] : "";
-  const summary = typeof raw["summary"] === "string" ? raw["summary"].trim() : undefined;
-  return {
-    to,
-    message,
-    ...(summary ? { summary } : {}),
-  };
-}
+export const SendMessageInputSchema = z.object({
+  to: z.string().min(1, "to is required"),
+  message: z.string().min(1, "message is required"),
+  summary: z.string().optional(),
+});
+export type SendMessageInput = z.infer<typeof SendMessageInputSchema>;
 
 /**
  * Resolve the sender's display name from the tool context.
@@ -102,19 +94,9 @@ export const sendMessageTool: Tool = {
   },
 
   async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const { to, message, summary } = readInput(input);
-    if (!to) {
-      return {
-        content: "Error: 'to' is required (teammate name or '*').",
-        isError: true,
-      };
-    }
-    if (!message || !message.trim()) {
-      return {
-        content: "Error: 'message' is required and must be non-empty.",
-        isError: true,
-      };
-    }
+    const parsed = parseToolInput(SendMessageInputSchema, input);
+    if (!parsed.ok) return parsed.result;
+    const { to, message, summary } = parsed.data;
 
     const active = getActiveTeam();
     if (!active) {

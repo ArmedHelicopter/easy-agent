@@ -34,7 +34,7 @@ import {
   getProjectSettingsPath,
   getUserSettingsPath,
 } from "../utils/paths.js";
-import { readJsonSettingsFile } from "../utils/settings.js";
+import { readJsonSettingsFile } from "../utils/jsonFile.js";
 import { getManagedSettingsPath } from "./managedPath.js";
 import { isProjectTrusted } from "./globalState.js";
 import { validateSettings } from "./schema.js";

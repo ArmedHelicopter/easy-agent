@@ -19,16 +19,6 @@ import { DEFAULT_MODEL } from "../../src/services/api/client.js";
 import type { StreamEvent } from "../../src/types/message.js";
 
 async function main(): Promise<void> {
-  // ── Pre-flight check ──────────────────────────────────────────
-  if (!process.env.ANTHROPIC_AUTH_TOKEN) {
-    console.error(
-      "\x1b[31m✗ ANTHROPIC_AUTH_TOKEN is not set.\x1b[0m\n" +
-        "  Export it first:\n" +
-        "  export ANTHROPIC_AUTH_TOKEN=sk-ant-...\n",
-    );
-    throw new Error("test assertion failed");
-  }
-
   const userMessage = "用一句话介绍你自己，然后用三句话解释什么是 Agentic Loop。";
 
   console.log(`\x1b[90m── Model: ${DEFAULT_MODEL}\x1b[0m`);
@@ -99,6 +89,10 @@ async function main(): Promise<void> {
   console.log("\n\x1b[32m✓ Phase 1 verification passed!\x1b[0m");
 }
 
-test("streaming", async () => {
+test("streaming", async (t) => {
+  if (!process.env.ANTHROPIC_AUTH_TOKEN) {
+    t.skip("ANTHROPIC_AUTH_TOKEN is not set; skipping live API streaming test");
+    return;
+  }
   await main();
 });

@@ -1,5 +1,7 @@
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { BingSearchAdapter, createAdapter, type SearchResult } from "./webSearch/adapters.js";
+import { parseToolInput } from "./validation.js";
 
 /**
  * WebSearch — search the web and return a list of result links.
@@ -9,11 +11,12 @@ import { BingSearchAdapter, createAdapter, type SearchResult } from "./webSearch
  * Anthropic's server-side `web_search` tool (on Anthropic endpoints) and falls
  * back to scraping Bing otherwise. See webSearch/adapters.ts for selection.
  */
-interface WebSearchInput {
-  query: string;
-  allowed_domains?: string[];
-  blocked_domains?: string[];
-}
+export const WebSearchInputSchema = z.object({
+  query: z.string().min(2, "query must be at least 2 characters"),
+  allowed_domains: z.array(z.string()).optional(),
+  blocked_domains: z.array(z.string()).optional(),
+});
+export type WebSearchInput = z.infer<typeof WebSearchInputSchema>;
 
 function formatResults(query: string, results: SearchResult[]): string {
   if (results.length === 0) {
@@ -52,10 +55,9 @@ export const webSearchTool: Tool = {
   },
   maxResultSizeChars: 100_000,
   async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as WebSearchInput;
-    if (!input.query || typeof input.query !== "string" || input.query.trim().length < 2) {
-      return { content: "Error: query must be at least 2 characters", isError: true };
-    }
+    const parsed = parseToolInput(WebSearchInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
     if (input.allowed_domains?.length && input.blocked_domains?.length) {
       return {
         content: "Error: cannot specify both allowed_domains and blocked_domains",

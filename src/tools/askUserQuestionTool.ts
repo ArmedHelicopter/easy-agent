@@ -14,71 +14,34 @@
  *   AskUserQuestionTool.tsx (schema: questions[].{question,header,options,
  *   multiSelect}; result: "User has answered your questions: …").
  */
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult, UserQuestion } from "./Tool.js";
+import { parseToolInput } from "./validation.js";
 
 const HEADER_MAX = 12;
 
-interface RawOption {
-  label?: unknown;
-  description?: unknown;
-}
-interface RawQuestion {
-  question?: unknown;
-  header?: unknown;
-  options?: unknown;
-  multiSelect?: unknown;
-}
-
-function parseQuestions(input: Record<string, unknown>): UserQuestion[] | { error: string } {
-  const rawQuestions = input.questions;
-  if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
-    return { error: "questions must be a non-empty array (1-4 questions)" };
-  }
-  if (rawQuestions.length > 4) {
-    return { error: "at most 4 questions are allowed" };
-  }
-  const questions: UserQuestion[] = [];
-  const seenQuestions = new Set<string>();
-  for (const raw of rawQuestions as RawQuestion[]) {
-    if (typeof raw.question !== "string" || !raw.question.trim()) {
-      return { error: "each question needs a non-empty `question` string" };
-    }
-    if (typeof raw.header !== "string" || !raw.header.trim()) {
-      return { error: `question "${raw.question}" needs a short \`header\` label` };
-    }
-    if (seenQuestions.has(raw.question)) {
-      return { error: "question texts must be unique" };
-    }
-    seenQuestions.add(raw.question);
-    if (!Array.isArray(raw.options) || raw.options.length < 2 || raw.options.length > 4) {
-      return { error: `question "${raw.question}" must have 2-4 options` };
-    }
-    const options: UserQuestion["options"] = [];
-    const seenLabels = new Set<string>();
-    for (const opt of raw.options as RawOption[]) {
-      if (typeof opt.label !== "string" || !opt.label.trim()) {
-        return { error: `each option in "${raw.question}" needs a non-empty \`label\`` };
-      }
-      if (seenLabels.has(opt.label)) {
-        return { error: `option labels must be unique within "${raw.question}"` };
-      }
-      seenLabels.add(opt.label);
-      options.push({
-        label: opt.label,
-        ...(typeof opt.description === "string" && opt.description.trim()
-          ? { description: opt.description }
-          : {}),
-      });
-    }
-    questions.push({
-      question: raw.question,
-      header: raw.header.slice(0, HEADER_MAX),
-      options,
-      multiSelect: raw.multiSelect === true,
-    });
-  }
-  return questions;
-}
+export const AskUserQuestionInputSchema = z.object({
+  questions: z
+    .array(
+      z.object({
+        question: z.string().min(1, "question is required"),
+        header: z.string().min(1, "header is required"),
+        options: z
+          .array(
+            z.object({
+              label: z.string().min(1, "label is required"),
+              description: z.string().optional(),
+            }),
+          )
+          .min(2, "must have at least 2 options")
+          .max(4, "must have at most 4 options"),
+        multiSelect: z.boolean().optional(),
+      }),
+    )
+    .min(1, "questions must be a non-empty array (1-4 questions)")
+    .max(4, "at most 4 questions are allowed"),
+});
+export type AskUserQuestionInput = z.infer<typeof AskUserQuestionInputSchema>;
 
 export const askUserQuestionTool: Tool = {
   name: "AskUserQuestion",
@@ -137,9 +100,34 @@ export const askUserQuestionTool: Tool = {
   },
 
   async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const parsed = parseQuestions(input);
-    if (!Array.isArray(parsed)) {
-      return { content: `Error: ${parsed.error}`, isError: true };
+    const parsed = parseToolInput(AskUserQuestionInputSchema, input);
+    if (!parsed.ok) {
+      return parsed.result;
+    }
+
+    const questions: UserQuestion[] = [];
+    const seenQuestions = new Set<string>();
+    for (const raw of parsed.data.questions) {
+      if (seenQuestions.has(raw.question)) {
+        return { content: "Error: question texts must be unique", isError: true };
+      }
+      seenQuestions.add(raw.question);
+      const seenLabels = new Set<string>();
+      for (const opt of raw.options) {
+        if (seenLabels.has(opt.label)) {
+          return {
+            content: `Error: option labels must be unique within "${raw.question}"`,
+            isError: true,
+          };
+        }
+        seenLabels.add(opt.label);
+      }
+      questions.push({
+        question: raw.question,
+        header: raw.header.slice(0, HEADER_MAX),
+        options: raw.options,
+        multiSelect: raw.multiSelect === true,
+      });
     }
 
     if (!context.requestUserQuestion) {
@@ -151,7 +139,7 @@ export const askUserQuestionTool: Tool = {
       };
     }
 
-    const response = await context.requestUserQuestion({ questions: parsed });
+    const response = await context.requestUserQuestion({ questions });
     if (!response) {
       return {
         content: "The user declined to answer the question(s).",

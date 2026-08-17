@@ -190,11 +190,11 @@ async function main(): Promise<void> {
     "http://notld/",
   ];
   for (const u of blocked) {
-    assert(validateFetchUrl(u).ok === false, `blocks unsafe URL: ${u}`);
+    assert((await validateFetchUrl(u)).ok === false, `blocks unsafe URL: ${u}`);
   }
   const allowed = ["https://example.com/docs", "http://react.dev/learn", "https://8.8.8.8/"];
   for (const u of allowed) {
-    assert(validateFetchUrl(u).ok === true, `allows public URL: ${u}`);
+    assert((await validateFetchUrl(u)).ok === true, `allows public URL: ${u}`);
   }
 
   console.log("\n[4] WebFetch preapproved hosts");

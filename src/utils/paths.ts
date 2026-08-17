@@ -139,3 +139,20 @@ export function getLocalSettingsPath(cwd: string): string {
 export function getSettingsPaths(cwd: string): { user: string; project: string } {
   return { user: getUserSettingsPath(), project: getProjectSettingsPath(cwd) };
 }
+
+// ─── Normalization helpers ───────────────────────────────────────────
+
+/**
+ * Normalizes a filesystem path for stable hashing and comparison.
+ * On case-insensitive operating systems (Windows and macOS), paths are converted
+ * to lowercase and forward slashes so that `E:\AI\easy-agent` and `e:\ai\easy-agent`
+ * produce identical keys and hashes.
+ */
+export function normalizeCanonicalPath(p: string): string {
+  const resolved = path.resolve(p).split(path.sep).join("/");
+  if (process.platform === "win32" || process.platform === "darwin") {
+    return resolved.toLowerCase();
+  }
+  return resolved;
+}
+

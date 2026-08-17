@@ -21,6 +21,7 @@ export function* handleClearCommand(
   ctx: CommandContext,
 ): Generator<QueryEngineEvent, { handled: boolean }> {
   ctx.setMessages([]);
+  ctx.invalidateUsageAnchor();
   yield { type: "session_cleared" };
   yield { type: "messages_updated", messages: [] };
   yield { type: "command", kind: "info", message: "Conversation cleared." };

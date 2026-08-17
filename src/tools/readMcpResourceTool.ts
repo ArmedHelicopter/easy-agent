@@ -2,9 +2,11 @@ import {
   ReadResourceResultSchema,
   type ReadResourceResult,
 } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { getMcpRegistry } from "../services/mcp/registry.js";
 import type { ConnectedMcpServer } from "../types/mcp.js";
+import { parseToolInput } from "./validation.js";
 
 /**
  * ReadMcpResource — read a single resource (by URI) from a connected MCP server.
@@ -14,10 +16,11 @@ import type { ConnectedMcpServer } from "../types/mcp.js";
  * not decoded for vision — multimodal persistence lands in a later stage, so
  * for now we stringify a placeholder (consistent with §16's MCP image handling).
  */
-interface ReadMcpResourceInput {
-  server: string;
-  uri: string;
-}
+export const ReadMcpResourceInputSchema = z.object({
+  server: z.string().min(1, "server is required"),
+  uri: z.string().min(1, "uri is required"),
+});
+export type ReadMcpResourceInput = z.infer<typeof ReadMcpResourceInputSchema>;
 
 interface ReadContent {
   uri: string;
@@ -46,10 +49,9 @@ export const readMcpResourceTool: Tool = {
   },
   maxResultSizeChars: 100_000,
   async call(rawInput: Record<string, unknown>, _context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as ReadMcpResourceInput;
-    if (!input.server || !input.uri) {
-      return { content: "Error: server and uri are required", isError: true };
-    }
+    const parsed = parseToolInput(ReadMcpResourceInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
 
     const server = findConnected(input.server);
     if (!server) {

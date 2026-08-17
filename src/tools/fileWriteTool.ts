@@ -1,12 +1,15 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { resolveWorkspacePath } from "./pathUtils.js";
+import { parseToolInput } from "./validation.js";
 
-interface FileWriteInput {
-  file_path: string;
-  content: string;
-}
+export const FileWriteInputSchema = z.object({
+  file_path: z.string().min(1, "file_path is required"),
+  content: z.string(),
+});
+export type FileWriteInput = z.infer<typeof FileWriteInputSchema>;
 
 export const fileWriteTool: Tool = {
   name: "Write",
@@ -20,13 +23,9 @@ export const fileWriteTool: Tool = {
     required: ["file_path", "content"],
   },
   async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as FileWriteInput;
-    if (!input.file_path) {
-      return { content: "Error: file_path is required", isError: true };
-    }
-    if (typeof input.content !== "string") {
-      return { content: "Error: content must be a string", isError: true };
-    }
+    const parsed = parseToolInput(FileWriteInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
 
     let resolvedPath: string;
     try {

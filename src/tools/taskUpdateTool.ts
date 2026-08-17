@@ -16,28 +16,26 @@
  * "finished with it, throw it away" flow one call instead of two.
  */
 
+import { z } from "zod";
 import { blockTask, deleteTask, getTask, getTaskListId, updateTask } from "../state/taskStore.js";
 import { isTaskModeEnabled } from "../state/taskModeStore.js";
-import type { Task, TaskStatus } from "../types/task.js";
-import { TASK_STATUSES } from "../types/task.js";
+import type { Task } from "../types/task.js";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
+import { parseToolInput } from "./validation.js";
 
 const TOOL_NAME = "TaskUpdate";
 
-type UpdateStatus = TaskStatus | "deleted";
-const UPDATE_STATUSES: ReadonlySet<string> = new Set<string>([...TASK_STATUSES, "deleted"]);
-
-function pickString(input: Record<string, unknown>, key: string): string | undefined {
-  const value = input[key];
-  return typeof value === "string" ? value : undefined;
-}
-
-function pickStringArray(input: Record<string, unknown>, key: string): string[] | undefined {
-  const value = input[key];
-  if (!Array.isArray(value)) return undefined;
-  const strings = value.filter((x): x is string => typeof x === "string");
-  return strings.length === value.length ? strings : undefined;
-}
+export const TaskUpdateInputSchema = z.object({
+  taskId: z.string().min(1, "taskId is required"),
+  subject: z.string().optional(),
+  description: z.string().optional(),
+  activeForm: z.string().optional(),
+  status: z.enum(["pending", "in_progress", "completed", "deleted"]).optional(),
+  addBlocks: z.array(z.string()).optional(),
+  addBlockedBy: z.array(z.string()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+export type TaskUpdateInput = z.infer<typeof TaskUpdateInputSchema>;
 
 function mergeMetadata(
   existing: Record<string, unknown> | undefined,
@@ -98,21 +96,22 @@ export const taskUpdateTool: Tool = {
   },
 
   async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const taskId = pickString(input, "taskId")?.trim();
-    if (!taskId) return { content: "Error: `taskId` is required.", isError: true };
+    const parsed = parseToolInput(TaskUpdateInputSchema, input);
+    if (!parsed.ok) return parsed.result;
+    const {
+      taskId,
+      subject,
+      description,
+      activeForm,
+      status: statusValue,
+      addBlocks,
+      addBlockedBy,
+      metadata,
+    } = parsed.data;
 
     const taskListId = getTaskListId(context.sessionId ?? "default");
     const existing = await getTask(taskListId, taskId);
     if (!existing) return { content: `Task #${taskId} not found`, isError: true };
-
-    // Short-circuit status="deleted": run the cascading delete and
-    // return immediately. Any other updates in the same call are
-    // ignored — deleting a task means the edits are moot anyway.
-    const rawStatus = pickString(input, "status");
-    if (rawStatus !== undefined && !UPDATE_STATUSES.has(rawStatus)) {
-      return { content: `Error: invalid status '${rawStatus}'.`, isError: true };
-    }
-    const statusValue = rawStatus as UpdateStatus | undefined;
 
     if (statusValue === "deleted") {
       const ok = await deleteTask(taskListId, taskId);
@@ -124,17 +123,14 @@ export const taskUpdateTool: Tool = {
     const updates: Partial<Omit<Task, "id">> = {};
     const updatedFields: string[] = [];
 
-    const subject = pickString(input, "subject");
     if (subject !== undefined && subject !== existing.subject) {
       updates.subject = subject;
       updatedFields.push("subject");
     }
-    const description = pickString(input, "description");
     if (description !== undefined && description !== existing.description) {
       updates.description = description;
       updatedFields.push("description");
     }
-    const activeForm = pickString(input, "activeForm");
     if (activeForm !== undefined && activeForm !== existing.activeForm) {
       updates.activeForm = activeForm;
       updatedFields.push("activeForm");
@@ -143,11 +139,8 @@ export const taskUpdateTool: Tool = {
       updates.status = statusValue;
       updatedFields.push("status");
     }
-    if (input.metadata && typeof input.metadata === "object" && !Array.isArray(input.metadata)) {
-      updates.metadata = mergeMetadata(
-        existing.metadata,
-        input.metadata as Record<string, unknown>,
-      );
+    if (metadata !== undefined) {
+      updates.metadata = mergeMetadata(existing.metadata, metadata);
       updatedFields.push("metadata");
     }
 
@@ -159,7 +152,6 @@ export const taskUpdateTool: Tool = {
     // block/blockedBy pair see the freshest state. blockTask maintains
     // both directions so the graph stays consistent even if the model
     // only names one side.
-    const addBlocks = pickStringArray(input, "addBlocks");
     if (addBlocks && addBlocks.length > 0) {
       let changed = false;
       for (const downstreamId of addBlocks) {
@@ -170,7 +162,6 @@ export const taskUpdateTool: Tool = {
       if (changed) updatedFields.push("blocks");
     }
 
-    const addBlockedBy = pickStringArray(input, "addBlockedBy");
     if (addBlockedBy && addBlockedBy.length > 0) {
       let changed = false;
       for (const upstreamId of addBlockedBy) {

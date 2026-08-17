@@ -3,7 +3,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type { MemoryEntry, MemoryFrontmatter, MemoryType } from "./memoryTypes.js";
 import { isMemoryType } from "./memoryTypes.js";
-import { getProjectsRoot } from "../../utils/paths.js";
+import { getProjectsRoot, normalizeCanonicalPath } from "../../utils/paths.js";
 
 export const MEMORY_ENTRYPOINT = "MEMORY.md";
 export const MAX_ENTRYPOINT_LINES = 200;
@@ -62,7 +62,8 @@ async function findCanonicalGitRoot(cwd: string): Promise<string> {
 export async function getProjectPathInfo(cwd: string): Promise<ProjectPathInfo> {
   const gitRoot = await findCanonicalGitRoot(cwd);
   const slugBase = sanitizeSlug(path.basename(gitRoot));
-  const suffix = crypto.createHash("sha256").update(gitRoot).digest("hex").slice(0, 16);
+  const canonicalRoot = normalizeCanonicalPath(gitRoot);
+  const suffix = crypto.createHash("sha256").update(canonicalRoot).digest("hex").slice(0, 16);
   const projectKey = `${slugBase}-${suffix}`;
   return {
     gitRoot,
@@ -70,6 +71,7 @@ export async function getProjectPathInfo(cwd: string): Promise<ProjectPathInfo> 
     projectDir: path.join(getProjectsRoot(), projectKey),
   };
 }
+
 
 export async function getProjectMemoryDir(cwd: string): Promise<string> {
   const { projectDir } = await getProjectPathInfo(cwd);

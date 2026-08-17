@@ -45,8 +45,9 @@
  *     write-one, mark-all-read.
  */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { randomBytes } from "node:crypto";
 import lockfile from "proper-lockfile";
 import { getTeamDir, sanitizeName } from "./teamHelpers.js";
 
@@ -121,6 +122,44 @@ export async function readMailbox(agentName: string, teamName: string): Promise<
 }
 
 /**
+ * Atomic write helper for mailbox files. Writes to a temporary file in the
+ * same directory, then renames the temporary file over the target file.
+ * Retries on transient Windows file lock errors (EPERM / EACCES / EBUSY).
+ */
+async function writeMailboxAtomic(filePath: string, content: string): Promise<void> {
+  const dir = dirname(filePath);
+  await mkdir(dir, { recursive: true });
+  const rand = randomBytes(6).toString("hex");
+  const tempPath = `${filePath}.${process.pid}.${Date.now()}.${rand}.tmp`;
+
+  await writeFile(tempPath, content, "utf-8");
+
+  const maxRetries = 5;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      await rename(tempPath, filePath);
+      return;
+    } catch (err: unknown) {
+      lastError = err;
+      const code = (err as NodeJS.ErrnoException | undefined)?.code;
+      if (code === "EPERM" || code === "EACCES" || code === "EBUSY") {
+        await new Promise((resolve) => setTimeout(resolve, 5 * Math.pow(2, attempt)));
+        continue;
+      }
+      break;
+    }
+  }
+
+  try {
+    await unlink(tempPath);
+  } catch {
+    // Ignore cleanup error
+  }
+  throw lastError;
+}
+
+/**
  * Append one message to a teammate's inbox. Acquires the per-inbox
  * lock for the full read-modify-write sequence so concurrent writers
  * end up with a consistent append-order rather than one stomping the
@@ -137,7 +176,7 @@ export async function writeToMailbox(
     release = await lockfile.lock(inboxPath, LOCK_OPTIONS);
     const messages = await readMailbox(recipientName, teamName);
     messages.push({ ...message, read: false });
-    await writeFile(inboxPath, JSON.stringify(messages, null, 2), "utf-8");
+    await writeMailboxAtomic(inboxPath, JSON.stringify(messages, null, 2));
   } finally {
     if (release) {
       try {
@@ -173,7 +212,7 @@ export async function markMessagesAsRead(agentName: string, teamName: string): P
       }
     }
     if (changed) {
-      await writeFile(inboxPath, JSON.stringify(messages, null, 2), "utf-8");
+      await writeMailboxAtomic(inboxPath, JSON.stringify(messages, null, 2));
     }
   } catch (error: unknown) {
     const code = (error as NodeJS.ErrnoException | undefined)?.code;
@@ -219,7 +258,7 @@ export async function drainUnreadMessages(
       }
     }
     if (changed) {
-      await writeFile(inboxPath, JSON.stringify(messages, null, 2), "utf-8");
+      await writeMailboxAtomic(inboxPath, JSON.stringify(messages, null, 2));
     }
     return unread;
   } catch (error: unknown) {

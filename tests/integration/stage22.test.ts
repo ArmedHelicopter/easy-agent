@@ -34,6 +34,7 @@ import { test } from "node:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import { isolateHome, rmRetry } from "../helpers/testUtils.js";
 
 import { executeHookCommand } from "../../src/hooks/executor.js";
 import {
@@ -85,15 +86,13 @@ function assert(condition: unknown, label: string): void {
 async function withTempHome(fn: (tmpHome: string, tmpCwd: string) => Promise<void>): Promise<void> {
   const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "stage22-home-"));
   const tmpCwd = await fs.mkdtemp(path.join(os.tmpdir(), "stage22-cwd-"));
-  const prevHome = process.env["HOME"];
-  process.env["HOME"] = tmpHome;
+  const restoreHome = isolateHome(tmpHome);
   try {
     await fn(tmpHome, tmpCwd);
   } finally {
-    if (prevHome !== undefined) process.env["HOME"] = prevHome;
-    else delete process.env["HOME"];
-    await fs.rm(tmpHome, { recursive: true, force: true });
-    await fs.rm(tmpCwd, { recursive: true, force: true });
+    restoreHome();
+    await rmRetry(tmpHome);
+    await rmRetry(tmpCwd);
     _resetHooksSettingsCache();
   }
 }

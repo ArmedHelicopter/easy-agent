@@ -33,6 +33,16 @@ import { isAgentTeamsEnabled } from "../utils/agentTeamsEnabled.js";
 import { getActiveTeam } from "../state/teamContext.js";
 import { readTeamFile, TEAM_LEAD_NAME } from "../utils/teamHelpers.js";
 
+/** Escape user-controlled strings interpolated into `<system-reminder>` (DEF-32). */
+export function escapeSystemReminderText(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
 /**
  * Render the Agent Teams system-reminder block. Returns `""` when the
  * feature flag is off, so the dynamic-sections filter drops it.
@@ -66,23 +76,25 @@ export function formatTeamSystemReminder(): string {
   if (teammates.length === 0) {
     memberLines.push(
       '- (No teammates yet — spawn one with `Agent({ name: "<short-name>", team_name: "' +
-        active.teamName +
+        escapeSystemReminderText(active.teamName) +
         '", run_in_background: true, prompt: "...", description: "..." })`.)',
     );
   } else {
     for (const t of activeTeammates) {
-      memberLines.push(`- ${t.name} [active] — agent_type=${t.agentType ?? "general-purpose"}`);
+      memberLines.push(
+        `- ${escapeSystemReminderText(t.name)} [active] — agent_type=${escapeSystemReminderText(t.agentType ?? "general-purpose")}`,
+      );
     }
     for (const t of idleTeammates) {
       memberLines.push(
-        `- ${t.name} [idle] — finished its task; SendMessage will queue but won't wake them up until they're respawned`,
+        `- ${escapeSystemReminderText(t.name)} [idle] — finished its task; SendMessage will queue but won't wake them up until they're respawned`,
       );
     }
   }
 
   return [
     "<system-reminder>",
-    `Agent Teams: you are the LEAD of team "${active.teamName}" (lead_agent_id: ${active.leadAgentId}).`,
+    `Agent Teams: you are the LEAD of team "${escapeSystemReminderText(active.teamName)}" (lead_agent_id: ${escapeSystemReminderText(active.leadAgentId)}).`,
     "",
     "Team members:",
     ...memberLines,

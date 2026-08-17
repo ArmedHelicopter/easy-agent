@@ -1,6 +1,16 @@
+import { z } from "zod";
 import { writeProjectMemory } from "../context/memory/memdir.js";
-import { isMemoryType } from "../context/memory/memoryTypes.js";
 import type { Tool, ToolResult } from "./Tool.js";
+import { parseToolInput } from "./validation.js";
+
+export const MemoryWriteInputSchema = z.object({
+  name: z.string().min(1, "name is required"),
+  description: z.string().min(1, "description is required"),
+  type: z.enum(["user", "feedback", "project", "reference"]),
+  content: z.string().min(1, "content is required"),
+  file_name: z.string().optional(),
+});
+export type MemoryWriteInput = z.infer<typeof MemoryWriteInputSchema>;
 
 export const memoryWriteTool: Tool = {
   name: "MemoryWrite",
@@ -22,19 +32,11 @@ export const memoryWriteTool: Tool = {
     required: ["name", "description", "type", "content"],
     additionalProperties: false,
   },
-  async call(input, context): Promise<ToolResult> {
-    const name = typeof input.name === "string" ? input.name.trim() : "";
-    const description = typeof input.description === "string" ? input.description.trim() : "";
-    const type = input.type;
-    const content = typeof input.content === "string" ? input.content.trim() : "";
-    const fileName = typeof input.file_name === "string" ? input.file_name.trim() : undefined;
-
-    if (!name || !description || !content || !isMemoryType(type)) {
-      return {
-        content: "Error: name, description, content, and a valid memory type are required.",
-        isError: true,
-      };
-    }
+  async call(rawInput, context): Promise<ToolResult> {
+    const parsed = parseToolInput(MemoryWriteInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const { name, description, type, content, file_name } = parsed.data;
+    const fileName = file_name?.trim() || undefined;
 
     const result = await writeProjectMemory({
       cwd: context.cwd,

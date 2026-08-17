@@ -157,13 +157,13 @@ command[info]:
   |
   | Context window: 200,000 tokens
   |
-  |   System prompt          ░░░░░░░░░░░░░░░░░░░░   0.8%  1,513 tok
+  |   System prompt          ░░░░░░░░░░░░░░░░░░░░   0.8%  1,548 tok
   |   AGENT.md + memory      ░░░░░░░░░░░░░░░░░░░░   0.0%  4 tok
   |   Tool definitions       █░░░░░░░░░░░░░░░░░░░   4.1%  8,135 tok
   |   Conversation history   ░░░░░░░░░░░░░░░░░░░░   0.0%  42 tok
-  |   Free space             ███████████████████░  95.2%  190,306 tok
+  |   Free space             ███████████████████░  95.1%  190,271 tok
   |
-  | Estimated used: 9,694 / 200,000 (4.8%)
+  | Estimated used: 9,729 / 200,000 (4.9%)
 <<< handled=true
 
 ### doctor
@@ -173,10 +173,10 @@ command[info]:
   |
   | ✓ Node.js <NODE>
   | <AUTH_TOKEN>
-  |   Endpoint: https://api.deepseek.com/anthropic
+  |   Endpoint: <ENDPOINT>
   | <ENDPOINT_PROBE>
   | ✓ MCP: none configured
-  | ✓ Sandbox: not supported on win32
+  | ✓ Sandbox: <SANDBOX_STATUS>
   | ✓ Settings files valid
   | ✓ Plugins: 0 active, no load errors
 <<< handled=true
@@ -189,8 +189,7 @@ command[info]:
 
 >>> /copy
 command[info]:
-  | Copied reply #1 to clipboard (10 chars, via clip).
-  |   2 + 2 = 4.
+  | <CLIPBOARD_COPY_RESULT>
 <<< handled=true
 
 >>> /copy 99
@@ -306,7 +305,7 @@ command[info]:
   |   2. project AGENT.md
   |      AGENT.md  (missing)
   |   3. memory index (MEMORY.md)
-  |      <HOME>\.easy-agent\projects\yrn18-1d700e6dedd37054\memory\MEMORY.md  (18 B)
+  |      <HOME>\.easy-agent\projects\yrn18-eb5d422b0fb2cc73\memory\MEMORY.md  (18 B)
   |
   | Usage: /memory edit <n>   open a file in $EDITOR (set $EDITOR or $VISUAL)
 <<< handled=true

@@ -2,10 +2,12 @@ import {
   ListResourcesResultSchema,
   type ListResourcesResult,
 } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { getMcpRegistry } from "../services/mcp/registry.js";
 import type { ConnectedMcpServer } from "../types/mcp.js";
 import { logWarn } from "../utils/log.js";
+import { parseToolInput } from "./validation.js";
 
 /**
  * ListMcpResources — list resources exposed by connected MCP servers.
@@ -15,9 +17,10 @@ import { logWarn } from "../utils/log.js";
  * addition to `tools`. Stage 16 only consumed tools; this completes the data
  * path by reading the `resources/list` capability.
  */
-interface ListMcpResourcesInput {
-  server?: string;
-}
+export const ListMcpResourcesInputSchema = z.object({
+  server: z.string().optional(),
+});
+export type ListMcpResourcesInput = z.infer<typeof ListMcpResourcesInputSchema>;
 
 interface ResourceEntry {
   uri: string;
@@ -46,7 +49,9 @@ export const listMcpResourcesTool: Tool = {
   },
   maxResultSizeChars: 100_000,
   async call(rawInput: Record<string, unknown>, _context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as ListMcpResourcesInput;
+    const parsed = parseToolInput(ListMcpResourcesInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
     const all = connectedServers();
     const targets = input.server ? all.filter((c) => c.name === input.server) : all;
 

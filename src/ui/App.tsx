@@ -36,6 +36,9 @@ import { useResumePicker } from "./hooks/useResumePicker.js";
 import { useMemoryPicker } from "./hooks/useMemoryPicker.js";
 import { useTeammateNavigation } from "./hooks/useTeammateNavigation.js";
 import { useTeammateView } from "./hooks/useTeammateViewState.js";
+import { useStdoutDimensions } from "./hooks/useStdoutDimensions.js";
+
+
 import { getAllUserInvocableSkills } from "../services/skills/registry.js";
 import { getAllUserCommands } from "../commands/userCommands/registry.js";
 import type { CommandSuggestion } from "./types.js";
@@ -125,19 +128,16 @@ export function App({
   // model reads a *.test.ts file) appear in the suggestion list without
   // the user having to restart. Computing inline is fine — the registry
   // is an in-memory Map and we only render on existing state changes.
-  const skillCommands: CommandSuggestion[] = React.useMemo(
-    () =>
-      getAllUserInvocableSkills().map((skill) => ({
-        name: `/${skill.name}`,
-        tag: "skill",
-        description:
-          skill.description.length > 80 ? `${skill.description.slice(0, 77)}…` : skill.description,
-      })),
-    // Re-derive whenever the message log grows — that's our cheap proxy
-    // for "something happened that may have activated a skill". The list
-    // is tiny so the cost is negligible.
-    [state.messages.length, state.toolCalls.length],
-  );
+  const skillCommands: CommandSuggestion[] = React.useMemo(() => {
+    // Read state to subscribe to message/tool updates
+    void (state.messages.length + state.toolCalls.length);
+    return getAllUserInvocableSkills().map((skill) => ({
+      name: `/${skill.name}`,
+      tag: "skill",
+      description:
+        skill.description.length > 80 ? `${skill.description.slice(0, 77)}…` : skill.description,
+    }));
+  }, [state.messages.length, state.toolCalls.length]);
 
   // Stage 23: user-defined `/<name>` commands. Loaded once at startup so
   // a stable dependency array is fine here.
@@ -217,11 +217,10 @@ export function App({
 
   // Ctrl+O transcript overlay (stage 24.1). Build the verbose, pre-wrapped
   // line array from the message log; useTranscript owns scrolling + close.
-  const { stdout } = useStdout();
-  const termCols = stdout?.columns ?? 80;
-  const termRows = stdout?.rows ?? 24;
+  const { columns: termCols, rows: termRows } = useStdoutDimensions();
   // Overlay reserves 1 row for the header and 1 for the footer.
   const transcriptViewport = Math.max(1, termRows - 2);
+
   const transcriptLines = React.useMemo(
     () => (state.transcriptOpen ? buildTranscriptLines(state.messages, termCols - 2) : []),
     [state.transcriptOpen, state.messages, termCols],

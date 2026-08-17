@@ -11,8 +11,24 @@
  */
 
 import * as fs from "node:fs/promises";
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { readPlan, getPlanFilePath, ensurePlansDirectory } from "../context/plans.js";
+import { parseToolInput } from "./validation.js";
+
+export const ExitPlanModeInputSchema = z.object({
+  summary: z.string().min(1, "summary is required"),
+  allowedPrompts: z
+    .array(
+      z.object({
+        tool: z.string().min(1, "tool is required"),
+        prompt: z.string().min(1, "prompt is required"),
+      }),
+    )
+    .optional(),
+  plan: z.string().optional(),
+});
+export type ExitPlanModeInput = z.infer<typeof ExitPlanModeInputSchema>;
 
 interface AllowedPrompt {
   tool: string;
@@ -68,6 +84,9 @@ export const exitPlanModeTool: Tool = {
   },
 
   async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+    const parsed = parseToolInput(ExitPlanModeInputSchema, input);
+    if (!parsed.ok) return parsed.result;
+
     const currentMode = context.getPermissionMode?.();
     if (currentMode !== "plan") {
       return {
@@ -77,8 +96,8 @@ export const exitPlanModeTool: Tool = {
     }
 
     const planPath = getPlanFilePath();
-    const allowedPrompts = (input.allowedPrompts as AllowedPrompt[]) ?? [];
-    const inputPlan = typeof input.plan === "string" ? input.plan : undefined;
+    const allowedPrompts = parsed.data.allowedPrompts ?? [];
+    const inputPlan = parsed.data.plan;
 
     // If user edited the plan, write it to disk
     let planWasEdited = false;

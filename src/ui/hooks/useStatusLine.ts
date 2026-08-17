@@ -65,6 +65,11 @@ export function useStatusLine(context: StatusLineContext): { custom: string | nu
       const child = spawn(process.env.SHELL || "bash", ["-lc", config.command], {
         cwd: context.cwd,
         env: process.env,
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+      // DEF-26: Gracefully ignore EPIPE/EOF stream errors on status line stdin
+      child.stdin.on("error", () => {
+        // Status line command exited before reading stdin (expected for most status scripts)
       });
       let out = "";
       const killTimer = setTimeout(() => child.kill("SIGTERM"), RUN_TIMEOUT_MS);
@@ -82,7 +87,13 @@ export function useStatusLine(context: StatusLineContext): { custom: string | nu
         const line = out.replace(/\n+$/, "").split("\n")[0] ?? "";
         setCustom(line || null);
       });
-      child.stdin.end(contextKey);
+      try {
+        if (!child.stdin.destroyed && child.stdin.writable) {
+          child.stdin.end(contextKey);
+        }
+      } catch {
+        // Ignore synchronous write errors
+      }
     }, DEBOUNCE_MS);
 
     return () => {

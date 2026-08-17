@@ -289,6 +289,13 @@ export function createSessionId(): string {
   return crypto.randomUUID();
 }
 
+/** Primary interactive sessions use UUID ids from `createSessionId`. */
+export function isPrimarySessionId(sessionId: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    sessionId,
+  );
+}
+
 export async function getProjectHash(cwd: string): Promise<string> {
   const info = await getProjectPathInfo(cwd);
   return info.projectKey;
@@ -299,7 +306,7 @@ export async function getSessionPaths(cwd: string, sessionId: string): Promise<S
   return {
     rootDir: getEasyAgentHome(),
     projectDir: info.projectDir,
-    transcriptPath: path.join(info.projectDir, `${sessionId}.jsonl`),
+    transcriptPath: path.join(info.projectDir, `${sessionId.replace(/[/\\]/g, "-")}.jsonl`),
     latestPath: path.join(info.projectDir, "latest"),
   };
 }
@@ -356,7 +363,10 @@ export async function appendTranscriptEntry(
   const paths = await getSessionPaths(cwd, sessionId);
   await ensureSessionDir(paths);
   await fs.appendFile(paths.transcriptPath, `${JSON.stringify(entry)}\n`, "utf-8");
-  await fs.writeFile(paths.latestPath, `${sessionId}\n`, "utf-8");
+  // Sub-agent sessions must not steal the project's `latest` pointer (DEF-37).
+  if (isPrimarySessionId(sessionId)) {
+    await fs.writeFile(paths.latestPath, `${sessionId}\n`, "utf-8");
+  }
 }
 
 async function readTranscriptEntries(filePath: string): Promise<TranscriptEntry[]> {

@@ -125,7 +125,12 @@ export function tokenCountWithEstimation(
     ? estimateSystemPromptTokens(options.systemPrompt)
     : 0;
 
-  if (options?.usage && options.usageAnchorIndex !== undefined && options.usageAnchorIndex >= 0) {
+  if (
+    options?.usage &&
+    options.usageAnchorIndex !== undefined &&
+    options.usageAnchorIndex >= 0 &&
+    options.usageAnchorIndex < messages.length
+  ) {
     const suffix = messages.slice(options.usageAnchorIndex + 1);
     return (
       getTokenCountFromUsage(options.usage) +

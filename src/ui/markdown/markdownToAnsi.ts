@@ -26,6 +26,7 @@
 
 import chalk from "chalk";
 import { marked, type Token, type Tokens } from "marked";
+import stringWidth from "string-width";
 import { highlightCode } from "./highlight.js";
 import { theme } from "../theme.js";
 
@@ -204,14 +205,26 @@ function renderTable(table: Tokens.Table, indent: string): string {
   const rows = table.rows.map((row) => row.map((c) => renderInline(c.tokens)));
   const colCount = headerCells.length;
   const widths = new Array<number>(colCount).fill(0);
-  const visibleWidth = (s: string): number => stripAnsi(s).length;
+  const visibleWidth = (s: string): number => stringWidth(s);
   for (let i = 0; i < colCount; i++) {
     widths[i] = visibleWidth(headerCells[i] ?? "");
     for (const row of rows) widths[i] = Math.max(widths[i], visibleWidth(row[i] ?? ""));
   }
-  const pad = (s: string, w: number): string => s + " ".repeat(Math.max(0, w - visibleWidth(s)));
+  const pad = (s: string, w: number, align?: string | null): string => {
+    const diff = Math.max(0, w - visibleWidth(s));
+    if (align === "right") {
+      return " ".repeat(diff) + s;
+    }
+    if (align === "center") {
+      const left = Math.floor(diff / 2);
+      const right = diff - left;
+      return " ".repeat(left) + s + " ".repeat(right);
+    }
+    return s + " ".repeat(diff);
+  };
   const formatRow = (cells: string[]): string =>
-    indent + cells.map((cell, i) => pad(cell, widths[i] ?? 0)).join(c.quote("  │  "));
+    indent +
+    cells.map((cell, i) => pad(cell, widths[i] ?? 0, table.align?.[i])).join(c.quote("  │  "));
   const headerLine = formatRow(headerCells.map((cell) => chalk.bold(cell)));
   const sep = indent + widths.map((w) => c.quote("─".repeat(w))).join(c.quote("──┼──"));
   return [headerLine, sep, ...rows.map(formatRow)].join("\n");
@@ -223,11 +236,6 @@ function indentLines(text: string, indent: string): string {
     .split("\n")
     .map((line) => indent + line)
     .join("\n");
-}
-
-const ANSI_PATTERN = /\u001B\[[0-9;]*m/g;
-function stripAnsi(s: string): string {
-  return s.replace(ANSI_PATTERN, "");
 }
 
 /**

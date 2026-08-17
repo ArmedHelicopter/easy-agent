@@ -156,7 +156,7 @@ export function completeAsyncAgent(
   extra?: { worktreePath?: string; worktreeBranch?: string },
 ): void {
   const cur = entries.get(agentId);
-  if (!cur) return;
+  if (!cur || cur.status !== "running") return;
   const next: AsyncAgentEntry = {
     ...cur,
     status: "completed",
@@ -178,7 +178,7 @@ export function completeAsyncAgent(
 /** Mark as failed with an error message. */
 export function failAsyncAgent(agentId: string, error: string, durationMs: number): void {
   const cur = entries.get(agentId);
-  if (!cur) return;
+  if (!cur || cur.status !== "running") return;
   const next: AsyncAgentEntry = {
     ...cur,
     status: "failed",

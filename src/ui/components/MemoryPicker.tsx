@@ -10,6 +10,8 @@
  * <n>` through the engine (the same $EDITOR path the text command uses).
  */
 
+import * as os from "node:os";
+import * as path from "node:path";
 import React from "react";
 import { Box, Text } from "ink";
 import type { MemoryPickerItem } from "../../core/queryEngine.js";
@@ -31,10 +33,23 @@ function formatSize(n: number): string {
 }
 
 function displayPath(cwd: string, abs: string): string {
-  if (abs.startsWith(cwd + "/")) return abs.slice(cwd.length + 1);
-  const home = process.env.HOME;
-  if (home && abs.startsWith(home + "/")) return "~/" + abs.slice(home.length + 1);
-  return abs;
+  const normAbs = path.resolve(abs);
+  const normCwd = path.resolve(cwd);
+  const home = os.homedir() || process.env.HOME || process.env.USERPROFILE || "";
+  const normHome = path.resolve(home);
+
+  if (normAbs === normCwd) return ".";
+  if (normAbs.startsWith(normCwd + path.sep)) {
+    return path.relative(normCwd, normAbs).split(path.sep).join("/");
+  }
+
+  if (normAbs === normHome) return "~";
+  if (normAbs.startsWith(normHome + path.sep)) {
+    const rel = path.relative(normHome, normAbs).split(path.sep).join("/");
+    return `~/${rel}`;
+  }
+
+  return abs.split(path.sep).join("/");
 }
 
 /** Window of indices [start, start+MAX_VISIBLE) that keeps `index` visible. */

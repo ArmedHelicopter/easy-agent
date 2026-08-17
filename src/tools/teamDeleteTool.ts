@@ -26,11 +26,16 @@
  *     between lead and teammates; each teammate has its own session id).
  */
 
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { isAgentTeamsEnabled } from "../utils/agentTeamsEnabled.js";
 import { cleanupTeamDirectory, readTeamFileAsync, TEAM_LEAD_NAME } from "../utils/teamHelpers.js";
 import { clearActiveTeam, getActiveTeam } from "../state/teamContext.js";
 import { removeAgentWorktree } from "../utils/worktree.js";
+import { parseToolInput } from "./validation.js";
+
+export const TeamDeleteInputSchema = z.object({}).optional();
+export type TeamDeleteInput = z.infer<typeof TeamDeleteInputSchema>;
 
 export const teamDeleteTool: Tool = {
   name: "TeamDelete",
@@ -46,6 +51,9 @@ export const teamDeleteTool: Tool = {
   },
 
   async call(_input: Record<string, unknown>, _context: ToolContext): Promise<ToolResult> {
+    const parsed = parseToolInput(TeamDeleteInputSchema, _input);
+    if (!parsed.ok) return parsed.result;
+
     const active = getActiveTeam();
     if (!active) {
       return {

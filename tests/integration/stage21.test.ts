@@ -39,7 +39,7 @@ import { test } from "node:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-
+import { isolateHome, rmRetry } from "../helpers/testUtils.js";
 import { isAgentTeamsEnabled } from "../../src/utils/agentTeamsEnabled.js";
 import {
   addTeamMember,
@@ -111,14 +111,12 @@ function assert(condition: unknown, label: string): void {
  */
 async function withTempHome(fn: (tmpHome: string) => Promise<void>): Promise<void> {
   const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "stage21-home-"));
-  const prevHome = process.env["HOME"];
-  process.env["HOME"] = tmpHome;
+  const restoreHome = isolateHome(tmpHome);
   try {
     await fn(tmpHome);
   } finally {
-    if (prevHome !== undefined) process.env["HOME"] = prevHome;
-    else delete process.env["HOME"];
-    await fs.rm(tmpHome, { recursive: true, force: true });
+    restoreHome();
+    await rmRetry(tmpHome);
   }
 }
 

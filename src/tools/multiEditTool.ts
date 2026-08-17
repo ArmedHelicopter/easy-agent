@@ -1,7 +1,9 @@
 import * as fs from "node:fs/promises";
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { resolveWorkspacePath } from "./pathUtils.js";
-import { applyEditsToContent, EditError, type SingleEdit } from "./editCore.js";
+import { applyEditsToContent, EditError } from "./editCore.js";
+import { parseToolInput } from "./validation.js";
 
 /**
  * MultiEdit — apply several find/replace edits to a single file in one call.
@@ -17,21 +19,19 @@ import { applyEditsToContent, EditError, type SingleEdit } from "./editCore.js";
  * File-history snapshotting (for /rewind) is handled by the agentic loop,
  * which backs up the target file before Write/Edit/MultiEdit runs.
  */
-interface MultiEditInput {
-  file_path: string;
-  edits: SingleEdit[];
-}
-
-function validateEdits(value: unknown): value is SingleEdit[] {
-  if (!Array.isArray(value) || value.length === 0) return false;
-  return value.every(
-    (e) =>
-      e &&
-      typeof e === "object" &&
-      typeof (e as SingleEdit).old_string === "string" &&
-      typeof (e as SingleEdit).new_string === "string",
-  );
-}
+export const MultiEditInputSchema = z.object({
+  file_path: z.string().min(1, "file_path is required"),
+  edits: z
+    .array(
+      z.object({
+        old_string: z.string(),
+        new_string: z.string(),
+        replace_all: z.boolean().optional(),
+      }),
+    )
+    .min(1, "edits must be a non-empty array"),
+});
+export type MultiEditInput = z.infer<typeof MultiEditInputSchema>;
 
 export const multiEditTool: Tool = {
   name: "MultiEdit",
@@ -61,16 +61,9 @@ export const multiEditTool: Tool = {
     required: ["file_path", "edits"],
   },
   async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as MultiEditInput;
-    if (!input.file_path) {
-      return { content: "Error: file_path is required", isError: true };
-    }
-    if (!validateEdits(input.edits)) {
-      return {
-        content: "Error: edits must be a non-empty array of { old_string, new_string } objects",
-        isError: true,
-      };
-    }
+    const parsed = parseToolInput(MultiEditInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
 
     let resolvedPath: string;
     try {

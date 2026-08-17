@@ -1,8 +1,32 @@
 #!/usr/bin/env node
-import { loadEnv } from "../utils/loadEnv.js";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadEnv, loadProjectEnv } from "../utils/loadEnv.js";
 loadEnv();
 import { buildSystemPrompt, renderSystemPrompt } from "../context/systemPrompt.js";
 import type { PermissionMode } from "../permissions/permissions.js";
+import { restoreTerminal, installTerminalCrashHandlers } from "../utils/terminal.js";
+
+export { restoreTerminal } from "../utils/terminal.js";
+
+/**
+ * True only when this file is the process entrypoint (`node dist/entrypoint/cli.js`
+ * or `tsx src/entrypoint/cli.ts`). Importing the module from tests must not
+ * start the interactive app or install process.exit crash handlers.
+ */
+function isCliEntrypoint(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    const thisFile = path.resolve(fileURLToPath(import.meta.url));
+    const entryFile = path.resolve(entry);
+    if (thisFile.toLowerCase() === entryFile.toLowerCase()) return true;
+    const stripExt = (p: string) => p.replace(/\.(cjs|mjs|js|ts)$/i, "");
+    return stripExt(thisFile).toLowerCase() === stripExt(entryFile).toLowerCase();
+  } catch {
+    return false;
+  }
+}
 
 const VERSION = "0.1.0";
 
@@ -44,6 +68,8 @@ Options:
   --output-format <fmt>       Headless output: text (default) | json | stream-json
                               json: one result object; stream-json: NDJSON stream
                               (system/init → assistant/user → result)
+  --wait-async                Headless mode only: wait for background async
+                              subagents to complete before exiting
   --resume [session-id]       Resume the latest or a specific session
   --plan                      Start in plan mode (read-only tools only)
   --auto                      Start in auto mode: an AI classifier auto-approves
@@ -151,6 +177,7 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
   // headless callback; `deny` rules still apply. Currently only wired into
   // print mode.
   const bypassPermissions = process.argv.includes("--dangerously-skip-permissions");
+  const waitAsync = process.argv.includes("--wait-async");
   // Stage 28c: headless output format. `text` (default) prints just the final
   // answer; `json` emits a single machine-readable `result` object.
   const outputFormatIndex = process.argv.indexOf("--output-format");
@@ -295,6 +322,12 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
       console.log("Not trusted — exiting. Re-run and choose to trust this folder to continue.");
       process.exit(0);
     }
+    loadProjectEnv(process.cwd());
+  } else {
+    const { isProjectTrusted } = await import("../config/globalState.js");
+    if (await isProjectTrusted(process.cwd())) {
+      loadProjectEnv(process.cwd());
+    }
   }
 
   // Stage 25 Tier 1 config — resolve trust-sensitive, execution-affecting
@@ -391,6 +424,7 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
       bypassPermissions,
       outputFormat:
         outputFormat === "json" ? "json" : outputFormat === "stream-json" ? "stream-json" : "text",
+      waitAsync,
     });
     return;
   }
@@ -445,19 +479,28 @@ Settings keys (stage 25 — in ~/.easy-agent/settings.json or <cwd>/.easy-agent/
   const { setUiActive } = await import("../state/uiNoticeStore.js");
   setUiActive(true);
 
+  const { ErrorBoundary } = await import("../ui/components/ErrorBoundary.js");
   const { waitUntilExit } = render(
-    React.createElement(App, {
-      model: resolvedModel,
-      permissionMode,
-      resumeSessionId,
-      shouldResume,
-    }),
+    React.createElement(
+      ErrorBoundary,
+      null,
+      React.createElement(App, {
+        model: resolvedModel,
+        permissionMode,
+        resumeSessionId,
+        shouldResume,
+      }),
+    ),
     { exitOnCtrlC: false },
   );
   await waitUntilExit();
 }
 
-main().catch((err) => {
-  console.error("Fatal: " + err.message);
-  process.exit(1);
-});
+if (isCliEntrypoint()) {
+  installTerminalCrashHandlers();
+  main().catch((err) => {
+    restoreTerminal();
+    console.error("Fatal: " + (err instanceof Error ? err.stack || err.message : String(err)));
+    process.exit(1);
+  });
+}

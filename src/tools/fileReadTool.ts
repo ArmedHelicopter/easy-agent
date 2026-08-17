@@ -3,15 +3,18 @@
  */
 
 import * as fs from "node:fs/promises";
+import { z } from "zod";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
 import { resolveWorkspacePath } from "./pathUtils.js";
 import { isImagePath, readImageAsBlock } from "./imageUtils.js";
+import { parseToolInput } from "./validation.js";
 
-interface FileReadInput {
-  file_path: string;
-  offset?: number;
-  limit?: number;
-}
+export const FileReadInputSchema = z.object({
+  file_path: z.string().min(1, "file_path is required"),
+  offset: z.number().int().min(1).optional(),
+  limit: z.number().int().min(1).optional(),
+});
+export type FileReadInput = z.infer<typeof FileReadInputSchema>;
 
 function addLineNumbers(content: string, startLine: number): string {
   const lines = content.split("\n");
@@ -48,10 +51,9 @@ export const fileReadTool: Tool = {
     required: ["file_path"],
   },
   async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const input = rawInput as unknown as FileReadInput;
-    if (!input.file_path) {
-      return { content: "Error: file_path is required", isError: true };
-    }
+    const parsed = parseToolInput(FileReadInputSchema, rawInput);
+    if (!parsed.ok) return parsed.result;
+    const input = parsed.data;
 
     let resolvedPath: string;
     try {

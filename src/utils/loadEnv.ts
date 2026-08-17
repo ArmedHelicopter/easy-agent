@@ -20,6 +20,7 @@
  */
 
 import * as fs from "node:fs";
+import * as path from "node:path";
 import dotenv from "dotenv";
 import { getUserSettingsPath, getProjectSettingsPath, getLocalSettingsPath } from "./paths.js";
 
@@ -46,16 +47,27 @@ function readJsonEnv(filePath: string): Record<string, string> {
   return {};
 }
 
+/**
+ * Loads user-scope environment variables from ~/.easy-agent/settings.json.
+ * Safe to run before repo trust is established.
+ */
 export function loadEnv(): void {
-  const cwd = process.cwd();
-
-  // Settings `env` blocks, low → high priority (later wins).
   Object.assign(process.env, readJsonEnv(getUserSettingsPath()));
+}
+
+export const loadUserEnv = loadEnv;
+
+/**
+ * Loads repository-level environment variables from:
+ *   1. <cwd>/.easy-agent/settings.json (project scope)
+ *   2. <cwd>/.easy-agent/settings.local.json (project-local scope)
+ *   3. <cwd>/.env (dotenv file)
+ *
+ * MUST only be invoked after the repository has been verified as trusted.
+ */
+export function loadProjectEnv(cwd: string = process.cwd()): void {
   Object.assign(process.env, readJsonEnv(getProjectSettingsPath(cwd)));
   Object.assign(process.env, readJsonEnv(getLocalSettingsPath(cwd)));
-
-  // .env file (highest priority — project-local overrides everything).
-  // `quiet` suppresses dotenv's "injected env (N) from .env" tip banner so
-  // the REPL opens on a clean welcome card instead of a stray log line.
-  dotenv.config({ override: true, quiet: true });
+  dotenv.config({ path: path.join(cwd, ".env"), override: true, quiet: true });
 }
+

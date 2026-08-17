@@ -6,11 +6,18 @@
  * TaskGet to see the description + full context before editing.
  */
 
+import { z } from "zod";
 import { getTask, getTaskListId } from "../state/taskStore.js";
 import { isTaskModeEnabled } from "../state/taskModeStore.js";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
+import { parseToolInput } from "./validation.js";
 
 const TOOL_NAME = "TaskGet";
+
+export const TaskGetInputSchema = z.object({
+  taskId: z.string().min(1, "taskId is required"),
+});
+export type TaskGetInput = z.infer<typeof TaskGetInputSchema>;
 
 export const taskGetTool: Tool = {
   name: TOOL_NAME,
@@ -28,8 +35,9 @@ export const taskGetTool: Tool = {
   },
 
   async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const taskId = typeof input.taskId === "string" ? input.taskId.trim() : "";
-    if (!taskId) return { content: "Error: `taskId` is required.", isError: true };
+    const parsed = parseToolInput(TaskGetInputSchema, input);
+    if (!parsed.ok) return parsed.result;
+    const { taskId } = parsed.data;
 
     const taskListId = getTaskListId(context.sessionId ?? "default");
     const task = await getTask(taskListId, taskId);
