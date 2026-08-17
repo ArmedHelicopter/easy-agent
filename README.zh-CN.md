@@ -273,8 +273,11 @@ Easy Agent 内置了专门面向计算化学、结构生物学与生物信息学
 ### 复现科学计算基准测试
 
 ```bash
-# 1. 判决性实验（25 工具 x 15 任务陷阱排除基准，89.2% 空间压缩，100% 物理陷阱拦截）
-npm run test:gating
+# 1. 生产路径对接门控：15 任务 + 真实 PDB/SDF/PDBQT + 活 registry
+#    89.2% 来自独立模拟器 tests/unit/docking-gating-simulator.test.ts，不是生产指标
+npm run test:docking-gating
+npm run test:skill-routing
+npm run test:skill-budget
 
 # 2. 真实物理文件直接解析（PDB X-ray 分辨率、金属离子、AF2 预测模型、PDBQT 旋转键）
 npm run test:real-scientific
@@ -291,13 +294,17 @@ npm run test:plugin-gating
 1. 在阶段 36 收拢打包发布与文档工作
 2. 补齐实现主线剩余的验收与发布检查
 
+## 在这个仓库里工作
+
+- 文档地图：[docs/README.md](docs/README.md)
+- 组内合作规范：[docs/COLLABORATION.md](docs/COLLABORATION.md)
+- 专家定义（已跟踪）：`.easy-agent/agents/`，镜像在 `docs/examples/agents/`
+
 ## 贡献策略
 
 Easy Agent **当前暂不接受外部贡献**。
 
-项目仍处于高频演进阶段，整体实现、目录结构和开发约定都还可能持续变化。等项目进入更稳定、更适合维护协作的状态后，才会正式开放外部贡献。
-
-在此之前，欢迎关注项目进展和公开路线图，但暂时不会接收 Pull Request 或外部代码贡献。
+组内同事按 [docs/COLLABORATION.md](docs/COLLABORATION.md) 协作。项目仍在高频演进，约定可能变化。外部 Pull Request 仍然关闭。
 
 ## License
 

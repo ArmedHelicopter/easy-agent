@@ -1,0 +1,17 @@
+# Semantic group remaps. Community dumps infer `group` from the top folder
+# (omicsclaw, bioclaw, bioskills). This overlay assigns a scientific group
+# without editing those SKILL.md files. Overlay wins over inferred group.
+assignments:
+  scrnaseq-scanpy-core-analysis: single_cell
+  scrnaseq-seurat-core-analysis: single_cell
+  scrna-scanpy: single_cell
+  scrna-seurat: single_cell
+  scrna-trajectory-inference: single_cell
+  scrna-preprocessing-clustering: single_cell
+  cell-annotation: single_cell
+  cell-cell-communication: single_cell
+  cell-communication: single_cell
+  spatial-transcriptomics: single_cell
+  grn-pyscenic: single_cell
+  trajectory-lineage: single_cell
+  multiome-scatac: single_cell

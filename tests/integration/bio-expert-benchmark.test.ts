@@ -161,7 +161,7 @@ async function main(): Promise<void> {
   }
 
   console.log("\n===============================================================");
-  console.log(" ✅ 1800+ Bio & Scientific Skills successfully running with Lazy Group Loading!");
+  console.log(" ✅ Loaded production skills with expert-group isolation (listing is capped; not a full-library prompt dump).");
   console.log("===============================================================\n");
 }
 

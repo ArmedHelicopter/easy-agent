@@ -17,6 +17,7 @@ export * from "./retrieve.js";
 export * from "./contrast.js";
 export * from "./subagentCap.js";
 export * from "./cleanCards.js";
+export * from "./groupOverlay.js";
 export {
   evaluateSkillPreconditions as evaluateScientificPreconditions,
 } from "./typeChecker.js";

@@ -273,9 +273,10 @@ Before each reasoning turn, candidate tools are filtered by a deterministic solv
 ### Reproducing Scientific Benchmarks
 
 ```bash
-# 1. Decisive 25-tool x 15-task docking gating benchmark
-#    NOTE: 89.2% is from a standalone simulator (tests/integration/docking-gating.test.ts),
-#    not the production skill registry. Production routing is covered by:
+# 1. Production docking gating: 15 tasks on real PDB/SDF/PDBQT + live registry
+#    The old 25-tool simulator (89.2% search-space claim) is
+#    tests/unit/docking-gating-simulator.test.ts and is not a production metric.
+#    Production routing is also covered by:
 #      npm run test:skill-routing
 #      npm run test:skill-budget
 npm run test:docking-gating
@@ -295,13 +296,17 @@ The next major milestones are:
 1. close packaging, publishing, and documentation work in Stage 36
 2. complete the remaining acceptance and release checks across the implementation track
 
+## Working in this repository
+
+- Document map: [docs/README.md](docs/README.md)
+- Lab collaboration rules: [docs/COLLABORATION.md](docs/COLLABORATION.md)
+- Expert agents (tracked): `.easy-agent/agents/` — mirrored in `docs/examples/agents/`
+
 ## Contribution Policy
 
 Easy Agent is **not accepting external contributions at this stage**.
 
-The project is still in active reconstruction, and the implementation, structure, and development conventions are expected to change frequently. External contributions will be opened after the project reaches a more stable and maintainable state.
-
-Until then, you are welcome to follow the project and reference the public roadmap, but pull requests and outside code contributions are intentionally postponed for now.
+Lab members follow [docs/COLLABORATION.md](docs/COLLABORATION.md). The project is still in active reconstruction, and conventions may change. External pull requests remain closed.
 
 ## License
 

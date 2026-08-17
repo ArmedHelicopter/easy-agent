@@ -21,6 +21,8 @@ The code is organized into five broad layers:
 
 The numbered roadmap is currently **Stage 36 in progress / Stage 35 implemented**.
 
+This fork's lab track is **AI4S skill routing** on `feat/ai4s-skill-routing`: expert groups, 50/20 caps, body retrieval, contrast cards, and scientific gating. See `docs/README.md`.
+
 ## Commands
 
 - **Test:** `npm test` runs the deterministic unit suite under `tests/unit/` (node:test via `tsx --test`). `npm run test:integration` runs `tests/integration/`; `npm run test:all` runs both.
@@ -31,6 +33,7 @@ The numbered roadmap is currently **Stage 36 in progress / Stage 35 implemented*
 - **Start built binary:** `npm start` → `node dist/entrypoint/cli.js`
 - **Stage smokes:** `npm run test:stage20` … `test:stage35`
 - **Domain smokes:** `test:queryengine`, `test:providerstream`, `test:notices`, `test:streaming`, `test:tasks`, `test:mcp`, `test:skills`, `test:sandbox`, `test:agents`, `test:filehistory`, `test:resilience`
+- **AI4S smokes:** `test:skill-budget`, `test:skill-routing`, `test:docking-gating`, `test:real-scientific`
 - **Stage 24 UI sub-suites:** `test:stage24-md`, `…-clear`, `…-ui`, `…-ask`, `…-transcript`, `…-perm`, `…-stream`, `…-input`, `…-group`, `…-statusline`, `…-command` (Ink/React smokes — run via `tsx`, not CI-asserted)
 - **Smoke aliases:** `npm run smoke:sandbox`, `npm run smoke:bash-sandbox`
 
@@ -54,10 +57,14 @@ Tests live under `tests/` (never under `src/`, so they don't leak into the `dist
   - `.claude/` (`skills/`, `agents/`, `commands/`) — Claude Code integration config
   - `.easy-agent/` (`skills/`, `agents/`, `commands/`, `settings.json`) — Easy Agent's own runtime config
   Do not merge them or move files between them.
+  `.easy-agent/agents/` is tracked. `.easy-agent/skills/` (the 1800+ dump) is not.
+- **Do not edit community `SKILL.md` files.** Group remaps, contrast, contracts, and cleaned cards live in `src/services/skills/overlays/`.
+- **Main agent must not invoke scientific skills.** Experts declare `skillGroups`. Never recreate `bio-tools-expert`. Sub-agent access ≤50, listing ≤20.
+- **89.2% search-space compression is a simulator number** (`tests/unit/docking-gating-simulator.test.ts`), not a production metric.
 - **`step/` is intentional tutorial code**, not a build artifact. It holds milestone snapshots (`step1.js` … `step34.js`) that mirror implementation stages; do not delete or clean it up.
 - **`dist/` and `node_modules/` are git-ignored** (`.gitignore`), not tracked. Rebuilding with `npm run build` regenerates `dist/`; this is expected and the output stays untracked.
 - **Secrets/config caution:** `.env` and `.easy-agent/settings.json` may contain local provider settings or secret-looking values. Do not copy token values into docs or output.
-- **No `CONTRIBUTING.md`**; per the README, external contributions are not accepted yet, so conventions may shift.
+- **External PRs are closed.** Lab workflow is `docs/COLLABORATION.md`. Doc map is `docs/README.md`.
 - **Multi-provider model config** lives in user/project `settings.json`:
   - Anthropic provider names pass through directly
   - Other providers use `protocol` + `baseURL` + `${ENV_VAR}` interpolation for API keys

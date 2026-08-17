@@ -26,6 +26,7 @@ import { applyRoutingCard } from "./routingCard.js";
 import { collapseSkillIdentity } from "./identity.js";
 import { applyContractOverlays } from "./contractOverlay.js";
 import { applyCleanedCards } from "./cleanCards.js";
+import { applyGroupOverlays } from "./groupOverlay.js";
 
 const SKILL_FILE = "SKILL.md";
 
@@ -170,7 +171,10 @@ async function loadFromOneDir(dir: string, source: SkillSource): Promise<LoadedF
       `[skills] identity: kept ${identity.skills.length} unique skills, collapsed ${identity.aliased} exact-body aliases, retained ${identity.variants} same-name variants`,
     );
   }
-  return { skills: applyCleanedCards(applyContractOverlays(identity.skills)), warnings };
+  return {
+    skills: applyCleanedCards(applyContractOverlays(applyGroupOverlays(identity.skills))),
+    warnings,
+  };
 }
 
 export interface LoadAllSkillsResult {
@@ -218,7 +222,7 @@ export async function loadAllSkills(cwd: string): Promise<LoadAllSkillsResult> {
   }
 
   return {
-    skills: applyCleanedCards(applyContractOverlays(identity.skills)),
+    skills: applyCleanedCards(applyContractOverlays(applyGroupOverlays(identity.skills))),
     warnings,
   };
 }
