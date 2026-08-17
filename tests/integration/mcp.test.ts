@@ -35,7 +35,12 @@ import {
 import { normalizeNameForMCP } from "../../src/services/mcp/normalization.js";
 import { loadMcpConfigs } from "../../src/services/mcp/config.js";
 import { bootstrapMcp, reconnectMcpServer } from "../../src/services/mcp/bootstrap.js";
-import { getMcpRegistry, getMcpRegistryEntry, clearMcpRegistry } from "../../src/services/mcp/registry.js";
+import {
+  getMcpRegistry,
+  getMcpRegistryEntry,
+  clearMcpRegistry,
+  onRegistryChange,
+} from "../../src/services/mcp/registry.js";
 import { _resetMcpClientForTesting } from "../../src/services/mcp/client.js";
 import { registerMcpTools, findToolByName, getAllTools } from "../../src/tools/index.js";
 import type { ToolContext } from "../../src/tools/Tool.js";
@@ -305,23 +310,27 @@ async function testNonBlockingBootstrap(): Promise<void> {
   );
 
   // Don't await — kick off bootstrap in background, exactly like cli.ts does.
-  const bootstrapPromise = bootstrapMcp(tmpCwd);
-
-  // Poll the registry until the seed-pending step lands (or until we time
-  // out). The seed runs after `loadMcpConfigs` resolves an fs.readFile, so
-  // we can't observe it on the very next microtask — but we DEFINITELY
-  // should see it well before the 500ms server-startup delay completes.
+  // Wait on the registry change bus instead of a 400ms/500ms timer race (DEF-41).
   let pendingSeen = false;
-  const pollDeadline = Date.now() + 400; // must beat 500ms server delay
-  while (Date.now() < pollDeadline) {
-    await new Promise((r) => setImmediate(r));
-    const entry = getMcpRegistryEntry("inline");
-    if (entry?.connection.type === "pending") {
+  const pendingPromise = new Promise<void>((resolve) => {
+    const unsub = onRegistryChange(() => {
+      if (getMcpRegistryEntry("inline")?.connection.type === "pending") {
+        pendingSeen = true;
+        unsub();
+        resolve();
+      }
+    });
+    if (getMcpRegistryEntry("inline")?.connection.type === "pending") {
       pendingSeen = true;
-      break;
+      unsub();
+      resolve();
     }
-    if (entry?.connection.type === "connected") break; // missed the window
-  }
+  });
+  const bootstrapPromise = bootstrapMcp(tmpCwd);
+  await Promise.race([
+    pendingPromise,
+    new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
+  ]);
   if (pendingSeen) pass("registry seeded with 'pending' before connect resolves");
   else fail("never observed 'pending' state — bootstrap might be blocking");
 

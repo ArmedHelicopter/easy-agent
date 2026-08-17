@@ -75,7 +75,7 @@ export interface ConnectedMcpServer {
   capabilities: ServerCapabilities | undefined;
   serverInfo?: { name: string; version: string };
   config: ScopedMcpServerConfig;
-  cleanup: () => Promise<void>;
+  cleanup: (preserveReconnectSession?: boolean) => Promise<void>;
 }
 
 export interface FailedMcpServer {

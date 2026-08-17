@@ -34,6 +34,19 @@ import { buildMcpToolName } from "./mcpStringUtils.js";
  */
 const MAX_MCP_DESCRIPTION_LENGTH = 2048;
 
+/** Default per-call timeout for MCP `tools/call` (DEF-33). */
+export const DEFAULT_MCP_TOOL_TIMEOUT_MS = 60_000;
+
+export function buildMcpToolRequestOptions(context: ToolContext): {
+  timeout: number;
+  signal?: AbortSignal;
+} {
+  return {
+    timeout: DEFAULT_MCP_TOOL_TIMEOUT_MS,
+    ...(context.abortSignal ? { signal: context.abortSignal } : {}),
+  };
+}
+
 /** Map MCP `CallToolResult.content[]` blocks to a single string for our Tool result. */
 function stringifyMcpContent(content: CallToolResult["content"]): string {
   if (!Array.isArray(content)) return "";
@@ -95,7 +108,7 @@ function buildToolAdapter(connection: ConnectedMcpServer, mcpTool: McpTool): Too
     inputSchema,
     isReadOnly: () => isReadOnly,
     isEnabled: () => true,
-    async call(rawInput: Record<string, unknown>, _context: ToolContext): Promise<ToolResult> {
+    async call(rawInput: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
       try {
         const result = await connection.client.request(
           {
@@ -106,6 +119,7 @@ function buildToolAdapter(connection: ConnectedMcpServer, mcpTool: McpTool): Too
             },
           },
           CallToolResultSchema,
+          buildMcpToolRequestOptions(context),
         );
         const content = stringifyMcpContent(result.content as CallToolResult["content"]);
         return {
