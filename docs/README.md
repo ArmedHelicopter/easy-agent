@@ -37,7 +37,7 @@
 
 规格正文：
 
-- [prd-reduce-skill-load.md](./prd-reduce-skill-load.md) — 减而治之（已 Closed；1800 卡清洗与 Hit@1 锁死是明确未做）
+- [prd-reduce-skill-load.md](./prd-reduce-skill-load.md) — 减而治之（50/20 与 fixture 清洗已 Closed；整库 1800 卡欢迎认领 [#1](https://github.com/ArmedHelicopter/easy-agent/issues/1)）
 - [prd-expert-group-lazy-skill-loading.md](./prd-expert-group-lazy-skill-loading.md) — 专家组隔离
 - [architecture-scientific-gating.md](./architecture-scientific-gating.md) — 物理门控
 - [gating-system-api.md](./gating-system-api.md) — 门控 API

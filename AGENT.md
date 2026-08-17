@@ -64,7 +64,8 @@ Tests live under `tests/` (never under `src/`, so they don't leak into the `dist
 - **`step/` is intentional tutorial code**, not a build artifact. It holds milestone snapshots (`step1.js` … `step34.js`) that mirror implementation stages; do not delete or clean it up.
 - **`dist/` and `node_modules/` are git-ignored** (`.gitignore`), not tracked. Rebuilding with `npm run build` regenerates `dist/`; this is expected and the output stays untracked.
 - **Secrets/config caution:** `.env` and `.easy-agent/settings.json` may contain local provider settings or secret-looking values. Do not copy token values into docs or output.
-- **External PRs are closed.** Lab workflow is `docs/COLLABORATION.md`. Doc map is `docs/README.md`.
+- **Lab workflow** is `docs/COLLABORATION.md`. Doc map is `docs/README.md`. Chinese speakers write issues / commits / PRs in Chinese; others use English. Do not add Claude Code, ChatGPT, or other agents to contributor lists or `Co-authored-by`.
+- **1800-card catalog wash** is welcome as a standalone overlay job ([#1](https://github.com/ArmedHelicopter/easy-agent/issues/1)). Do not burn it inside an interactive agent session.
 - **Multi-provider model config** lives in user/project `settings.json`:
   - Anthropic provider names pass through directly
   - Other providers use `protocol` + `baseURL` + `${ENV_VAR}` interpolation for API keys

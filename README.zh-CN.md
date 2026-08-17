@@ -302,9 +302,15 @@ npm run test:plugin-gating
 
 ## 贡献策略
 
-Easy Agent **当前暂不接受外部贡献**。
+核心运行时以实验室协作为主。大改动请先开 issue。
 
-组内同事按 [docs/COLLABORATION.md](docs/COLLABORATION.md) 协作。项目仍在高频演进，约定可能变化。外部 Pull Request 仍然关闭。
+清洗约 1800 张社区 skill 卡（只写 overlay，不改社区 `SKILL.md`）欢迎有人认领，见 [#1](https://github.com/ArmedHelicopter/easy-agent/issues/1)。
+
+中国人优先用中文写 issue、commit message、pull request。外国人优先用英语。
+
+禁止把 Claude Code、ChatGPT、Copilot、Cursor、Grok、Gemini 以及其他 Agent 写进贡献者名单，也禁止用 `Co-authored-by:` 给它们署名。
+
+组内流程见 [docs/COLLABORATION.md](docs/COLLABORATION.md)。
 
 ## License
 

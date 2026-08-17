@@ -1,6 +1,26 @@
 # 实验室合作规范
 
-本仓库对外暂不接受陌生 PR。这一页写的是**组内**怎么用这个仓、改什么、不改什么。
+核心运行时以组内协作为主。陌生 PR 请先开 issue 对齐范围。清洗约 1800 张社区 skill 卡是明确欢迎的独立任务，见 [#1](https://github.com/ArmedHelicopter/easy-agent/issues/1)。
+
+## 语言
+
+- 中国人优先用中文写 issue、commit message、pull request 标题和正文。
+- 外国人优先用英语。
+- 提交说明仍可带 `feat:` / `fix:` / `docs:` 前缀，主语用对应语言。
+
+## 禁止 Agent 给自己署名
+
+Claude Code、ChatGPT、Copilot、Cursor、Grok、Gemini 以及其他 Agent **不得**把自己写进贡献者名单。包括但不限于：
+
+- `CONTRIBUTORS`、`AUTHORS`、all-contributors 徽章、README 贡献者墙
+- commit 里的 `Co-authored-by:` 指向上述产品或账号
+- PR 描述里把 Agent 列成作者或 reviewer
+
+人可以声明「用了某工具」，工具本身不是 contributor。
+
+## 欢迎认领：清洗社区 skill 卡
+
+本组不在交互会话里烧掉整库 token。若有人愿意做离线批处理，可以写 overlay，不要改社区 `SKILL.md` 正文。验收见对应 GitHub issue。Hit@1 锁死是另一项，可另开，不绑在清洗任务上。
 
 ## 分工
 
@@ -25,7 +45,7 @@
 
 - 从当前主开发分支拉 `feat/<topic>` 或 `fix/<topic>`。科学路由线在 `feat/ai4s-skill-routing`。
 - 一个提交做一件事。路由逻辑不要和 41 缺陷修复、沙箱、RBAC 混在一起。
-- 提交说明用英文祈使句，前缀：
+- 提交说明：中国人用中文，外国人用英语。前缀：
   - `feat(ai4s):` 科学路由 / 门控 / 专家
   - `fix:` 行为修复
   - `docs:` 文档、组会、规范

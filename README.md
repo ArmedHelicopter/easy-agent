@@ -304,9 +304,15 @@ The next major milestones are:
 
 ## Contribution Policy
 
-Easy Agent is **not accepting external contributions at this stage**.
+Core runtime work is lab-first. Please open an issue before sending a large PR.
 
-Lab members follow [docs/COLLABORATION.md](docs/COLLABORATION.md). The project is still in active reconstruction, and conventions may change. External pull requests remain closed.
+Cleaning ~1800 community skill cards (overlay only, do not edit community `SKILL.md`) is explicitly welcome. See [#1](https://github.com/ArmedHelicopter/easy-agent/issues/1).
+
+Chinese speakers should write issues, commits, and PRs in Chinese. Non-Chinese speakers should use English.
+
+Do not add Claude Code, ChatGPT, Copilot, Cursor, Grok, Gemini, or other agents to contributor lists or `Co-authored-by` trailers.
+
+Lab workflow: [docs/COLLABORATION.md](docs/COLLABORATION.md).
 
 ## License
 

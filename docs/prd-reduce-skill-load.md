@@ -1,7 +1,8 @@
 # 方案：减而治之 — 子 Agent Skill 容量上限与目录清洗
 
 **状态：** Closed。第一批（50/20）与第二批（fixture 成簇清洗 overlay）已落地。  
-**明确未做（新 scope，不适合会话内 agent 烧 token 做）：** ① 真·模型洗约 1800 张社区卡；② 清洗后 Hit@1 相对启发式基线严格不降。  
+**本组会话内不做：** ① 真·模型洗约 1800 张社区卡；② 清洗后 Hit@1 相对启发式基线严格不降。  
+**欢迎认领：** ① 可离线批处理 + overlay，不改社区 `SKILL.md`，见 [#1](https://github.com/ArmedHelicopter/easy-agent/issues/1)；② 可另开，不绑在清洗任务上。  
 **日期：** 2026-08-17  
 **依赖：** 已落地的分组隔离、routing card、alias/variant、BM25 检索、contrast overlay、session 门控  
 **参照（不照搬）：** Claude Code / Agent Skills 三层渐进披露——骨架保留，第 1 层在 10³ 级库上必须改
@@ -260,7 +261,7 @@ listingSet = accessSet 里 card 质量最高的 ≤20 条
 | 真·LLM 洗约 1800 张社区卡 | 第二批约定 **fixture 先过**；整库生成是后续产品化 | 按簇调模型，token/钱/时间都高；还要人工抽检对接簇；失败还得回滚 overlay |
 | Hit@1 相对启发式基线严格不降 | 验收改成了 Recall@5 不回退；Hit@1 曾出现 13 vs 14 | 要逐条对照 query、改卡或改打分，迭代贵，收益是 1 个点 |
 
-若以后要做：离线批处理 + 固定模型 + 预算上限 + 只洗 access 命中过的卡，不要在交互 agent 里一遍生成 1800 份。
+若有人认领：离线批处理 + 固定模型 + 预算上限 + 只洗 access 命中过的卡，不要在交互 agent 里一遍生成 1800 份。写 overlay，不改社区正文。
 
 ---
 
