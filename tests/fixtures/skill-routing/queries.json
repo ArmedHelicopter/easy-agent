@@ -1,0 +1,80 @@
+{
+  "description": "Gold queries for skill routing. gold contains accepted short names. Phase 0 bag-of-words baseline is recorded in baseline.json after the first run.",
+  "queries": [
+    {
+      "id": "targeted-vina",
+      "query": "dock this ligand into a known binding pocket using PDBQT grid box vina",
+      "gold": ["autodock-vina"]
+    },
+    {
+      "id": "blind-diffdock",
+      "query": "blind docking from 2D SMILES without a defined pocket using diffusion",
+      "gold": ["diffdock"]
+    },
+    {
+      "id": "covalent-cys",
+      "query": "covalent docking to Cys797 reactive residue warhead",
+      "gold": ["covalent-dock"]
+    },
+    {
+      "id": "mmgbsa",
+      "query": "rescore docked poses with MM-GBSA free energy on a crystal structure",
+      "gold": ["mm-gbsa-rescore"]
+    },
+    {
+      "id": "scanpy",
+      "query": "single-cell RNA-seq clustering with Scanpy AnnData",
+      "gold": ["scrna-scanpy"]
+    },
+    {
+      "id": "seurat",
+      "query": "single-cell RNA-seq clustering with Seurat in R",
+      "gold": ["scrna-seurat"]
+    },
+    {
+      "id": "variant-call",
+      "query": "call germline SNPs and indels from BAM with GATK HaplotypeCaller",
+      "gold": ["variant-calling"]
+    },
+    {
+      "id": "variant-annot",
+      "query": "annotate VCF variants with VEP consequence and ClinVar",
+      "gold": ["variant-annotation"]
+    },
+    {
+      "id": "literature",
+      "query": "search PubMed for EGFR inhibitor papers and write a literature review",
+      "gold": ["literature-review"]
+    },
+    {
+      "id": "chemcrow-synth",
+      "query": "plan organic synthesis route for ibuprofen with ChemCrow tools",
+      "gold": ["chemcrow-drug-discovery"]
+    },
+    {
+      "id": "fpocket",
+      "query": "find ligand binding pockets on a protein crystal structure with fpocket",
+      "gold": ["fpocket"]
+    },
+    {
+      "id": "rdkit-prep",
+      "query": "generate 3D conformer and assign Gasteiger charges to a ligand SDF",
+      "gold": ["rdkit-ligand-prep"]
+    },
+    {
+      "id": "not-docking-lit",
+      "query": "draft a methods section citing docking papers, do not run docking",
+      "gold": ["literature-review"]
+    },
+    {
+      "id": "en-wes",
+      "query": "write an English clinical WES report from annotated variants",
+      "gold": ["wes-clinical-report-en"]
+    },
+    {
+      "id": "es-wes",
+      "query": "escribir un informe clínico WES en español",
+      "gold": ["wes-clinical-report-es"]
+    }
+  ]
+}

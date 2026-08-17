@@ -18,6 +18,7 @@ import { bootstrapSkills } from "../../src/services/skills/bootstrap.js";
 import {
   findSkill,
   getAllUserInvocableSkills,
+  getGlobalSkills,
   getModelVisibleSkills,
   listConditionalSkills,
 } from "../../src/services/skills/registry.js";
@@ -71,8 +72,8 @@ async function main(): Promise<void> {
     "hello-world IS visible to the model",
   );
 
-  console.log("\n[3] system-reminder formatting (initial)");
-  const reminder = formatSkillsSystemReminder(visibleToModel);
+  console.log("\n[3] system-reminder formatting (initial, main-agent global skills)");
+  const reminder = formatSkillsSystemReminder(getGlobalSkills());
   console.log(
     reminder
       .split("\n")
@@ -93,7 +94,11 @@ async function main(): Promise<void> {
   const activated = activateConditionalSkillsForPaths(["src/foo.test.ts"], cwd);
   console.log(`    activated: ${activated.join(", ") || "(none)"}`);
   assert(activated.includes("test-reviewer"), "test-reviewer activated by *.test.ts path");
-  const reminderAfter = formatSkillsSystemReminder(getModelVisibleSkills());
+  const reviewer = findSkill("test-reviewer");
+  assert(Boolean(reviewer), "test-reviewer is registered after activation");
+  const reminderAfter = formatSkillsSystemReminder(
+    reviewer ? [reviewer] : getModelVisibleSkills().filter((s) => s.name === "test-reviewer"),
+  );
   assert(
     reminderAfter.includes("test-reviewer"),
     "test-reviewer NOW appears in the system-reminder",

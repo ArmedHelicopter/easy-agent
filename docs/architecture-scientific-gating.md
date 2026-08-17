@@ -114,7 +114,7 @@ To prevent silent false negatives and preserve full transparency:
 | :--- | :--- | :--- |
 | **Initial Search Space** | 25 docking tools | High semantic ambiguity |
 | **Post-Gating Pool Size** | **2.7 tools** | $\le 8.0$ tools (safe for metadata-only routing) |
-| **Search Space Compression** | **89.2% reduction** | Eliminates attention collapse |
+| **Search Space Compression** | **89.2% reduction** *(standalone 25-tool simulator in `docking-gating.test.ts`, not the production registry)* | Eliminates attention collapse |
 | **Fatal Methodological Traps Blocked** | **100.0% (37/37)** | Zero tolerance for invalid physics |
 | **Valid Tools Retained (False Negatives)** | **100.0% (32/32)** | 0% false negative rate |
 | **System Prompt Token Savings** | **>99% (160k $\to$ 1.2k tokens)** | Full lazy expert agent isolation |

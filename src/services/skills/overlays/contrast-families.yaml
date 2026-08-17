@@ -1,0 +1,36 @@
+families:
+  - id: targeted_docking
+    members:
+      autodock-vina:
+        pick_when: "known pocket + PDBQT receptor/ligand + non-covalent"
+        reject_when: "blind docking, covalent warhead, or ligand still SMILES-only"
+      diffdock:
+        pick_when: "no pocket box; ligand may be 2D SMILES or SDF"
+        reject_when: "a specific reactive residue must be bonded covalently"
+      covalent-dock:
+        pick_when: "reactive residue specified (e.g. Cys797)"
+        reject_when: "non-covalent screening or standard Vina jobs"
+  - id: scrna_core
+    members:
+      scrna-scanpy:
+        pick_when: "Python / AnnData / Scanpy notebook"
+        reject_when: "the analysis is in Seurat/R"
+      scrna-seurat:
+        pick_when: "R / Seurat object"
+        reject_when: "the analysis is in Scanpy/AnnData"
+  - id: variant_pipeline
+    members:
+      variant-calling:
+        pick_when: "input is BAM; output is unannotated VCF"
+        reject_when: "you already have a VCF and only need consequences"
+      variant-annotation:
+        pick_when: "input is VCF; need VEP/ClinVar"
+        reject_when: "you still need to call variants from BAM"
+  - id: wes_report_lang
+    members:
+      wes-clinical-report-en:
+        pick_when: "English clinical WES narrative"
+        reject_when: "the report must be in Spanish"
+      wes-clinical-report-es:
+        pick_when: "informe clínico WES en español"
+        reject_when: "the report must be in English"

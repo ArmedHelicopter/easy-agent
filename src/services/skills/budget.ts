@@ -36,20 +36,31 @@ export function getSkillCharBudget(): number {
   return DEFAULT_BUDGET_CHARS;
 }
 
+export function getSkillListingMode(): "require-desc" | "names-only" {
+  const raw = (process.env["EASY_AGENT_SKILL_LISTING_MODE"] ?? "require-desc").toLowerCase();
+  return raw === "names-only" ? "names-only" : "require-desc";
+}
+
 function truncateDesc(desc: string, max: number): string {
   if (desc.length <= max) return desc;
   if (max <= 1) return "…";
   return `${desc.slice(0, max - 1).trimEnd()}…`;
 }
 
+function listingDescription(skill: Skill): string {
+  const purpose = skill.routingCard?.purpose?.trim();
+  const base = purpose && skill.routingCard?.source !== "unroutable" ? purpose : skill.description;
+  const unverifiedTag = skill.preconditionStatus === "unverified" ? "[⚠️ unverified] " : "";
+  return skill.whenToUse && !base.includes(skill.whenToUse)
+    ? `${unverifiedTag}${base} — ${skill.whenToUse}`
+    : `${unverifiedTag}${base}`;
+}
+
 function buildLine(skill: Skill, descMax: number): string {
   const cappedMax = Math.min(descMax, MAX_LISTING_DESC_CHARS);
-  const unverifiedTag = skill.preconditionStatus === "unverified" ? "[⚠️ unverified] " : "";
-  const fullDesc = skill.whenToUse
-    ? `${unverifiedTag}${skill.description} — ${skill.whenToUse}`
-    : `${unverifiedTag}${skill.description}`;
-  const desc = truncateDesc(fullDesc, cappedMax);
-  return `- ${skill.name}: ${desc}`;
+  const desc = truncateDesc(listingDescription(skill), cappedMax);
+  const label = skill.skillId && skill.variants && skill.variants.length > 0 ? skill.skillId : skill.name;
+  return `- ${label}: ${desc}`;
 }
 
 function buildNameOnly(skill: Skill): string {
@@ -87,10 +98,26 @@ export function formatSkillsWithinBudget(
     if (tier2Total <= budget) return tier2.join("\n");
   }
 
-  // Tier 3: names only. No further degradation — at this point we either
-  // fit the names or we accept overshoot (unavoidable, the model gets to
-  // see the full set). Mirrors source code's "names_only" final tier.
-  return skills.map(buildNameOnly).join("\n");
+  // Tier 3: never dump a names-only wall (that is the AI4S failure mode).
+  // Keep as many described lines as fit; tell the model to SkillSearch the rest.
+  if (getSkillListingMode() === "names-only") {
+    return skills.map(buildNameOnly).join("\n");
+  }
+
+  const kept: string[] = [];
+  let used = 0;
+  const footerReserve = 80;
+  for (const skill of skills) {
+    const line = buildLine(skill, MIN_DESC_CHARS_PER_SKILL);
+    if (used + line.length + 1 > budget - footerReserve) break;
+    kept.push(line);
+    used += line.length + 1;
+  }
+  const omitted = skills.length - kept.length;
+  if (omitted > 0) {
+    kept.push(`… ${omitted} more skills omitted. Use SkillSearch to discover them.`);
+  }
+  return kept.join("\n");
 }
 
 /**

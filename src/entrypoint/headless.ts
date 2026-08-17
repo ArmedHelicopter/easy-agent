@@ -1,5 +1,5 @@
 /**
- * Headless (print / pipe) mode — Stage 28a–28c.
+ * Headless (print / pipe) mode — Stage 28a–28c + M9-C Daemon Mode.
  *
  * The non-interactive entry point: read a prompt from argv and/or stdin, run a
  * single QueryEngine turn to completion, render the outcome to stdout in the
@@ -14,6 +14,7 @@
  * Reference: claude-code-source-code/src/cli/print.ts (runHeadless).
  */
 
+import fs from "node:fs";
 import type { MessageParam } from "@anthropic-ai/sdk/resources/messages.js";
 import { QueryEngine } from "../core/queryEngine.js";
 import type { LoopTerminationReason } from "../core/agenticLoop.js";
@@ -32,6 +33,17 @@ import { BUILTIN_COMMAND_NAMES } from "../commands/builtinCommandNames.js";
 import { getAllAgents } from "../agents/registry.js";
 import { getActiveOutputStyleName } from "../styles/registry.js";
 import { installStreamJsonStdoutGuard } from "../utils/streamJsonStdoutGuard.js";
+import {
+  getAllAsyncAgents,
+  getRunningAsyncAgents,
+  killAsyncAgent,
+  subscribeAsyncAgents,
+  type AsyncAgentEntry,
+} from "../state/asyncAgentStore.js";
+import {
+  peekPendingNotifications,
+  subscribePendingNotifications,
+} from "../state/notificationStore.js";
 
 /** Output formats supported in headless mode. */
 export type OutputFormat = "text" | "json" | "stream-json";
@@ -51,6 +63,11 @@ export interface RunHeadlessOptions {
   bypassPermissions?: boolean;
   /** `--output-format` (defaults to `text`). */
   outputFormat?: OutputFormat;
+  /**
+   * `--wait-async` (daemon mode). When true, awaits all background async subagents
+   * to complete and streams their lifecycle events in real time as NDJSON.
+   */
+  waitAsync?: boolean;
 }
 
 /** The `result` SDK message — the single object emitted by `--output-format json`. */
@@ -153,6 +170,79 @@ function exitCodeForReason(reason: LoopTerminationReason | undefined): number {
 }
 
 /**
+ * Await all currently running background async subagents before exiting headless mode.
+ * Handles SIGINT and SIGTERM by aborting all running agents cleanly.
+ */
+async function waitForRunningAsyncAgents(
+  onAgentTick?: (agent: AsyncAgentEntry) => Promise<void> | void,
+): Promise<void> {
+  const running = getRunningAsyncAgents();
+  if (running.length === 0) return;
+
+  return new Promise<void>((resolve) => {
+    let unsubscribed = false;
+    let unsubscribe: () => void = () => {};
+    let pollInterval: NodeJS.Timeout | undefined;
+
+    const cleanup = () => {
+      if (unsubscribed) return;
+      unsubscribed = true;
+      if (pollInterval) clearInterval(pollInterval);
+      unsubscribe();
+      process.removeListener("SIGINT", handleSignal);
+      process.removeListener("SIGTERM", handleSignal);
+    };
+
+    const handleSignal = () => {
+      const stillRunning = getRunningAsyncAgents();
+      for (const agent of stillRunning) {
+        killAsyncAgent(agent.agentId);
+      }
+      cleanup();
+      resolve();
+    };
+
+    const checkAndFlush = async () => {
+      const active = getAllAsyncAgents();
+      if (onAgentTick) {
+        for (const a of active) {
+          await onAgentTick(a);
+        }
+      }
+      if (getRunningAsyncAgents().length === 0) {
+        cleanup();
+        resolve();
+      }
+    };
+
+    unsubscribe = subscribeAsyncAgents((_id, snapshot) => {
+      if (snapshot && onAgentTick) {
+        void onAgentTick(snapshot);
+      }
+      if (getRunningAsyncAgents().length === 0) {
+        cleanup();
+        resolve();
+      }
+    });
+
+    if (onAgentTick) {
+      pollInterval = setInterval(() => {
+        void checkAndFlush();
+      }, 100);
+    }
+
+    process.on("SIGINT", handleSignal);
+    process.on("SIGTERM", handleSignal);
+
+    // Initial check in case state changed before subscription
+    if (getRunningAsyncAgents().length === 0) {
+      cleanup();
+      resolve();
+    }
+  });
+}
+
+/**
  * Run one headless turn and exit the process. Never returns normally — always
  * calls `process.exit` with the resolved status code.
  */
@@ -177,9 +267,11 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<void> {
     DEFAULT_MODEL;
   const effectiveMode = options.permissionMode ?? permissionSettings.mode;
 
+  const { getSessionScientificState } = await import("../services/scientific/sessionState.js");
   const toolContext: ToolContext = {
     cwd,
     sessionId,
+    sessionScientificState: getSessionScientificState(sessionId),
     // No interactive frontend in headless mode: AskUserQuestion resolves null
     // so the awaiting tool call unblocks instead of hanging.
     requestUserQuestion: async () => null,
@@ -216,6 +308,151 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<void> {
   const startedAt = Date.now();
   const streaming = format === "stream-json";
 
+  // Subagent event streaming tracking
+  const agentLineOffsets = new Map<string, number>();
+  const emittedNotificationKeys = new Set<string>();
+
+  const flushAgentEvents = async (agent: AsyncAgentEntry, sId: string): Promise<void> => {
+    if (!agent.outputFile) return;
+    try {
+      if (!fs.existsSync(agent.outputFile)) return;
+      const content = await fs.promises.readFile(agent.outputFile, "utf-8");
+      const rawLines = content.split("\n");
+      const lines = rawLines.filter((l) => l.trim().length > 0);
+      const prevOffset = agentLineOffsets.get(agent.agentId) ?? 0;
+      if (lines.length <= prevOffset) return;
+
+      let nextOffset = prevOffset;
+      for (let i = prevOffset; i < lines.length; i++) {
+        const line = lines[i]?.trim();
+        if (!line) {
+          nextOffset = i + 1;
+          continue;
+        }
+        try {
+          const record = JSON.parse(line) as Record<string, unknown>;
+          const recType = record.type as string;
+          switch (recType) {
+            case "started":
+              writeJsonLine({
+                type: "async_agent",
+                subtype: "started",
+                agentId: agent.agentId,
+                agentType: agent.agentType,
+                description: agent.description,
+                prompt: agent.prompt,
+                startedAt: agent.startedAt,
+                session_id: sId,
+              });
+              break;
+            case "tool_use":
+              writeJsonLine({
+                type: "async_agent",
+                subtype: "tool_use",
+                agentId: agent.agentId,
+                toolName: record.toolName,
+                session_id: sId,
+              });
+              break;
+            case "tool_result":
+              writeJsonLine({
+                type: "async_agent",
+                subtype: "tool_result",
+                agentId: agent.agentId,
+                toolName: record.toolName,
+                isError: record.isError ?? false,
+                session_id: sId,
+              });
+              break;
+            case "text":
+              writeJsonLine({
+                type: "async_agent",
+                subtype: "text",
+                agentId: agent.agentId,
+                text: record.text,
+                session_id: sId,
+              });
+              break;
+            case "turn_usage":
+              writeJsonLine({
+                type: "async_agent",
+                subtype: "turn_usage",
+                agentId: agent.agentId,
+                inputTokens: record.inputTokens,
+                outputTokens: record.outputTokens,
+                totalTokens: record.totalTokens,
+                turn: record.turn,
+                session_id: sId,
+              });
+              break;
+            case "completed":
+              writeJsonLine({
+                type: "async_agent",
+                subtype: "completed",
+                agentId: agent.agentId,
+                status: "completed",
+                finalText: record.finalText,
+                durationMs: record.durationMs,
+                totalTokens: record.totalTokens,
+                toolUseCount: record.toolUseCount,
+                worktreePath: agent.worktreePath,
+                session_id: sId,
+              });
+              break;
+            case "failed":
+              writeJsonLine({
+                type: "async_agent",
+                subtype: "failed",
+                agentId: agent.agentId,
+                status: "failed",
+                error: record.error,
+                durationMs: record.durationMs,
+                worktreePath: agent.worktreePath,
+                session_id: sId,
+              });
+              break;
+            default:
+              writeJsonLine({
+                type: "async_agent",
+                subtype: recType,
+                agentId: agent.agentId,
+                ...record,
+                session_id: sId,
+              });
+              break;
+          }
+          nextOffset = i + 1;
+        } catch {
+          // Partial write encountered: do NOT advance past this unparsed line.
+          // Break early so the remaining complete/incomplete line is retried next poll.
+          break;
+        }
+      }
+      agentLineOffsets.set(agent.agentId, nextOffset);
+    } catch {
+      // Ignore concurrent file read errors
+    }
+  };
+
+  const flushNotifications = (sId: string): void => {
+    const pending = peekPendingNotifications();
+    for (const notif of pending) {
+      const key = `${notif.enqueuedAt}:${notif.text}`;
+      if (!emittedNotificationKeys.has(key)) {
+        emittedNotificationKeys.add(key);
+        writeJsonLine({
+          type: "notification",
+          mode: notif.mode,
+          text: notif.text,
+          session_id: sId,
+        });
+      }
+    }
+  };
+
+  let unsubscribeAgents: (() => void) | undefined;
+  let unsubscribeNotifs: (() => void) | undefined;
+
   // stream-json: install the stdout guard BEFORE emitting anything, so a stray
   // console.log from any code path can't corrupt the NDJSON stream. Then emit
   // the init line as message #1.
@@ -224,6 +461,16 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<void> {
     writeJsonLine(
       buildInitMessage({ cwd, sessionId, model: resolvedModel, permissionMode: effectiveMode }),
     );
+
+    unsubscribeAgents = subscribeAsyncAgents((_id, snapshot) => {
+      if (snapshot) {
+        void flushAgentEvents(snapshot, sessionId);
+      }
+    });
+
+    unsubscribeNotifs = subscribePendingNotifications(() => {
+      flushNotifications(sessionId);
+    });
   }
 
   let finalText = "";
@@ -265,7 +512,35 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<void> {
           break;
       }
     }
+
+    // When --wait-async is active, await background async subagents to complete
+    if (options.waitAsync) {
+      await waitForRunningAsyncAgents(
+        streaming
+          ? async (agent) => {
+              await flushAgentEvents(agent, sessionId);
+              flushNotifications(sessionId);
+            }
+          : undefined,
+      );
+    } else {
+      // Non-waiting mode: terminate any in-flight subagents cleanly before exiting
+      for (const agent of getRunningAsyncAgents()) {
+        killAsyncAgent(agent.agentId);
+      }
+    }
+
+    // Flush any remaining subagent events and notifications
+    if (streaming) {
+      for (const agent of getAllAsyncAgents()) {
+        await flushAgentEvents(agent, sessionId);
+      }
+      flushNotifications(sessionId);
+    }
   } catch (error) {
+    for (const agent of getRunningAsyncAgents()) {
+      killAsyncAgent(agent.agentId);
+    }
     // A thrown error never produced a clean result. The structured formats
     // (json / stream-json) still emit a valid `result` line so programmatic
     // consumers get something parseable; text mode falls back to stderr.
@@ -286,7 +561,12 @@ export async function runHeadless(options: RunHeadlessOptions): Promise<void> {
     } else {
       process.stderr.write(`Fatal: ${message}\n`);
     }
+    unsubscribeAgents?.();
+    unsubscribeNotifs?.();
     process.exit(1);
+  } finally {
+    unsubscribeAgents?.();
+    unsubscribeNotifs?.();
   }
 
   // Structured formats: emit the final `result` as the last message. For

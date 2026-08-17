@@ -15,7 +15,11 @@ import * as path from "node:path";
 import { inspectScientificFile } from "../../src/services/scientific/fileInspector.js";
 import { bootstrapSkills } from "../../src/services/skills/bootstrap.js";
 import { getGatedSkills, getSkillsByGroups } from "../../src/services/skills/registry.js";
-import type { SessionScientificState } from "../../src/services/skills/types/scientificTypes.js";
+import {
+  addPipelineState,
+  createEmptyScientificState,
+  noteArtifact,
+} from "../../src/services/scientific/sessionState.js";
 
 function assert(condition: boolean, message: string): void {
   if (!condition) {
@@ -109,17 +113,11 @@ async function main(): Promise<void> {
 
   // ─── Step 3: Turn 1 (Raw Crystal PDB + 2D SMILES) ─────────────────────
   console.log("\n[3] Turn 1 Dynamic Gating: Raw Crystal PDB + 2D SMILES (Blind Search)");
-  const sessionTurn1: SessionScientificState = {
-    artifacts: new Map([
-      ["receptor", crystalReceptor],
-      ["ligand", smilesLigand],
-    ]),
-    activeReceptor: crystalReceptor,
-    activeLigand: smilesLigand,
-    searchScope: "blind",
-    bindingMode: "noncovalent",
-    pipelineStates: new Set(),
-  };
+  const sessionTurn1 = createEmptyScientificState();
+  noteArtifact(sessionTurn1, crystalReceptor);
+  noteArtifact(sessionTurn1, smilesLigand);
+  sessionTurn1.searchScope = "blind";
+  sessionTurn1.bindingMode = "noncovalent";
 
   const gatedTurn1 = getGatedSkills(["docking"], sessionTurn1);
   const activeNames1 = gatedTurn1.skills.map((s) => s.name);
@@ -136,12 +134,12 @@ async function main(): Promise<void> {
 
   // ─── Step 4: Turn 2 (3D Conformation Generated & Pocket Defined) ──────
   console.log("\n[4] Turn 2 Dynamic Gating: 3D SDF Ligand + Pocket Defined");
-  const sessionTurn2: SessionScientificState = {
-    ...sessionTurn1,
-    activeLigand: sdfLigand,
-    searchScope: "pocket_targeted",
-    pipelineStates: new Set(["pocket_defined"]),
-  };
+  const sessionTurn2 = createEmptyScientificState();
+  noteArtifact(sessionTurn2, crystalReceptor);
+  noteArtifact(sessionTurn2, sdfLigand);
+  sessionTurn2.searchScope = "pocket_targeted";
+  sessionTurn2.bindingMode = "noncovalent";
+  addPipelineState(sessionTurn2, "pocket_defined");
 
   const gatedTurn2 = getGatedSkills(["docking"], sessionTurn2);
   const activeNames2 = gatedTurn2.skills.map((s) => s.name);
@@ -155,11 +153,13 @@ async function main(): Promise<void> {
 
   // ─── Step 5: Turn 3 (PDBQT Converted with Charges & Pocket Box) ───────
   console.log("\n[5] Turn 3 Dynamic Gating: Full PDBQT Format with Pocket Defined");
-  const sessionTurn3: SessionScientificState = {
-    ...sessionTurn2,
-    activeLigand: pdbqtLigand,
-    pipelineStates: new Set(["pocket_defined", "charges_assigned"]),
-  };
+  const sessionTurn3 = createEmptyScientificState();
+  noteArtifact(sessionTurn3, crystalReceptor);
+  noteArtifact(sessionTurn3, pdbqtLigand);
+  sessionTurn3.searchScope = "pocket_targeted";
+  sessionTurn3.bindingMode = "noncovalent";
+  addPipelineState(sessionTurn3, "pocket_defined");
+  addPipelineState(sessionTurn3, "charges_assigned");
 
   const gatedTurn3 = getGatedSkills(["docking"], sessionTurn3);
   const activeNames3 = gatedTurn3.skills.map((s) => s.name);
@@ -172,17 +172,11 @@ async function main(): Promise<void> {
 
   // ─── Step 6: Turn 4 (AlphaFold Predicted Model Gating) ────────────────
   console.log("\n[6] Turn 4 Dynamic Gating: AlphaFold Predicted Receptor Target");
-  const sessionTurn4: SessionScientificState = {
-    artifacts: new Map([
-      ["receptor", af2Receptor],
-      ["ligand", sdfLigand],
-    ]),
-    activeReceptor: af2Receptor,
-    activeLigand: sdfLigand,
-    searchScope: "blind",
-    bindingMode: "noncovalent",
-    pipelineStates: new Set(),
-  };
+  const sessionTurn4 = createEmptyScientificState();
+  noteArtifact(sessionTurn4, af2Receptor);
+  noteArtifact(sessionTurn4, sdfLigand);
+  sessionTurn4.searchScope = "blind";
+  sessionTurn4.bindingMode = "noncovalent";
 
   const gatedTurn4 = getGatedSkills(["docking"], sessionTurn4);
   const activeNames4 = gatedTurn4.skills.map((s) => s.name);

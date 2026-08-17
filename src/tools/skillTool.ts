@@ -7,42 +7,45 @@
  * (just like any other tool output) and continues the conversation
  * following the skill's instructions.
  *
- * Side effect: the skill's `allowed-tools` whitelist is appended to the
- * session-allow rules via `context.addSessionAllowRules`, so any tool
- * calls the skill makes during this session don't trigger another permission
- * prompt. Mirrors the source's `contextModifier.alwaysAllowRules` injection.
- *
- * Out of scope for stage 17 (will surface as errors):
- *   - `context: fork`            — needs sub-agent (stage 20+)
- *   - `disable-model-invocation` — model calling a hidden skill is rejected
+ * Ephemeral Tool Scoping:
+ * The skill's `allowed-tools` whitelist is isolated strictly to the active
+ * turn via `ephemeralSkillPermissions` and `context.addTurnScopedAllowRules`
+ * rather than permanently mutating global session permission rules.
  *
  * Reference: claude-code-source-code/src/tools/SkillTool/SkillTool.ts
  */
 
-import { findSkill, getSkillsByGroups } from "../services/skills/registry.js";
-import { evaluateSkillPreconditions } from "../services/skills/typeChecker.js";
+import { z } from "zod";
+import {
+  findSkill,
+  findSkillsByName,
+  getSkillsByGroups,
+  getAllUserInvocableSkills,
+  isGlobalSkill,
+} from "../services/skills/registry.js";
+import { evaluateSkillPreconditions } from "../services/skills/preconditions.js";
+import { ephemeralSkillPermissions } from "../services/skills/ephemeralPermissions.js";
 import type { Skill } from "../types/types.js";
 import type { Tool, ToolContext, ToolResult } from "./Tool.js";
+import { parseToolInput } from "./validation.js";
 
-interface SkillInput {
-  skill: string;
-  args?: string;
+interface ExtendedToolContext extends ToolContext {
+  addTurnScopedAllowRules?: (rules: string[]) => void;
 }
 
-const SKILL_NAME_RE = /^[a-zA-Z0-9_-]+(?::[a-zA-Z0-9_-]+)*$/;
-
-function readInput(input: Record<string, unknown>): SkillInput {
-  const skill = typeof input["skill"] === "string" ? input["skill"].trim() : "";
-  const args = typeof input["args"] === "string" ? input["args"] : "";
-  return { skill, args };
-}
+export const SkillInputSchema = z.object({
+  skill: z
+    .string()
+    .regex(/^[a-zA-Z0-9_-]+(?::[a-zA-Z0-9_-]+)*$/, "invalid skill name"),
+  args: z.string().optional(),
+});
+export type SkillInput = z.infer<typeof SkillInputSchema>;
 
 /**
  * Apply the three substitution variables documented in DEVELOPMENT-PLAN
  * §17.4. Order matters slightly: we substitute `${CLAUDE_SKILL_DIR}` and
  * `${CLAUDE_SESSION_ID}` BEFORE `$ARGUMENTS` so a literal `$ARGUMENTS`
- * inside an environment variable reference would still work — though in
- * practice that case should never appear.
+ * inside an environment variable reference would still work.
  */
 function substituteVariables(body: string, skill: Skill, args: string, sessionId: string): string {
   // Posix-style separator on all platforms; matches source `posixifyPath`.
@@ -57,6 +60,40 @@ function buildPromptText(skill: Skill, args: string, sessionId: string): string 
   const dir = skill.baseDir.split(/[\\/]/).join("/");
   const header = `Base directory for this skill: ${dir}\n\n`;
   return header + substituteVariables(skill.body, skill, args, sessionId);
+}
+
+function resolveSkillName(
+  name: string,
+): { ok: true; skill: Skill } | { ok: false; result: ToolResult } {
+  const variants = findSkillsByName(name);
+  const distinct = variants.filter((v, i, arr) => {
+    const key = v.contentHash ?? v.filePath;
+    return arr.findIndex((x) => (x.contentHash ?? x.filePath) === key) === i;
+  });
+  if (distinct.length > 1) {
+    const lines = distinct.map(
+      (v) => `- ${v.skillId ?? v.name} (${v.group ?? "global"}): ${v.description}`,
+    );
+    return {
+      ok: false,
+      result: {
+        content:
+          `Error: skill "${name}" is ambiguous. Pass a qualified skillId:\n` + lines.join("\n"),
+        isError: true,
+      },
+    };
+  }
+  const skill = distinct[0] ?? findSkill(name);
+  if (!skill) {
+    return {
+      ok: false,
+      result: {
+        content: `Error: skill "${name}" not found. Run with --dump-system-prompt to see the available list.`,
+        isError: true,
+      },
+    };
+  }
+  return { ok: true, skill };
 }
 
 export const skillTool: Tool = {
@@ -85,22 +122,13 @@ export const skillTool: Tool = {
   },
 
   async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-    const { skill: name, args } = readInput(input);
+    const parsed = parseToolInput(SkillInputSchema, input);
+    if (!parsed.ok) return parsed.result;
+    const { skill: name, args = "" } = parsed.data;
 
-    if (!name || !SKILL_NAME_RE.test(name)) {
-      return {
-        content: `Error: invalid skill name. Expected a name or plugin:name namespace. Got: ${JSON.stringify(name)}`,
-        isError: true,
-      };
-    }
-
-    const skill = findSkill(name);
-    if (!skill) {
-      return {
-        content: `Error: skill "${name}" not found. Run with --dump-system-prompt to see the available list.`,
-        isError: true,
-      };
-    }
+    const resolved = resolveSkillName(name);
+    if (!resolved.ok) return resolved.result;
+    const skill = resolved.skill;
 
     if (skill.frontmatter.disableModelInvocation) {
       return {
@@ -119,29 +147,47 @@ export const skillTool: Tool = {
       };
     }
 
-    // Precondition Type Checking
-    const sessionState = context.sessionScientificState;
-    if (sessionState) {
-      const checkRes = evaluateSkillPreconditions(skill, sessionState);
-      if (!checkRes.isValid) {
-        return {
-          content:
-            `Error: Preconditions failed for scientific skill "${skill.name}":\n` +
-            checkRes.rejectionReasons.map((r) => `  - ${r}`).join("\n") +
-            `\n\nEnsure required input formats, tags, and pipeline prerequisites are satisfied before invoking.`,
-          isError: true,
-        };
+    // Comprehensive Precondition and Dependency Checking
+    const allSkills = getAllUserInvocableSkills();
+    const availableSkills = new Set(allSkills.map((s) => s.skillId ?? s.name));
+    const tools = (await import("./index.js")).getAllTools();
+    const availableTools = new Set(tools.map((t) => t.name));
+
+    const checkRes = evaluateSkillPreconditions(skill, {
+      cwd: context.cwd,
+      sessionScientificState: context.sessionScientificState,
+      availableSkills,
+      availableTools,
+    });
+    if (!checkRes.isValid) {
+      return {
+        content:
+          `Error: Preconditions failed for skill "${skill.name}":\n` +
+          checkRes.unmetReasons.map((r) => `  - ${r}`).join("\n") +
+          `\n\nEnsure required files, environment variables, dependencies, and formats are satisfied before invoking.`,
+        isError: true,
+      };
+    }
+
+    // Ephemeral turn-scoped permission scoping (replaces permanent session permission mutation)
+    if (skill.frontmatter.allowedTools.length > 0) {
+      ephemeralSkillPermissions.pushSkillPermissions(
+        skill.name,
+        skill.frontmatter.allowedTools,
+      );
+      const extContext = context as ExtendedToolContext;
+      if (extContext.addTurnScopedAllowRules) {
+        extContext.addTurnScopedAllowRules(skill.frontmatter.allowedTools);
       }
     }
 
-    // Inject the skill's allowedTools into session-allow rules so subsequent
-    // tool calls during this skill don't interrupt the user with permission
-    // prompts. We use the same `<ToolName>` rule format as elsewhere.
-    if (skill.frontmatter.allowedTools.length > 0 && context.addSessionAllowRules) {
-      context.addSessionAllowRules(skill.frontmatter.allowedTools);
-    }
-
     const sessionId = context.sessionId ?? "unknown-session";
+    const produced = skill.produces_state ?? skill.frontmatter.produces_state ?? [];
+    if (context.sessionScientificState && produced.length > 0) {
+      for (const tag of produced) {
+        context.sessionScientificState.pipelineStates.add(tag);
+      }
+    }
     const promptText = buildPromptText(skill, args ?? "", sessionId);
 
     return {
@@ -153,8 +199,6 @@ export const skillTool: Tool = {
   },
 
   isReadOnly(): boolean {
-    // A skill can do anything its body asks. Treat as a side-effecting tool
-    // so Plan Mode rejects it (matches source's `isReadOnly: false`).
     return false;
   },
 
@@ -167,37 +211,80 @@ export const skillTool: Tool = {
  * Creates a scoped Skill tool that restricts skill execution to the given expert groups.
  * If groups is empty, all skill invocations are rejected.
  */
-export function createScopedSkillTool(groups: string[]): Tool {
+/** Main-agent Skill: only ungrouped / explicit global skills may be invoked. */
+export function createGlobalOnlySkillTool(): Tool {
   return {
     ...skillTool,
     async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
-      const { skill: name, args } = readInput(input);
-
-      if (!name || !SKILL_NAME_RE.test(name)) {
+      const parsed = parseToolInput(SkillInputSchema, input);
+      if (!parsed.ok) return parsed.result;
+      const { skill: name } = parsed.data;
+      const resolved = resolveSkillName(name);
+      if (!resolved.ok) return resolved.result;
+      if (!isGlobalSkill(resolved.skill)) {
         return {
-          content: `Error: invalid skill name. Expected a name or plugin:name namespace. Got: ${JSON.stringify(name)}`,
+          content:
+            `Error: skill "${name}" is not a global skill. Delegate to an expert agent ` +
+            `or call SkillSearch to find the owning group.`,
           isError: true,
         };
       }
+      return skillTool.call(input, context);
+    },
+  };
+}
 
-      // Check whether skill belongs to authorized groups
-      const authorizedSkills = getSkillsByGroups(groups);
-      const authorizedNames = new Set(authorizedSkills.map((s) => s.name));
+export interface ScopedSkillToolOptions {
+  /** Per-turn working set. When set, replaces the full group as the allowlist. */
+  allowlist?: Skill[];
+}
 
-      if (!authorizedNames.has(name)) {
-        const available = authorizedSkills.map((s) => s.name).join(", ");
+function formatAvailableSkills(skills: Skill[], capped: boolean): string {
+  if (skills.length === 0) return "(none)";
+  const labels = skills.map((s) => s.skillId ?? s.name);
+  const shown = labels.slice(0, 20);
+  const extra =
+    labels.length > 20
+      ? ` … and ${labels.length - 20} more`
+      : "";
+  const capNote = capped ? " (working set capped at 50; pick a narrower expert if missing)" : "";
+  return `${shown.join(", ")}${extra}${capNote}`;
+}
+
+export function createScopedSkillTool(groups: string[], options: ScopedSkillToolOptions = {}): Tool {
+  return {
+    ...skillTool,
+    async call(input: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
+      const parsed = parseToolInput(SkillInputSchema, input);
+      if (!parsed.ok) return parsed.result;
+      const { skill: name, args = "" } = parsed.data;
+
+      const groupSkills = getSkillsByGroups(groups);
+      const authorizedSkills = options.allowlist ?? groupSkills;
+      const capped = options.allowlist !== undefined && groupSkills.length > authorizedSkills.length;
+      const authorizedIds = new Set(
+        authorizedSkills.flatMap((s) => [s.name, s.skillId, ...(s.aliases ?? [])].filter(Boolean)),
+      );
+
+      if (!authorizedIds.has(name) && !authorizedSkills.some((s) => s.name === name)) {
+        const available = formatAvailableSkills(authorizedSkills, capped);
         return {
           content:
             `Error: skill "${name}" is not available in this expert agent context.\n` +
-            `Available skills: ${available.length > 0 ? available : "(none)"}.`,
+            `Available skills: ${available}.`,
           isError: true,
         };
       }
 
-      const skill = findSkill(name);
-      if (!skill) {
+      const resolved = resolveSkillName(name);
+      if (!resolved.ok) return resolved.result;
+      const skill = resolved.skill;
+      if (!authorizedSkills.some((s) => (s.skillId ?? s.name) === (skill.skillId ?? skill.name))) {
+        const available = formatAvailableSkills(authorizedSkills, capped);
         return {
-          content: `Error: skill "${name}" not found in registry.`,
+          content:
+            `Error: skill "${name}" is not available in this expert agent context.\n` +
+            `Available skills: ${available}.`,
           isError: true,
         };
       }
@@ -218,26 +305,40 @@ export function createScopedSkillTool(groups: string[]): Tool {
         };
       }
 
-      // Precondition Type Checking
-      const sessionState = context.sessionScientificState;
-      if (sessionState) {
-        const checkRes = evaluateSkillPreconditions(skill, sessionState);
-        if (!checkRes.isValid) {
-          return {
-            content:
-              `Error: Preconditions failed for scientific skill "${skill.name}":\n` +
-              checkRes.rejectionReasons.map((r) => `  - ${r}`).join("\n") +
-              `\n\nEnsure required input formats, tags, and pipeline prerequisites are satisfied before invoking.`,
-            isError: true,
-          };
+      // Comprehensive Precondition and Dependency Checking
+      const checkRes = evaluateSkillPreconditions(skill, {
+        cwd: context.cwd,
+        sessionScientificState: context.sessionScientificState,
+      });
+      if (!checkRes.isValid) {
+        return {
+          content:
+            `Error: Preconditions failed for skill "${skill.name}":\n` +
+            checkRes.unmetReasons.map((r) => `  - ${r}`).join("\n") +
+            `\n\nEnsure required files, environment variables, dependencies, and formats are satisfied before invoking.`,
+          isError: true,
+        };
+      }
+
+      // Ephemeral turn-scoped permission scoping
+      if (skill.frontmatter.allowedTools.length > 0) {
+        ephemeralSkillPermissions.pushSkillPermissions(
+          skill.name,
+          skill.frontmatter.allowedTools,
+        );
+        const extContext = context as ExtendedToolContext;
+        if (extContext.addTurnScopedAllowRules) {
+          extContext.addTurnScopedAllowRules(skill.frontmatter.allowedTools);
         }
       }
 
-      if (skill.frontmatter.allowedTools.length > 0 && context.addSessionAllowRules) {
-        context.addSessionAllowRules(skill.frontmatter.allowedTools);
-      }
-
       const sessionId = context.sessionId ?? "unknown-session";
+      const produced = skill.produces_state ?? skill.frontmatter.produces_state ?? [];
+      if (context.sessionScientificState && produced.length > 0) {
+        for (const tag of produced) {
+          context.sessionScientificState.pipelineStates.add(tag);
+        }
+      }
       const promptText = buildPromptText(skill, args ?? "", sessionId);
 
       return {

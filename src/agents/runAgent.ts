@@ -39,7 +39,10 @@ import type { AgentDefinition, AgentRunResult } from "./types.js";
 import type { ContentBlock, Usage } from "../types/message.js";
 import { drainUnreadMessages, formatMailboxAttachment } from "../utils/teammateMailbox.js";
 import { formatSkillsSystemReminder } from "../services/skills/budget.js";
-import { getGatedSkills } from "../services/skills/registry.js";
+import {
+  getSubagentSkillAccessCap,
+  selectSubagentSkillSet,
+} from "../services/skills/subagentCap.js";
 
 export const DEFAULT_AGENT_MAX_TURNS = 30;
 
@@ -240,11 +243,26 @@ export async function runChildAgent(params: RunChildAgentParams): Promise<AgentR
 
   let effectiveSystemPrompt = def.getSystemPrompt();
   if (def.skillGroups !== undefined) {
-    const sessionState = subToolContext.sessionScientificState;
-    const { skills: scopedSkills } = getGatedSkills(def.skillGroups, sessionState);
-    const scopedReminder = formatSkillsSystemReminder(scopedSkills);
-    if (scopedReminder) {
-      effectiveSystemPrompt = `${effectiveSystemPrompt}\n\n${scopedReminder}`;
+    const selected = selectSubagentSkillSet({
+      groups: def.skillGroups,
+      prompt: params.prompt,
+      sessionState: subToolContext.sessionScientificState,
+    });
+    const scopedReminder = formatSkillsSystemReminder(selected.listingSet);
+    const notes: string[] = [];
+    if (selected.accessSet.length > selected.listingSet.length) {
+      notes.push(
+        `${selected.accessSet.length - selected.listingSet.length} more skills are in this turn's working set. Use SkillSearch; do not guess names.`,
+      );
+    }
+    if (selected.truncated) {
+      notes.push(
+        `Working set capped at ${getSubagentSkillAccessCap()} of ${selected.candidates.length} group skills (Li 2026). Missing a skill? Finish and ask the main agent for a narrower expert.`,
+      );
+    }
+    const extra = notes.length > 0 ? `\n\n${notes.join("\n")}` : "";
+    if (scopedReminder || extra) {
+      effectiveSystemPrompt = `${effectiveSystemPrompt}\n\n${scopedReminder}${extra}`;
     }
   }
 

@@ -13,6 +13,7 @@ import type {
   UserQuestionRequest,
   UserQuestionResponse,
 } from "../../../tools/Tool.js";
+import { getSessionScientificState } from "../../../services/scientific/sessionState.js";
 
 export interface ToolContextBridgeParams {
   sessionIdRef: MutableRefObject<string>;
@@ -32,6 +33,9 @@ export function useToolContextBridge({
       cwd: process.cwd(),
       get sessionId() {
         return sessionIdRef.current;
+      },
+      get sessionScientificState() {
+        return getSessionScientificState(sessionIdRef.current);
       },
       // AskUserQuestion bridge: surface the questions to the UI and return a
       // promise resolved by `resolveQuestion` once the user picks (or null on

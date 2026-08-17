@@ -14,7 +14,6 @@
 import { parse as parseYaml } from "yaml";
 import type { SkillFrontmatter } from "../../types/types.js";
 import type {
-  ScientificPreconditions,
   PreconditionStatus,
   ScaleBound,
 } from "./types/scientificTypes.js";
@@ -31,14 +30,42 @@ export interface FrontmatterSplit {
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 
 /**
+ * Community SKILL.md files often start with an HTML copyright comment or a BOM
+ * before the YAML fence. The original `^---` regex treated those as "no
+ * frontmatter", so the real description was discarded and the copyright block
+ * became the listing text.
+ */
+export function stripSkillPreamble(content: string): string {
+  let s = content.replace(/^\uFEFF/, "");
+  for (let i = 0; i < 8; i++) {
+    const next = s.replace(/^\s*<!--[\s\S]*?-->\s*/, "");
+    if (next === s) break;
+    s = next;
+  }
+  return s.replace(/^\s+/, "");
+}
+
+/**
  * Split + parse a SKILL.md document.
  *
  * - Returns `{ raw: {}, body: <whole input> }` when no frontmatter is found.
  * - Never throws — invalid YAML is reported via `parseError` so the loader
  *   can log a warning and skip the skill rather than crashing startup.
  */
+function recoverPartialFrontmatter(yamlText: string): Record<string, unknown> | undefined {
+  const recovered: Record<string, unknown> = {};
+  const name = yamlText.match(/^(?:name)\s*:\s*["']?([^\n"']+?)["']?\s*$/m);
+  if (name?.[1]) recovered["name"] = name[1].trim();
+  const desc = yamlText.match(/^(?:description)\s*:\s*["']?(.+?)["']?\s*$/m);
+  if (desc?.[1]) recovered["description"] = desc[1].trim();
+  const group = yamlText.match(/^(?:group)\s*:\s*["']?([^\n"']+?)["']?\s*$/m);
+  if (group?.[1]) recovered["group"] = group[1].trim();
+  return Object.keys(recovered).length > 0 ? recovered : undefined;
+}
+
 export function splitFrontmatter(content: string): FrontmatterSplit {
-  const match = content.match(FRONTMATTER_RE);
+  const stripped = stripSkillPreamble(content);
+  const match = stripped.match(FRONTMATTER_RE);
   if (!match) {
     return { raw: {}, body: content };
   }
@@ -53,6 +80,14 @@ export function splitFrontmatter(content: string): FrontmatterSplit {
     // bug, not a usable skill. Treat as parse failure so the user notices.
     return { raw: {}, body, parseError: "Frontmatter must be a YAML mapping (key: value)" };
   } catch (error: unknown) {
+    const recovered = recoverPartialFrontmatter(yamlText);
+    if (recovered) {
+      return {
+        raw: recovered,
+        body,
+        parseError: `${(error as Error).message} (recovered name/description)`,
+      };
+    }
     return {
       raw: {},
       body,
@@ -104,6 +139,17 @@ function asBoolean(value: unknown): boolean {
  * fallback when the SKILL.md frontmatter has no `description`. Strips
  * leading H1/H2 headings so we don't show "# Code Review" as the desc.
  */
+function isJunkFallbackLine(line: string): boolean {
+  if (line.startsWith("<!--") || line.startsWith("-->")) return true;
+  if (/copyright/i.test(line)) return true;
+  if (/unauthorized copying/i.test(line)) return true;
+  if (line.startsWith(">") && line.length < 80) return true;
+  if (/^\*\*Step\s+\d+/i.test(line)) return true;
+  if (/^#\s*copyright/i.test(line)) return true;
+  if (/^<\/?[a-z][\s\S]*>$/i.test(line)) return true;
+  return false;
+}
+
 export function extractFallbackDescription(body: string): string {
   const lines = body.split(/\r?\n/);
   const buf: string[] = [];
@@ -115,13 +161,39 @@ export function extractFallbackDescription(body: string): string {
     }
     // Skip leading headings — they're redundant with the skill name.
     if (buf.length === 0 && line.startsWith("#")) continue;
+    if (isJunkFallbackLine(line)) continue;
     buf.push(line);
   }
   return buf.join(" ").replace(/\s+/g, " ").trim();
 }
 
+function normalizeEnvPreconditions(
+  rawEnv: unknown,
+): string[] | Record<string, string | boolean> | undefined {
+  if (Array.isArray(rawEnv)) {
+    const arr = asStringArray(rawEnv);
+    return arr.length > 0 ? arr : undefined;
+  }
+  if (typeof rawEnv === "string") {
+    const arr = asStringArray(rawEnv);
+    return arr.length > 0 ? arr : undefined;
+  }
+  if (rawEnv && typeof rawEnv === "object") {
+    const result: Record<string, string | boolean> = {};
+    for (const [k, v] of Object.entries(rawEnv as Record<string, unknown>)) {
+      if (typeof v === "boolean") {
+        result[k] = v;
+      } else if (typeof v === "string" || typeof v === "number") {
+        result[k] = String(v);
+      }
+    }
+    return Object.keys(result).length > 0 ? result : undefined;
+  }
+  return undefined;
+}
+
 function normalizePreconditions(rawPre: unknown): {
-  preconditions?: ScientificPreconditions;
+  preconditions?: SkillFrontmatter["preconditions"];
   status: PreconditionStatus;
 } {
   if (rawPre === undefined || rawPre === null) {
@@ -136,16 +208,46 @@ function normalizePreconditions(rawPre: unknown): {
     return { preconditions: {}, status: "none" };
   }
 
-  const pre: ScientificPreconditions = {
-    contract_version: asString(obj["contract_version"]),
-    category: asString(obj["category"]),
-    search_scope: obj["search_scope"] ? asStringArray(obj["search_scope"]) : undefined,
-    confidence: asString(obj["confidence"]),
-  };
+  const pre: NonNullable<SkillFrontmatter["preconditions"]> = {};
+
+  // Rich environment preconditions
+  const files = asStringArray(obj["files"] ?? obj["workspace_files"] ?? obj["workspace-files"]);
+  if (files.length > 0) pre.files = files;
+
+  const env = normalizeEnvPreconditions(obj["env"] ?? obj["env_vars"] ?? obj["env-vars"]);
+  if (env) pre.env = env;
+
+  const os = asStringArray(obj["os"] ?? obj["platforms"]);
+  if (os.length > 0) {
+    pre.os = os.length === 1 ? os[0] : os;
+  }
+
+  const tools = asStringArray(obj["tools"] ?? obj["required_tools"] ?? obj["required-tools"]);
+  if (tools.length > 0) pre.tools = tools;
+
+  const binaries = asStringArray(
+    obj["binaries"] ?? obj["required_binaries"] ?? obj["required-binaries"],
+  );
+  if (binaries.length > 0) pre.binaries = binaries;
+
+  // AI4S scientific preconditions (either nested under scientific or top-level)
+  const sciSource =
+    obj["scientific"] && typeof obj["scientific"] === "object" && !Array.isArray(obj["scientific"])
+      ? (obj["scientific"] as Record<string, unknown>)
+      : obj;
+
+  if (sciSource["contract_version"]) pre.contract_version = asString(sciSource["contract_version"]);
+  if (sciSource["category"]) pre.category = asString(sciSource["category"]);
+  if (sciSource["search_scope"]) pre.search_scope = asStringArray(sciSource["search_scope"]);
+  if (sciSource["confidence"]) pre.confidence = asString(sciSource["confidence"]);
 
   // accepts: { ligand: [...], receptor: [...] }
-  if (obj["accepts"] && typeof obj["accepts"] === "object" && !Array.isArray(obj["accepts"])) {
-    const accObj = obj["accepts"] as Record<string, unknown>;
+  if (
+    sciSource["accepts"] &&
+    typeof sciSource["accepts"] === "object" &&
+    !Array.isArray(sciSource["accepts"])
+  ) {
+    const accObj = sciSource["accepts"] as Record<string, unknown>;
     pre.accepts = {};
     for (const [k, v] of Object.entries(accObj)) {
       pre.accepts[k] = asStringArray(v);
@@ -153,35 +255,46 @@ function normalizePreconditions(rawPre: unknown): {
   }
 
   // scale
-  if (obj["scale"] && typeof obj["scale"] === "object" && !Array.isArray(obj["scale"])) {
-    pre.scale = obj["scale"] as Record<string, number | ScaleBound>;
+  if (
+    sciSource["scale"] &&
+    typeof sciSource["scale"] === "object" &&
+    !Array.isArray(sciSource["scale"])
+  ) {
+    pre.scale = sciSource["scale"] as Record<string, number | ScaleBound>;
   }
 
   // requires_tag
   if (
-    obj["requires_tag"] &&
-    typeof obj["requires_tag"] === "object" &&
-    !Array.isArray(obj["requires_tag"])
+    sciSource["requires_tag"] &&
+    typeof sciSource["requires_tag"] === "object" &&
+    !Array.isArray(sciSource["requires_tag"])
   ) {
-    pre.requires_tag = obj["requires_tag"] as Record<string, Record<string, string[] | string>>;
+    pre.requires_tag = sciSource["requires_tag"] as Record<
+      string,
+      Record<string, string[] | string>
+    >;
   }
 
   // requires_state
-  if (obj["requires_state"]) {
-    pre.requires_state = asStringArray(obj["requires_state"]);
+  if (sciSource["requires_state"]) {
+    pre.requires_state = asStringArray(sciSource["requires_state"]);
   }
 
   // excludes
-  if (obj["excludes"] && typeof obj["excludes"] === "object" && !Array.isArray(obj["excludes"])) {
-    const excObj = obj["excludes"] as Record<string, unknown>;
+  if (
+    sciSource["excludes"] &&
+    typeof sciSource["excludes"] === "object" &&
+    !Array.isArray(sciSource["excludes"])
+  ) {
+    const excObj = sciSource["excludes"] as Record<string, unknown>;
     pre.excludes = {};
     for (const [k, v] of Object.entries(excObj)) {
       pre.excludes[k] = asStringArray(v);
     }
   }
 
-  if (obj["validated_against"] && typeof obj["validated_against"] === "object") {
-    pre.validated_against = obj["validated_against"] as Record<string, string>;
+  if (sciSource["validated_against"] && typeof sciSource["validated_against"] === "object") {
+    pre.validated_against = sciSource["validated_against"] as Record<string, string>;
   }
 
   return { preconditions: pre, status: "verified" };
@@ -209,6 +322,7 @@ export function normalizeFrontmatter(
     effortRaw === "low" || effortRaw === "medium" || effortRaw === "high" || effortRaw === "max"
       ? effortRaw
       : undefined;
+  const dependsOn = asStringArray(raw["depends_on"] ?? raw["depends-on"] ?? raw["dependsOn"]);
 
   const { preconditions, status: preconditionStatus } = normalizePreconditions(
     raw["preconditions"],
@@ -227,9 +341,33 @@ export function normalizeFrontmatter(
     paths: paths.length > 0 ? paths : undefined,
     group,
     groups: groups.length > 0 ? groups : undefined,
+    depends_on: dependsOn.length > 0 ? dependsOn : undefined,
+    produces_state: (() => {
+      const produced = asStringArray(raw["produces_state"] ?? raw["produces-state"] ?? raw["producesState"]);
+      return produced.length > 0 ? produced : undefined;
+    })(),
     preconditions,
     preconditionStatus,
     hasForkContext: asString(raw["context"]) === "fork",
     raw,
   };
 }
+
+/**
+ * Parse a full SKILL.md markdown string into normalized SkillFrontmatter and body.
+ */
+export function parseSkillFrontmatter(content: string): {
+  frontmatter: SkillFrontmatter;
+  body: string;
+  parseError?: string;
+} {
+  const split = splitFrontmatter(content);
+  const frontmatter = normalizeFrontmatter(split.raw, split.body);
+  return {
+    frontmatter,
+    body: split.body,
+    parseError: split.parseError,
+  };
+}
+
+

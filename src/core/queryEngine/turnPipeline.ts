@@ -20,6 +20,9 @@ import type { ToolContext } from "../../tools/Tool.js";
 import { getPlanFilePath, planExists as checkPlanExists } from "../../context/plans.js";
 import { getPlanModeAttachment, getPlanModeExitAttachment } from "../../context/planAttachments.js";
 import { drainPendingNotifications } from "../../state/notificationStore.js";
+import { getActiveTeam } from "../../state/teamContext.js";
+import { drainUnreadMessages, formatMailboxAttachment } from "../../utils/teammateMailbox.js";
+import { TEAM_LEAD_NAME } from "../../utils/teamHelpers.js";
 import { hasUltrathinkKeyword, ULTRATHINK_META_MESSAGE } from "../../utils/thinking.js";
 import { runSessionStartHooks, runUserPromptSubmitHooks } from "../../hooks/index.js";
 import type { QueryEngineEvent } from "./types.js";
@@ -37,6 +40,12 @@ export async function* runTurn(
   // null id (shouldn't happen — beginUserTurn runs first) is backfilled.
   if (!ctx.getCurrentMessageId()) ctx.beginUserTurn();
   await fileHistoryMakeSnapshot(ctx.getCurrentMessageId()!);
+
+  const sciState = ctx.getToolContext().sessionScientificState;
+  if (sciState && trimmed) {
+    const { ingestScientificPaths } = await import("../../services/scientific/sessionState.js");
+    await ingestScientificPaths(sciState, trimmed);
+  }
 
   // ─── Stage 22: SessionStart hook (one-shot per process) ─────────
   // Source fires SessionStart from the bootstrap path; we delay
@@ -189,6 +198,21 @@ export async function* runTurn(
   }
   if (pendingNotifs.length > 0) {
     yield { type: "messages_updated", messages: [...ctx.getMessages()] };
+  }
+
+  // Drain teammate messages for team lead inbox if an active team exists
+  const activeTeam = getActiveTeam();
+  if (activeTeam) {
+    const unread = await drainUnreadMessages(TEAM_LEAD_NAME, activeTeam.teamName);
+    if (unread.length > 0) {
+      const mailboxAttachment = formatMailboxAttachment(unread);
+      const leadMailboxMessage: MessageParam = {
+        role: "user",
+        content: mailboxAttachment,
+      };
+      ctx.setMessages([...ctx.getMessages(), leadMailboxMessage]);
+      yield { type: "messages_updated", messages: [...ctx.getMessages()] };
+    }
   }
 
   // ─── Stage 34: ultrathink keyword ──────────────────────────────

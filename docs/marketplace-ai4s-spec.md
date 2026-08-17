@@ -123,7 +123,7 @@ The catalog follows Easy Agent Stage 35/36 Marketplace Schema:
       "source": "./plugins/bioclaw-data-science",
       "category": "data_science",
       "expertGroups": ["data_science", "statistics", "machine_learning"],
-      "skillCount": 1595
+      "skillCount": 15
     }
   ]
 }

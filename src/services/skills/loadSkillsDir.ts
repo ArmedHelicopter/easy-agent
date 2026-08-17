@@ -22,6 +22,10 @@ import {
   splitFrontmatter,
 } from "./parseFrontmatter.js";
 import type { Skill, SkillSource } from "../../types/types.js";
+import { applyRoutingCard } from "./routingCard.js";
+import { collapseSkillIdentity } from "./identity.js";
+import { applyContractOverlays } from "./contractOverlay.js";
+import { applyCleanedCards } from "./cleanCards.js";
 
 const SKILL_FILE = "SKILL.md";
 
@@ -118,9 +122,12 @@ async function loadFromOneDir(dir: string, source: SkillSource): Promise<LoadedF
     }
 
     const split = splitFrontmatter(raw);
-    if (split.parseError) {
+    if (split.parseError && Object.keys(split.raw).length === 0) {
       warnings.push(`[skills] Skipping ${dirName}: invalid frontmatter (${split.parseError})`);
       continue;
+    }
+    if (split.parseError) {
+      warnings.push(`[skills] Recovered ${dirName} despite invalid YAML (${split.parseError})`);
     }
     const frontmatter = normalizeFrontmatter(split.raw, split.body);
 
@@ -133,27 +140,37 @@ async function loadFromOneDir(dir: string, source: SkillSource): Promise<LoadedF
     const effectiveGroup = frontmatter.group ?? inferredGroup;
     const effectiveGroups = frontmatter.groups ?? (effectiveGroup ? [effectiveGroup] : undefined);
 
-    out.push({
-      name,
-      description,
-      whenToUse: frontmatter.when_to_use,
-      group: effectiveGroup,
-      groups: effectiveGroups,
-      preconditions: frontmatter.preconditions,
-      preconditionStatus: frontmatter.preconditionStatus,
-      body: split.body,
-      filePath: realFile,
-      baseDir: realDir,
-      source,
-      frontmatter: {
-        ...frontmatter,
+    out.push(
+      applyRoutingCard({
+        name,
+        description,
+        whenToUse: frontmatter.when_to_use,
         group: effectiveGroup,
         groups: effectiveGroups,
-      },
-    });
+        depends_on: frontmatter.depends_on,
+        produces_state: frontmatter.produces_state,
+        preconditions: frontmatter.preconditions,
+        preconditionStatus: frontmatter.preconditionStatus,
+        body: split.body,
+        filePath: realFile,
+        baseDir: realDir,
+        source,
+        frontmatter: {
+          ...frontmatter,
+          group: effectiveGroup,
+          groups: effectiveGroups,
+        },
+      }),
+    );
   }
 
-  return { skills: out, warnings };
+  const identity = collapseSkillIdentity(out);
+  if (identity.aliased > 0 || identity.variants > 0) {
+    warnings.push(
+      `[skills] identity: kept ${identity.skills.length} unique skills, collapsed ${identity.aliased} exact-body aliases, retained ${identity.variants} same-name variants`,
+    );
+  }
+  return { skills: applyCleanedCards(applyContractOverlays(identity.skills)), warnings };
 }
 
 export interface LoadAllSkillsResult {
@@ -177,10 +194,11 @@ export async function loadSkillsFromDir(
 /**
  * Load every skill from user + project scopes, applying:
  *   1. realpath() dedupe (same SKILL.md reachable via two symlinks → one entry)
- *   2. name dedupe with project > user precedence
+ *   2. identity collapse (realpath → body-hash aliases → same-name variants)
  *
- * The project scope is loaded second so its entries naturally overwrite
- * user-scope entries with the same `name` in the final Map.
+ * Same-name different-body skills are kept as variants. Exact-body clones
+ * become aliases on a single canonical skill. Project no longer silently
+ * overwrites a distinct user implementation.
  */
 export async function loadAllSkills(cwd: string): Promise<LoadAllSkillsResult> {
   const userDir = getUserSkillsDir();
@@ -191,18 +209,16 @@ export async function loadAllSkills(cwd: string): Promise<LoadAllSkillsResult> {
     loadFromOneDir(projectDir, "project"),
   ]);
 
-  const seenRealPaths = new Set<string>();
-  const byName = new Map<string, Skill>();
-
-  for (const skill of [...userResult.skills, ...projectResult.skills]) {
-    if (seenRealPaths.has(skill.filePath)) continue; // symlink loop
-    seenRealPaths.add(skill.filePath);
-    // Project source loaded after user, so this assignment wins on collision.
-    byName.set(skill.name, skill);
+  const identity = collapseSkillIdentity([...userResult.skills, ...projectResult.skills]);
+  const warnings = [...userResult.warnings, ...projectResult.warnings];
+  if (identity.aliased > 0 || identity.variants > 0) {
+    warnings.push(
+      `[skills] identity: kept ${identity.skills.length} unique skills, collapsed ${identity.aliased} exact-body aliases, retained ${identity.variants} same-name variants`,
+    );
   }
 
   return {
-    skills: [...byName.values()],
-    warnings: [...userResult.warnings, ...projectResult.warnings],
+    skills: applyCleanedCards(applyContractOverlays(identity.skills)),
+    warnings,
   };
 }

@@ -214,3 +214,57 @@ export async function buildSystemPrompt(options: BuildSystemPromptOptions): Prom
 export function renderSystemPrompt(parts: string[]): string {
   return parts.join("\n\n");
 }
+
+export interface StructuredSystemBlock {
+  type: "text";
+  text: string;
+  cache_control?: { type: "ephemeral" };
+}
+
+export function renderStructuredSystemPrompt(parts: string[]): StructuredSystemBlock[] {
+  const staticStart = SYSTEM_PROMPT_STATIC_START;
+  const staticEnd = SYSTEM_PROMPT_STATIC_END;
+
+  const startIdx = parts.indexOf(staticStart);
+  const endIdx = parts.indexOf(staticEnd);
+
+  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+    const staticText = parts
+      .slice(startIdx + 1, endIdx)
+      .filter((p) => p && p !== staticStart && p !== staticEnd)
+      .join("\n\n")
+      .trim();
+
+    const dynamicParts = [
+      ...parts.slice(0, startIdx),
+      ...parts.slice(endIdx + 1),
+    ].filter(
+      (p) =>
+        p &&
+        p !== staticStart &&
+        p !== staticEnd &&
+        p !== SYSTEM_PROMPT_DYNAMIC_START &&
+        p !== SYSTEM_PROMPT_DYNAMIC_END,
+    );
+    const dynamicText = dynamicParts.join("\n\n").trim();
+
+    const blocks: StructuredSystemBlock[] = [];
+    if (staticText) {
+      blocks.push({
+        type: "text",
+        text: staticText,
+        cache_control: { type: "ephemeral" },
+      });
+    }
+    if (dynamicText) {
+      blocks.push({
+        type: "text",
+        text: dynamicText,
+      });
+    }
+    return blocks.length > 0 ? blocks : [{ type: "text", text: renderSystemPrompt(parts) }];
+  }
+
+  return [{ type: "text", text: renderSystemPrompt(parts) }];
+}
+

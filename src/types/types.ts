@@ -16,8 +16,41 @@ import type {
   PreconditionStatus,
 } from "../services/skills/types/scientificTypes.js";
 
+export type RoutingCardSource = "frontmatter" | "body" | "distilled" | "cleaned" | "unroutable";
+
+export interface SkillRoutingCard {
+  purpose: string;
+  whenToUse: string;
+  whenNotToUse: string;
+  inputs: string[];
+  stack: string;
+  source: RoutingCardSource;
+  differsFrom?: Record<string, string>;
+}
+
 /** Where a skill was loaded from. Affects override priority and display. */
 export type SkillSource = "user" | "project" | "plugin";
+
+/**
+ * Rich activation preconditions supported in SKILL.md frontmatter.
+ */
+export interface SkillPreconditions {
+  /** Workspace file paths or glob patterns required to exist relative to cwd */
+  files?: string[];
+  /** Required environment variable names or key-value constraints */
+  env?: string[] | Record<string, string | boolean>;
+  /** Supported OS platforms (e.g. "darwin", "linux", "win32") */
+  os?: string[] | string;
+  /** Built-in or MCP tool names required to be registered and enabled */
+  tools?: string[];
+  /** Binary executables required on system PATH */
+  binaries?: string[];
+  /** AI4S scientific domain precondition contract */
+  scientific?: ScientificPreconditions;
+}
+
+/** Unified rich and scientific preconditions type */
+export type RichPreconditions = SkillPreconditions & ScientificPreconditions;
 
 /** Raw frontmatter keys we read in this stage. Other keys are preserved in `frontmatter` for forward compat. */
 export interface SkillFrontmatter {
@@ -57,9 +90,15 @@ export interface SkillFrontmatter {
   group?: string;
   groups?: string[];
   /**
-   * AI4S scientific precondition type contract (accepts, scale, requires_tag, requires_state, excludes).
+   * List of skill names that must be loaded and available prior to execution.
    */
-  preconditions?: ScientificPreconditions;
+  depends_on?: string[];
+  /** Pipeline tags written to session state after a successful Skill invocation. */
+  produces_state?: string[];
+  /**
+   * AI4S scientific and rich environment activation preconditions.
+   */
+  preconditions?: RichPreconditions;
   /** Status of preconditions: verified (has contract), none (explicitly empty), unverified (missing). */
   preconditionStatus: PreconditionStatus;
   /** Whether the source file declared `context: fork` — currently rejected at exec. */
@@ -80,8 +119,15 @@ export interface Skill {
   group?: string;
   /** All expert groups this skill belongs to. */
   groups?: string[];
+  /** Prerequisite skills required for execution. */
+  depends_on?: string[];
+  /**
+   * Pipeline tags this skill adds to SessionScientificState on successful
+   * invocation (e.g. pocket_defined, charges_assigned).
+   */
+  produces_state?: string[];
   /** Preconditions contract if declared. */
-  preconditions?: ScientificPreconditions;
+  preconditions?: RichPreconditions;
   /** Preconditions status (verified / none / unverified). */
   preconditionStatus: PreconditionStatus;
   /** Markdown body without the YAML frontmatter. */
@@ -98,4 +144,15 @@ export interface Skill {
   pluginRoot?: string;
   /** Parsed + normalized frontmatter. */
   frontmatter: SkillFrontmatter;
+  /** Stable id `source:group:name` (or pluginId:group:name). Unique across variants. */
+  skillId?: string;
+  /** Other short names / ids that resolve to this same body. */
+  aliases?: string[];
+  /** Other skillIds that share this short name but have a different body. */
+  variants?: string[];
+  /** SHA-256 prefix of the normalized body; used for alias collapsing. */
+  contentHash?: string;
+  /** Distilled routing card used by listing and retrieval. */
+  routingCard?: SkillRoutingCard;
 }
+

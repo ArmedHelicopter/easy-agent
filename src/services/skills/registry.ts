@@ -18,25 +18,49 @@
  */
 
 import type { Skill } from "../../types/types.js";
+import { SkillDag } from "./dag.js";
+import {
+  evaluateSkillPreconditions,
+  type SkillEvaluationContext,
+} from "./preconditions.js";
+import { auditChannel } from "./auditChannel.js";
+import type { SessionScientificState } from "./types/scientificTypes.js";
+
+import { logWarn } from "../../utils/log.js";
 
 const dynamic = new Map<string, Skill>();
 const conditional = new Map<string, Skill>();
+let skillDag: SkillDag | undefined;
 let initialized = false;
 
 /**
  * Replace the registry with a freshly-loaded set. Called once at startup
  * by bootstrapSkills(). The split between dynamic / conditional happens
  * here based on whether `frontmatter.paths` is present.
+ * Validates dependencies and cycle detection via SkillDag.
  */
+function skillKey(skill: Skill): string {
+  return skill.skillId ?? skill.name;
+}
+
 export function setSkills(skills: Skill[]): void {
   dynamic.clear();
   conditional.clear();
   for (const skill of skills) {
+    const key = skillKey(skill);
     if (skill.frontmatter.paths && skill.frontmatter.paths.length > 0) {
-      conditional.set(skill.name, skill);
+      conditional.set(key, skill);
     } else {
-      dynamic.set(skill.name, skill);
+      dynamic.set(key, skill);
     }
+  }
+
+  // Build and validate SkillDag for cycle detection
+  try {
+    skillDag = SkillDag.build(skills);
+  } catch (err) {
+    logWarn(`[SkillRegistry] Failed to build SkillDag: ${(err as Error).message}`);
+    skillDag = undefined;
   }
   initialized = true;
 }
@@ -46,12 +70,30 @@ export function isSkillsInitialized(): boolean {
   return initialized;
 }
 
+/** Get the active SkillDag instance if initialized. */
+export function getSkillDag(): SkillDag | undefined {
+  return skillDag;
+}
+
 /**
  * Skills currently visible to the model — used to build the discovery
- * listing in the system prompt. EXCLUDES `disable-model-invocation` skills.
+ * listing in the system prompt. EXCLUDES `disable-model-invocation` skills
+ * and skills with unmet activation preconditions (files, env, os, tools, binaries, DAG dependencies).
  */
-export function getModelVisibleSkills(): Skill[] {
-  return [...dynamic.values()].filter((s) => !s.frontmatter.disableModelInvocation);
+export function getModelVisibleSkills(context?: SkillEvaluationContext): Skill[] {
+  const evalContext: SkillEvaluationContext = {
+    cwd: context?.cwd ?? process.cwd(),
+    availableSkills:
+      context?.availableSkills ?? new Set([...dynamic.keys(), ...conditional.keys()]),
+    ...context,
+  };
+
+  return [...dynamic.values()]
+    .filter((s) => !s.frontmatter.disableModelInvocation)
+    .filter((s) => {
+      const result = evaluateSkillPreconditions(s, evalContext);
+      return result.isValid;
+    });
 }
 
 /** Check whether a skill is a global skill (visible to the main agent). */
@@ -74,24 +116,23 @@ export function matchesSkillGroups(skill: Skill, groups: string[]): boolean {
 
 /**
  * Returns model-visible skills that belong to ANY of the specified expert groups.
- * Excludes disableModelInvocation skills.
+ * Excludes disableModelInvocation skills and skills with unmet preconditions.
  */
-export function getSkillsByGroups(groups: string[]): Skill[] {
+export function getSkillsByGroups(
+  groups: string[],
+  context?: SkillEvaluationContext,
+): Skill[] {
   if (groups.length === 0) return [];
-  return getModelVisibleSkills().filter((s) => matchesSkillGroups(s, groups));
+  return getModelVisibleSkills(context).filter((s) => matchesSkillGroups(s, groups));
 }
 
 /**
  * Returns only global skills (ungrouped or explicit 'global'/'*'),
  * which are the only skills visible to the main agent's system prompt.
  */
-export function getGlobalSkills(): Skill[] {
-  return getModelVisibleSkills().filter(isGlobalSkill);
+export function getGlobalSkills(context?: SkillEvaluationContext): Skill[] {
+  return getModelVisibleSkills(context).filter(isGlobalSkill);
 }
-
-import { evaluateSkillPreconditions } from "./typeChecker.js";
-import { auditChannel } from "./auditChannel.js";
-import type { SessionScientificState } from "./types/scientificTypes.js";
 
 export interface GatedSkillsResult {
   skills: Skill[];
@@ -106,13 +147,28 @@ export interface GatedSkillsResult {
 export function getGatedSkills(
   groups: string[],
   sessionState?: SessionScientificState,
+  context?: SkillEvaluationContext,
 ): GatedSkillsResult {
-  const candidateSkills = groups.length > 0 ? getSkillsByGroups(groups) : getGlobalSkills();
+  const evalContext: SkillEvaluationContext = {
+    cwd: context?.cwd ?? process.cwd(),
+    availableSkills:
+      context?.availableSkills ?? new Set([...dynamic.keys(), ...conditional.keys()]),
+    ...context,
+    sessionScientificState: sessionState,
+  };
+
+  const candidateSkills = [...dynamic.values()]
+    .filter((s) => !s.frontmatter.disableModelInvocation)
+    .filter((s) => (groups.length > 0 ? matchesSkillGroups(s, groups) : isGlobalSkill(s)));
+
   if (!sessionState) {
+    const validSkills = candidateSkills.filter(
+      (s) => evaluateSkillPreconditions(s, evalContext).isValid,
+    );
     return {
-      skills: candidateSkills,
-      unverifiedCount: candidateSkills.filter((s) => s.preconditionStatus === "unverified").length,
-      gatedCount: 0,
+      skills: validSkills,
+      unverifiedCount: validSkills.filter((s) => s.preconditionStatus === "unverified").length,
+      gatedCount: candidateSkills.length - validSkills.length,
     };
   }
 
@@ -121,7 +177,7 @@ export function getGatedSkills(
   let gatedCount = 0;
 
   for (const skill of candidateSkills) {
-    const res = evaluateSkillPreconditions(skill, sessionState);
+    const res = evaluateSkillPreconditions(skill, evalContext);
     if (res.isValid) {
       validSkills.push(skill);
       if (res.status === "unverified") {
@@ -129,7 +185,17 @@ export function getGatedSkills(
       }
     } else {
       gatedCount++;
-      auditChannel.recordRejection(res, sessionState, skill.pluginId);
+      auditChannel.recordRejection(
+        {
+          toolName: skill.name,
+          isValid: false,
+          status: "gated",
+          rejectionReasons: res.unmetReasons,
+          softWarnings: res.softWarnings,
+        },
+        sessionState,
+        skill.pluginId,
+      );
     }
   }
 
@@ -150,9 +216,31 @@ export function getAllUserInvocableSkills(): Skill[] {
   return [...dynamic.values(), ...conditional.values()];
 }
 
-/** Look up by name across both maps; returns undefined if not loaded. */
+function allRegisteredSkills(): Skill[] {
+  return [...dynamic.values(), ...conditional.values()];
+}
+
+function matchesLookup(skill: Skill, name: string): boolean {
+  if (skill.name === name) return true;
+  if (skill.skillId === name) return true;
+  return Boolean(skill.aliases?.includes(name));
+}
+
+/** All registered skills whose short name, skillId, or alias matches. */
+export function findSkillsByName(name: string): Skill[] {
+  return allRegisteredSkills().filter((s) => matchesLookup(s, name));
+}
+
+/**
+ * Look up by short name, skillId, or alias. If several variants share the
+ * short name, the first registered match is returned; callers that need to
+ * disambiguate should use `findSkillsByName`.
+ */
 export function findSkill(name: string): Skill | undefined {
-  return dynamic.get(name) ?? conditional.get(name);
+  const exact = dynamic.get(name) ?? conditional.get(name);
+  if (exact) return exact;
+  const matches = findSkillsByName(name);
+  return matches[0];
 }
 
 /**
@@ -161,10 +249,14 @@ export function findSkill(name: string): Skill | undefined {
  * UI ("activated skill X").
  */
 export function activateConditional(name: string): boolean {
-  const skill = conditional.get(name);
+  const skill = findSkillsByName(name).find((s) =>
+    [...conditional.values()].some((c) => (c.skillId ?? c.name) === (s.skillId ?? s.name)),
+  );
   if (!skill) return false;
-  conditional.delete(name);
-  dynamic.set(name, skill);
+  const key = skill.skillId ?? skill.name;
+  if (!conditional.has(key)) return false;
+  conditional.delete(key);
+  dynamic.set(key, skill);
   return true;
 }
 
@@ -177,5 +269,6 @@ export function listConditionalSkills(): Skill[] {
 export function clearSkills(): void {
   dynamic.clear();
   conditional.clear();
+  skillDag = undefined;
   initialized = false;
 }
