@@ -14,19 +14,9 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { isReadOnlyCommand } from "../tools/bashParser.js";
 import { splitCommand } from "../sandbox/splitCommand.js";
-import type {
-  PermissionSettings,
-  RbacRole,
-  RbacValidationResult,
-  RolePolicy,
-} from "./types.js";
+import type { PermissionSettings, RbacRole, RbacValidationResult, RolePolicy } from "./types.js";
 
-export type {
-  PermissionSettings,
-  RbacRole,
-  RbacValidationResult,
-  RolePolicy,
-};
+export type { PermissionSettings, RbacRole, RbacValidationResult, RolePolicy };
 
 /**
  * Built-in RBAC Role Policies conforming to PROJECT.md § Interface Contracts.
@@ -35,7 +25,8 @@ export const RBAC_POLICIES: Record<"auditor" | "developer" | "operator", RolePol
   auditor: {
     role: "auditor",
     name: "Security Auditor",
-    description: "Read-only inspection and auditing. Cannot modify workspace or execute write/elevated commands.",
+    description:
+      "Read-only inspection and auditing. Cannot modify workspace or execute write/elevated commands.",
     allowedTools: new Set([
       "Read",
       "FileRead",
@@ -67,7 +58,8 @@ export const RBAC_POLICIES: Record<"auditor" | "developer" | "operator", RolePol
   developer: {
     role: "developer",
     name: "Software Developer",
-    description: "Standard developer role. Permits workspace modifications, build/test commands, and safe tools.",
+    description:
+      "Standard developer role. Permits workspace modifications, build/test commands, and safe tools.",
     allowedTools: new Set([
       "Read",
       "Write",
@@ -148,6 +140,10 @@ export const RBAC_POLICIES: Record<"auditor" | "developer" | "operator", RolePol
       "rg",
       "grep",
       "diff",
+      "vina",
+      "vina.exe",
+      "obabel",
+      "fpocket",
     ],
     deniedCommands: [
       "rm -rf /",
@@ -163,7 +159,8 @@ export const RBAC_POLICIES: Record<"auditor" | "developer" | "operator", RolePol
   operator: {
     role: "operator",
     name: "DevOps Operator",
-    description: "Administrative operations role. Broad permissions for deployments, system commands, and teams.",
+    description:
+      "Administrative operations role. Broad permissions for deployments, system commands, and teams.",
     allowedTools: new Set([
       "Read",
       "Write",
@@ -412,7 +409,9 @@ export function validateRbacPath(
 
   // Check allowedPaths if specified and not universal
   if (policy.allowedPaths && policy.allowedPaths.length > 0 && !policy.allowedPaths.includes("*")) {
-    const rel = path.relative(effectiveCwd, path.resolve(effectiveCwd, targetPath)).replace(/\\/g, "/");
+    const rel = path
+      .relative(effectiveCwd, path.resolve(effectiveCwd, targetPath))
+      .replace(/\\/g, "/");
     const matched = policy.allowedPaths.some(
       (allowed) =>
         matchWildcardPattern(allowed, normalized) ||
@@ -480,6 +479,16 @@ export function extractAllSubcommands(command: string): string[] {
   return allSubcommands;
 }
 
+/** Match `vina`, `vina.exe`, or an absolute path ending in those names. */
+function commandTokenMatchesPrefix(token: string, prefix: string): boolean {
+  if (!token || !prefix) return false;
+  const cleaned = token.replace(/^["']+|["']+$/g, "");
+  if (cleaned === prefix || cleaned.startsWith(`${prefix} `)) return true;
+  const base = path.basename(cleaned).toLowerCase();
+  const p = prefix.toLowerCase();
+  return base === p || base === `${p}.exe`;
+}
+
 /**
  * Validates shell command execution under the active role.
  */
@@ -525,7 +534,11 @@ export function validateRbacCommand(policy: RolePolicy, command: string): RbacVa
       }
 
       // Check full command string
-      if (matchWildcardPattern(denied, trimmed) || trimmed.startsWith(denied) || trimmed === denied) {
+      if (
+        matchWildcardPattern(denied, trimmed) ||
+        trimmed.startsWith(denied) ||
+        trimmed === denied
+      ) {
         return {
           allowed: false,
           reason: `RBAC Role '${policy.role}' is prohibited from executing command: '${trimmed}'.`,
@@ -554,8 +567,8 @@ export function validateRbacCommand(policy: RolePolicy, command: string): RbacVa
   ) {
     for (const sub of subcommands) {
       const subFirstToken = sub.split(/\s+/)[0] || "";
-      const isAllowed = policy.allowedCommandPrefixes.some(
-        (prefix) => subFirstToken === prefix || sub.startsWith(`${prefix} `),
+      const isAllowed = policy.allowedCommandPrefixes.some((prefix) =>
+        commandTokenMatchesPrefix(subFirstToken, prefix),
       );
 
       if (!isAllowed) {

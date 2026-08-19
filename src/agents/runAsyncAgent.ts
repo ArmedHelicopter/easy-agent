@@ -42,6 +42,10 @@ import type {
   PermissionSettings,
 } from "../permissions/permissions.js";
 import { setMemberActive } from "../utils/teamHelpers.js";
+import {
+  appendReviewFooter,
+  recordAgentCompletion,
+} from "../services/scientific/reviewProtocol.js";
 
 export interface RunAsyncAgentLifecycleParams {
   /** The freshly-registered store entry — its abortController is used for the run. */
@@ -236,20 +240,27 @@ export async function runAsyncAgentLifecycle(params: RunAsyncAgentLifecycleParam
     // mistake an ESC'd run for a successful completion.
     const status: "completed" | "killed" = result.reason === "aborted" ? "killed" : "completed";
 
+    const notification = formatTaskNotification({
+      agentId: entry.agentId,
+      agentType: entry.agentType,
+      status,
+      ...(entry.description ? { description: entry.description } : {}),
+      outputFile: entry.outputFile,
+      finalText: result.finalText,
+      durationMs,
+      totalTokens: result.totalTokens,
+      toolUseCount: result.totalToolUseCount,
+      ...worktreeFinal,
+    });
+    const { footer } = recordAgentCompletion({
+      sessionId: params.parentToolContext.sessionId ?? "default",
+      agentType: params.agentDefinition.agentType,
+      skillGroups: params.agentDefinition.skillGroups,
+      succeeded: status === "completed",
+    });
     enqueuePendingNotification({
       mode: "task-notification",
-      text: formatTaskNotification({
-        agentId: entry.agentId,
-        agentType: entry.agentType,
-        status,
-        ...(entry.description ? { description: entry.description } : {}),
-        outputFile: entry.outputFile,
-        finalText: result.finalText,
-        durationMs,
-        totalTokens: result.totalTokens,
-        toolUseCount: result.totalToolUseCount,
-        ...worktreeFinal,
-      }),
+      text: appendReviewFooter(notification, footer),
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);

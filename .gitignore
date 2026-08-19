@@ -9,9 +9,11 @@ dist/
 !.easy-agent/agents/**
 .agents/
 undefined/
+tests/.cache/
 
 # Talk / session scratch — never commit
 docs/talks/node_modules/
 docs/talks/slides/
+docs/talks/slides-*/
 docs/talks/unpacked/
 docs/talks/package-lock.json

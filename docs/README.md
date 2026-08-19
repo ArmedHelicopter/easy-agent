@@ -49,6 +49,7 @@
 npm run test:skill-budget      # 主会话 / 各专家 listing 尺寸
 npm run test:skill-routing     # 检索、对照、越权
 npm run test:docking-gating    # 生产路径 15 任务
+npm run test:docking-capability # Vina 真跑出 pose（无 vina 则 skip；live 需 EASY_AGENT_LIVE_CAPABILITY=1）
 npm run test:real-scientific   # 真实 PDB/SDF/PDBQT 摄入
 ```
 

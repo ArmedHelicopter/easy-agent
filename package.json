@@ -36,6 +36,7 @@
     "test:skill-routing": "tsx --test tests/unit/skillRouting.test.ts",
     "clean:skill-cards": "tsx tests/tools/clean-skill-cards.ts --fixture",
     "test:docking-gating": "tsx --test tests/integration/docking-gating.test.ts",
+    "test:docking-capability": "tsx --test tests/integration/docking-capability.test.ts",
     "test:real-scientific": "tsx --test tests/integration/real-scientific-execution.test.ts",
     "test:plugin-gating": "tsx --test tests/integration/plugin-gating-integration.test.ts",
     "test:marketplace": "tsx --test tests/integration/marketplace-ai4s.test.ts",

@@ -59,7 +59,7 @@ Tests live under `tests/` (never under `src/`, so they don't leak into the `dist
   Do not merge them or move files between them.
   `.easy-agent/agents/` is tracked. `.easy-agent/skills/` (the 1800+ dump) is not.
 - **Do not edit community `SKILL.md` files.** Group remaps, contrast, contracts, and cleaned cards live in `src/services/skills/overlays/`.
-- **Main agent must not invoke scientific skills.** Experts declare `skillGroups`. Never recreate `bio-tools-expert`. Sub-agent access ≤50, listing ≤20.
+- **Main agent must not invoke scientific skills.** Experts declare `skillGroups`. Never recreate `bio-tools-expert`. Sub-agent access ≤50, listing ≤20. After a scientific expert returns, `scientific-reviewer` must audit the report before the claim is treated as settled (one Stop hold). Reviewer does not replace physical type-gating. Vina docks go through `src/services/scientific/runVinaCli.ts`; success is a pose file on disk.
 - **89.2% search-space compression is a simulator number** (`tests/unit/docking-gating-simulator.test.ts`), not a production metric.
 - **`step/` is intentional tutorial code**, not a build artifact. It holds milestone snapshots (`step1.js` … `step34.js`) that mirror implementation stages; do not delete or clean it up.
 - **`dist/` and `node_modules/` are git-ignored** (`.gitignore`), not tracked. Rebuilding with `npm run build` regenerates `dist/`; this is expected and the output stays untracked.

@@ -15,6 +15,10 @@ import { validateTeamInvariants } from "./teamValidation.js";
 import { setupWorktreeIsolation } from "./worktreeIsolation.js";
 import { launchAsyncAgent } from "./asyncLauncher.js";
 import { runSynchronousAgent } from "./syncRunner.js";
+import {
+  appendReviewFooter,
+  recordAgentCompletion,
+} from "../../services/scientific/reviewProtocol.js";
 
 export * from "./schema.js";
 export * from "./formatter.js";
@@ -101,8 +105,7 @@ export async function executeAgentTool(
   const permissionSettings = context.permissionSettings as PermissionSettings | undefined;
   const sessionPermissionRules = context.sessionPermissionRules as PermissionRuleSet | undefined;
   const onPermissionRequest = context.onPermissionRequest as
-    | ((request: PermissionRequest) => Promise<PermissionDecision>)
-    | undefined;
+    ((request: PermissionRequest) => Promise<PermissionDecision>) | undefined;
 
   const effectiveIsolation: AgentIsolation = isolation ?? def.isolation ?? "none";
   const { worktreeInfo, isolationWarning } = await setupWorktreeIsolation(
@@ -132,7 +135,7 @@ export async function executeAgentTool(
     });
   }
 
-  return runSynchronousAgent({
+  const result = await runSynchronousAgent({
     agentType,
     agentDefinition: def,
     prompt,
@@ -148,4 +151,20 @@ export async function executeAgentTool(
     sessionPermissionRules,
     onPermissionRequest,
   });
+  return applyScientificReviewToToolResult(context.sessionId ?? "default", def, result);
+}
+
+function applyScientificReviewToToolResult(
+  sessionId: string,
+  def: { agentType: string; skillGroups?: string[] },
+  result: ToolResult,
+): ToolResult {
+  const { footer } = recordAgentCompletion({
+    sessionId,
+    agentType: def.agentType,
+    skillGroups: def.skillGroups,
+    succeeded: result.isError !== true,
+  });
+  if (!footer || typeof result.content !== "string") return result;
+  return { ...result, content: appendReviewFooter(result.content, footer) };
 }

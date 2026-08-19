@@ -16,6 +16,33 @@ import type { AgentDefinition } from "./types.js";
 
 const MAX_DESC_CHARS = 220;
 
+/** True when at least one listed agent is a scoped scientific expert. */
+export function hasSkillGroupExperts(agents: AgentDefinition[]): boolean {
+  return agents.some((a) => (a.skillGroups?.length ?? 0) > 0);
+}
+
+/**
+ * CSO-style dispatch rules for the main agent. Empty unless the listing
+ * contains experts with `skillGroups` — coding-only sessions stay unchanged.
+ *
+ * Mirrors Virtual Biotech's orchestrator: the parent knows who to ask and
+ * how to audit, but never runs the domain analysis itself.
+ */
+export function formatScientificDispatchGuidance(agents: AgentDefinition[]): string {
+  if (!hasSkillGroupExperts(agents)) return "";
+  const hasReviewer = agents.some((a) => a.agentType === "scientific-reviewer");
+  const reviewerLine = hasReviewer
+    ? "- After a scientific expert returns a claim, send the self-contained report plus the original question to `scientific-reviewer` before treating the claim as settled."
+    : "- After a scientific expert returns a claim, name the methodological caveat yourself if `scientific-reviewer` is not listed.";
+  return [
+    "Scientific dispatch:",
+    "- You orchestrate. Do not invoke grouped scientific skills yourself — Skill rejects them. Delegate to a listed expert.",
+    "- Clarify intent before expensive expert work. Split work across experts; never invent a catch-all scientific agent.",
+    reviewerLine,
+    "- Reviewer criteria: (1) answers the original question, (2) evidence strength, (3) thoroughness / missing modality. If it flags a gap, re-delegate to the named expert. The reviewer must not run the analysis.",
+  ].join("\n");
+}
+
 function truncate(s: string, max: number): string {
   if (s.length <= max) return s;
   if (max <= 1) return "…";
@@ -93,6 +120,8 @@ export function formatAgentsSystemReminder(agents: AgentDefinition[]): string {
     return `- ${a.agentType} [${tag}]: ${truncate(a.whenToUse, MAX_DESC_CHARS)}`;
   });
 
+  const dispatch = formatScientificDispatchGuidance(sorted);
+
   return [
     "<system-reminder>",
     "Available sub-agents you can invoke via the `Agent` tool. Each sub-agent runs in its own context window with its own tool set and returns a concise summary.",
@@ -115,6 +144,7 @@ export function formatAgentsSystemReminder(agents: AgentDefinition[]): string {
     "- Or you can simply tell the user what you launched and end your response — the system will resume the conversation automatically when the sub-agent finishes.",
     "",
     ...lines,
+    ...(dispatch ? ["", dispatch] : []),
     CREATION_GUIDANCE,
     "</system-reminder>",
   ].join("\n");

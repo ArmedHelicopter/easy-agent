@@ -43,11 +43,10 @@ AutoDock Vina performs fast, grid-based molecular docking into a user-defined bi
 1. Verify receptor PDBQT: ensure polar hydrogens are added and Gasteiger charges assigned.
 2. Verify ligand PDBQT: ensure aromatic carbons and rotatable bonds are parameterized.
 3. Compute grid bounding box center (center_x, center_y, center_z) and box size (size_x, size_y, size_z).
-4. Run docking:
+4. In this repository, run docking through the deterministic runner (not a hand-built vina.exe line):
 ```bash
-vina --receptor receptor.pdbqt --ligand ligand.pdbqt \
-     --center_x $CENTER_X --center_y $CENTER_Y --center_z $CENTER_Z \
-     --size_x $SIZE_X --size_y $SIZE_Y --size_z $SIZE_Z \
-     --out docked_poses.pdbqt --exhaustiveness 8
+npx tsx src/services/scientific/runVinaCli.ts \
+  --receptor receptor.pdbqt --ligand ligand.pdbqt \
+  --out docked_poses.pdbqt
 ```
-5. Extract top binding energy pose (kcal/mol) and root-mean-square deviation (RMSD).
+5. Read `docked_poses.pdbqt` and confirm ATOM records exist. Extract the top score from the runner/Vina stdout. Do not report success if the file is missing.

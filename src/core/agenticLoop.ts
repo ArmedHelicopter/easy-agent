@@ -6,6 +6,7 @@ import { tokenCountWithEstimation } from "../utils/tokens.js";
 import { calculateTokenWarningState } from "../context/autoCompact.js";
 import type { ContentBlock, TextBlock, Usage } from "../types/message.js";
 import { runStopHooks, runSubagentStopHooks } from "../hooks/index.js";
+import { scientificReviewStopHold } from "../services/scientific/reviewProtocol.js";
 import { runTools } from "./agenticLoop/toolExecution.js";
 import { drainUnreadMessages, formatMailboxAttachment } from "../utils/teammateMailbox.js";
 import type {
@@ -63,6 +64,9 @@ export async function* query(
 
   // Stop-hook re-entry guard — see the call site below for context.
   let stopHookFired = false;
+  // Scientific-review hold: bounce the main agent once if a skillGroups
+  // expert finished and scientific-reviewer has not audited it.
+  let reviewHoldFired = false;
 
   // ─── Stage 27: recovery state ────────────────────────────────────
   // `maxOutputTokensOverride`: while set, the next API call uses this higher
@@ -314,6 +318,28 @@ export async function* query(
     };
 
     if (stopReason !== "tool_use") {
+      // Scientific-review hold (main agent only). Independent of user
+      // Stop hooks so a pending expert report is bounced once even when
+      // no hooks are configured. Sub-agents never hold — they must
+      // return to the parent.
+      if (!params.subagentInfo && !reviewHoldFired) {
+        const hold = scientificReviewStopHold(params.toolContext.sessionId ?? "default");
+        if (hold) {
+          reviewHoldFired = true;
+          const continuationMessage: MessageParam = {
+            role: "user",
+            content: `[scientific-review-hold]\n${hold}`,
+          };
+          state = {
+            messages: [...state.messages, continuationMessage],
+            turnCount: state.turnCount,
+            aborted: false,
+          };
+          yield { type: "tool_result_message", message: continuationMessage };
+          continue;
+        }
+      }
+
       // ─── Stage 22: Stop hook ──────────────────────────────────────
       // Fire user-defined Stop hooks before the loop returns. A hook
       // can inject extra context that becomes a user message and
