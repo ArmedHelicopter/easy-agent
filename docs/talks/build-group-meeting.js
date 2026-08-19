@@ -1,5 +1,5 @@
 /**
- * 组会 · 5 分钟
+ * 组会 · 约 6 分钟
  * 当实验室把 1800 个科学工具交给一个语言模型
  *
  * Run:  node build-group-meeting.js
@@ -35,7 +35,7 @@ const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE";
 pres.title = "当实验室把 1800 个科学工具交给一个语言模型";
 pres.author = "Easy Agent / AI4S";
-pres.subject = "组会 5 分钟 合成生物学";
+pres.subject = "组会 6 分钟 合成生物学";
 
 const W = 13.333;
 const H = 7.5;
@@ -71,7 +71,7 @@ function addEyebrow(slide, label, pageStr, onDark = false) {
 function slide1() {
   const s = pres.addSlide();
   s.background = { color: COLOR.darkBg };
-  addEyebrow(s, "组会报告  ·  AI FOR SCIENCE", "01 / 08", true);
+  addEyebrow(s, "组会报告  ·  AI FOR SCIENCE", "01 / 09", true);
 
   s.addShape(pres.shapes.RECTANGLE, {
     x: MARGIN_X,
@@ -107,7 +107,7 @@ function slide1() {
   });
 
   s.addText(
-    "眼前工具太多、长得太像。模型会把 Vina 用成 DiffDock，把 AlphaFold 模型当成晶体结构去打分。",
+    "选对工具还不够。模型会把 Vina 用成 DiffDock，也会空口说 pose 已经写好，磁盘上却什么都没有。",
     {
       x: MARGIN_X,
       y: 4.25,
@@ -130,8 +130,8 @@ function slide1() {
 
   const meta = [
     { k: "对象", v: "合成生物学 / 结构生物学导师" },
-    { k: "时长", v: "五分钟" },
-    { k: "日期", v: "2026-08-17" },
+    { k: "时长", v: "六分钟" },
+    { k: "日期", v: "2026-08-18" },
   ];
   meta.forEach((m, i) => {
     const x = MARGIN_X + i * 3.9;
@@ -163,7 +163,7 @@ function slide1() {
 function slide2() {
   const s = pres.addSlide();
   s.background = { color: COLOR.cream };
-  addEyebrow(s, "痛点", "02 / 08");
+  addEyebrow(s, "痛点", "02 / 09");
 
   s.addText(
     [
@@ -275,9 +275,9 @@ function slide2() {
 function slide3() {
   const s = pres.addSlide();
   s.background = { color: COLOR.beige };
-  addEyebrow(s, "竞品", "03 / 08");
+  addEyebrow(s, "竞品", "03 / 09");
 
-  s.addText("相邻工作各解决一块，没有一块同时处理「量大」和「用错会出假结果」。", {
+  s.addText("相邻工作各解决一块。斯坦福 Virtual Biotech 能讲故事，但没有开源，也没卡 50/20。", {
     x: MARGIN_X,
     y: 0.95,
     w: 11.6,
@@ -295,9 +295,9 @@ function slide3() {
       miss: "库到 10³ 量级，发现层先炸。本机全量约 16 万 token。",
     },
     {
-      who: "ChemCrow / FutureHouse Phoenix",
-      does: "十几个专家化学工具，文献与合成规划做得好。",
-      miss: "工具集小、干净。换到 1800 张重叠社区卡，选择问题重新出现。",
+      who: "Stanford Virtual Biotech（Zhang, Zou 等，bioRxiv 2026）",
+      does: "11 个角色仿制药公司。CSO 自己不碰数据。3.7 万个 trialist 是同一种角色并行抽数。",
+      miss: "代码未开源。每角色工具子集是人手写死的。拦不住 10³ 级重叠卡，也没有物理门控。",
     },
     {
       who: "SkillRouter 一类检索器",
@@ -359,7 +359,7 @@ function slide3() {
 function slide4() {
   const s = pres.addSlide();
   s.background = { color: COLOR.cream };
-  addEyebrow(s, "方案", "04 / 08");
+  addEyebrow(s, "方案", "04 / 09");
 
   s.addText("主会话只看见专家目录。真正做选择的那一层，只看见经过检索、对照和物理门控的短名单。", {
     x: MARGIN_X,
@@ -376,7 +376,7 @@ function slide4() {
     { n: "01", t: "专家切分", d: "四类专家分开。主会话碰不到 Vina。" },
     { n: "02", t: "接入 ≤50", d: "子 agent 本回合可调用、可检索的硬顶。多出来的本回合不加。" },
     { n: "03", t: "眼前 ≤20", d: "写进 system prompt 的条数。对应论文里 >95% 准确的平台区。" },
-    { n: "04", t: "物理门控", d: "读结构文件。条件不齐，Vina 进不了池。" },
+    { n: "04", t: "物理门控 + 真跑", d: "文件不合法进不了池。Vina 必须走仓库 runner，成功看磁盘。" },
   ];
   layers.forEach((L, i) => {
     const x = MARGIN_X + i * 2.95;
@@ -429,7 +429,7 @@ function slide4() {
     line: { color: COLOR.darkBg, width: 0 },
   });
   s.addText(
-    "检索器读正文。门控看文件状态。模型只看短名单。组是过滤器，不是把 86 个名字倒进提示词。",
+    "检索器读正文。门控看文件。Vina 走 runner。模型只看短名单。口头「写好了」不算过。",
     {
       x: MARGIN_X + 0.35,
       y: 5.95,
@@ -448,13 +448,13 @@ function slide4() {
 function slide5() {
   const s = pres.addSlide();
   s.background = { color: COLOR.beige };
-  addEyebrow(s, "启示", "05 / 08");
+  addEyebrow(s, "测到哪一层", "05 / 09");
 
-  s.addText("两个类比帮助我们想清楚该减哪一层。它们是拓扑同构，不是神经科学背书。", {
+  s.addText("上周测的是编排和门控。这一周才碰到业务：模型说写好了，磁盘上没有 pose。", {
     x: MARGIN_X,
     y: 0.95,
     w: 11.6,
-    h: 0.85,
+    h: 0.95,
     fontFace: FONT.head,
     fontSize: 24,
     color: COLOR.ink,
@@ -463,86 +463,77 @@ function slide5() {
 
   const cols = [
     {
-      k: "报告层很窄",
-      src: "Koch & Crick, 2001 · zombie modes",
-      t: "意识看不见大部分皮层加工。",
-      m: "主 agent 不看 1852 张卡。专家子进程在近邻里竞争，只把结果送上来。",
+      k: "编排",
+      t: "选谁、看几条、审不审",
+      m: "主会话 1433 token。接入 ≤50，眼前 ≤20。科学专家回来先打未审标，主循环停一次，必须过 scientific-reviewer。",
     },
     {
-      k: "近邻定义意义，也制造干扰",
-      src: "Firth 1957 · Trier 语义场",
-      t: "一个词的意思要看它旁边的词。",
-      m: "Scanpy 和 Seurat 必须成对出现。邻域密了就要再切。",
+      k: "门控",
+      t: "文件不合法进不了池",
+      m: "15 条对接任务走生产 registry 和真实 PDB/SDF/PDBQT。缺口袋 Vina 关，条件齐了才开。AF 受体上的 MM-GBSA 关掉。",
+    },
+    {
+      k: "业务",
+      t: "磁盘上有没有产物",
+      m: "Skill 只塞说明书，不跑二进制。live 里模型回过 POSE_WRITTEN，文件不存在。成功只能看 pose 文件。",
     },
   ];
   cols.forEach((c, i) => {
-    const x = MARGIN_X + i * 5.9;
-    s.addShape(pres.shapes.LINE, {
+    const x = MARGIN_X + i * 3.95;
+    s.addShape(pres.shapes.RECTANGLE, {
       x,
-      y: 2.05,
-      w: 5.55,
-      h: 0,
-      line: { color: i === 0 ? COLOR.forest : COLOR.terracotta, width: 2 },
+      y: 2.15,
+      w: 3.75,
+      h: 4.55,
+      fill: { color: COLOR.cardCream },
+      line: { color: COLOR.hairline, width: 0.5 },
+    });
+    s.addShape(pres.shapes.RECTANGLE, {
+      x,
+      y: 2.15,
+      w: 0.1,
+      h: 4.55,
+      fill: { color: i === 2 ? COLOR.terracotta : COLOR.forest },
+      line: { color: i === 2 ? COLOR.terracotta : COLOR.forest, width: 0 },
     });
     s.addText(c.k, {
-      x,
-      y: 2.25,
-      w: 5.55,
-      h: 0.55,
-      fontFace: FONT.head,
-      fontSize: 22,
-      color: COLOR.ink,
-      margin: 0,
-    });
-    s.addText(c.src, {
-      x,
-      y: 2.85,
-      w: 5.55,
-      h: 0.32,
+      x: x + 0.28,
+      y: 2.35,
+      w: 3.3,
+      h: 0.4,
       fontFace: FONT.body,
       fontSize: 13,
-      color: COLOR.muted,
+      color: COLOR.terracotta,
+      charSpacing: 2,
       margin: 0,
     });
     s.addText(c.t, {
-      x,
-      y: 3.35,
-      w: 5.55,
-      h: 0.7,
+      x: x + 0.28,
+      y: 2.85,
+      w: 3.3,
+      h: 1.15,
       fontFace: FONT.head,
-      fontSize: 18,
-      italic: true,
-      color: COLOR.forestDeep,
+      fontSize: 20,
+      color: COLOR.ink,
       margin: 0,
     });
     s.addText(c.m, {
-      x,
-      y: 4.2,
-      w: 5.55,
-      h: 1.4,
+      x: x + 0.28,
+      y: 4.15,
+      w: 3.3,
+      h: 2.3,
       fontFace: FONT.body,
-      fontSize: 16,
+      fontSize: 14,
       color: COLOR.body,
       margin: 0,
     });
-  });
-
-  s.addText("竞争偏置来自另一支文献（Desimone & Duncan, 1995）。查询和会话状态给检索加偏置，不要平铺。", {
-    x: MARGIN_X,
-    y: 6.35,
-    w: 11.6,
-    h: 0.5,
-    fontFace: FONT.body,
-    fontSize: 14,
-    color: COLOR.muted,
-    margin: 0,
   });
 }
 
 function slide6() {
   const s = pres.addSlide();
   s.background = { color: COLOR.cream };
-  addEyebrow(s, "效果  ·  2026-08-17 本机实测", "06 / 08");
+  addEyebrow(s, "效果  ·  编排与门控", "06 / 09");
 
   s.addText("省下来的是上下文，拦下来的是方法论陷阱。", {
     x: MARGIN_X,
@@ -626,8 +617,93 @@ function slide6() {
 
 function slide7() {
   const s = pres.addSlide();
+  s.background = { color: COLOR.cream };
+  addEyebrow(s, "业务能力  ·  2026-08-18 实测", "07 / 09");
+
+  s.addText("Vina 现在走仓库 runner。成功的唯一定义是磁盘上的 pose。", {
+    x: MARGIN_X,
+    y: 0.95,
+    w: 11.6,
+    h: 0.7,
+    fontFace: FONT.head,
+    fontSize: 24,
+    color: COLOR.ink,
+    margin: 0,
+  });
+
+  const nums = [
+    { big: "POSE_WRITTEN", sub: "模型口头说过写好了。当时文件不存在。" },
+    { big: "runner 过", sub: "本机 Vina 1.2.7 写出可解析 pdbqt。" },
+    { big: "live 3 / 3", sub: "kuaipao grok-4.6。断言只认文件，这次文件在。" },
+  ];
+  nums.forEach((n, i) => {
+    const x = MARGIN_X + i * 3.95;
+    s.addText(n.big, {
+      x,
+      y: 1.85,
+      w: 3.75,
+      h: 0.65,
+      fontFace: FONT.head,
+      fontSize: 22,
+      color: i === 0 ? COLOR.terracotta : COLOR.forest,
+      margin: 0,
+    });
+    s.addText(n.sub, {
+      x,
+      y: 2.55,
+      w: 3.75,
+      h: 0.85,
+      fontFace: FONT.body,
+      fontSize: 14,
+      color: COLOR.body,
+      margin: 0,
+    });
+  });
+
+  const rows = [
+    ["入口", "npx tsx src/services/scientific/runVinaCli.ts"],
+    ["专家纪律", "docking-expert 必须走 runner；读不到 ATOM 不准报成功"],
+    ["审稿", "科学专家回来先打未审标；scientific-reviewer 无 Skill"],
+    ["诚实边界", "1M17 fixture 只有 3 个残基。证明能落盘，不是文献级 redock"],
+    ["没有 vina", "CLI exit 2，写清 VINA_BIN。不编分数"],
+    ["89.2%", "仍是 25 工具模拟器。不当生产证据"],
+  ];
+  rows.forEach((r, i) => {
+    const y = 3.5 + i * 0.58;
+    s.addShape(pres.shapes.LINE, {
+      x: MARGIN_X,
+      y,
+      w: W - 2 * MARGIN_X,
+      h: 0,
+      line: { color: COLOR.hairline, width: 0.5 },
+    });
+    s.addText(r[0], {
+      x: MARGIN_X,
+      y: y + 0.08,
+      w: 3.2,
+      h: 0.45,
+      fontFace: FONT.body,
+      fontSize: 14,
+      color: COLOR.ink,
+      margin: 0,
+    });
+    s.addText(r[1], {
+      x: MARGIN_X + 3.4,
+      y: y + 0.08,
+      w: 8.2,
+      h: 0.45,
+      fontFace: FONT.body,
+      fontSize: 14,
+      color: COLOR.body,
+      margin: 0,
+    });
+  });
+}
+
+function slide8() {
+  const s = pres.addSlide();
   s.background = { color: COLOR.beige };
-  addEyebrow(s, "对实验室意味着什么", "07 / 08");
+  addEyebrow(s, "对实验室意味着什么", "08 / 09");
 
   s.addText("导师不必先当提示词工程师，也能把任务交给对的工具族。", {
     x: MARGIN_X,
@@ -643,7 +719,7 @@ function slide7() {
   const labs = [
     {
       t: "小分子对接",
-      d: "说「对接 gefitinib 到 EGFR」，系统先看手里是 SMILES 还是 PDBQT。缺口袋就不让 Vina 上场。",
+      d: "先看是 SMILES 还是 PDBQT。缺口袋不让 Vina 上场。真跑走仓库 runner，成功看 pose 文件，不听口头。",
     },
     {
       t: "蛋白与 binder 设计",
@@ -655,7 +731,7 @@ function slide7() {
     },
     {
       t: "明确不做的",
-      d: "没有在对话里洗完 1800 张社区卡。没有宣称替实验员做完整一轮设计建造测试。89.2% 来自模拟器，不当生产证据。",
+      d: "没洗完 1800 张社区卡。没宣称完整一轮设计建造测试。3 残基 fixture 不是 EGFR 药效结论。89.2% 仍是模拟器。",
     },
   ];
   labs.forEach((L, i) => {
@@ -694,10 +770,10 @@ function slide7() {
   });
 }
 
-function slide8() {
+function slide9() {
   const s = pres.addSlide();
   s.background = { color: COLOR.cream };
-  addEyebrow(s, "参考文献", "08 / 08");
+  addEyebrow(s, "参考文献", "09 / 09");
 
   s.addText("数字都有出处。类比停在类比。", {
     x: MARGIN_X,
@@ -717,7 +793,8 @@ function slide8() {
     "Koch & Crick. The zombie within. Nature 2001. 报告层很窄。对应主会话不看全库。",
     "Desimone & Duncan. Neural mechanisms of selective visual attention. Annu. Rev. Neurosci. 1995. 偏置竞争，不是 zombie 原文。",
     "Firth 1957；Trier 语义场。近邻定义意义。对应成簇写 differs_from。",
-    "本仓库 2026-08-17 实测。1852 unique / 24 alias / 347 variant。主会话 1433 token。对接 15 任务走生产 registry。",
+    "Zhang, Eckmann, Miao, Mahon, Zou. The Virtual Biotech. bioRxiv 2026.02.23.707551。11 角色；3.7 万是同一种 trialist 并行。",
+    "本仓库 2026-08-17/18。1852 unique。主会话 1433 token。对接 15 任务门控。Vina runner + live 文件断言 3/3。",
   ];
   refs.forEach((r, i) => {
     s.addText(`${i + 1}.  ${r}`, {
@@ -741,7 +818,8 @@ slide5();
 slide6();
 slide7();
 slide8();
+slide9();
 
-pres.writeFile({ fileName: "docs/talks/2026-08-17-ai4s-group-meeting.pptx" }).then(() => {
-  console.log("wrote docs/talks/2026-08-17-ai4s-group-meeting.pptx");
+pres.writeFile({ fileName: "docs/talks/2026-08-18-ai4s-group-meeting.pptx" }).then(() => {
+  console.log("wrote docs/talks/2026-08-18-ai4s-group-meeting.pptx");
 });
