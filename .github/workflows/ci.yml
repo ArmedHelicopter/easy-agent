@@ -32,5 +32,5 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Test (Full Suite: Unit, Integration, Adversarial, E2E)
-        run: npm run test:all
+      - name: "Test (Full Suite: Unit, Integration, Adversarial, E2E)"
+        run: "npm run test:all"
